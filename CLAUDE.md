@@ -14,7 +14,7 @@ Dividenden werden als Depot-Ausgang gebucht (kein eigenes Feld). Statistik zeigt
 - Zwei getrennte JSON-Dateien mit je eigener Lösch-Option (mit Inline-Bestätigung):
   - **Inhaltsdaten** (`kind:"daten"`): `monate`, `renten`
   - **Konfiguration** (`kind:"konfig"`): `rente`-Annahmen, `regeln`, `pdfi`, `vorlage` (Institutsstruktur), `farben`, Flag `konfig`
-- State `S`: `{version:2, rente, monate:{'YYYY-MM':{institute:[{id,name,color,konten:[{id,name,wert}],depots:[{id,name,wert,ein,aus}]}],einnahmen:{Gehalt,Bonus,'Staatliche Zuschüsse',Sonstiges},ausgaben:[{id,name,betrag}],importe:[{name,inst,art}],fertig}}, renten:{jahr:{punkte,erwerbsminderung,regelalter,p0,p1,p2}}, regeln:[{id,typ:'ein'|'aus'|'spar',name,betrag,start,ende,feld,depot}], pdfi:{instId:{erk,arten:[{id,name,erk,monat,felder:[...]}]}}, vorlage:[...], farben:{instId:'#rrggbb'}, konfig:bool}`
+- State `S`: `{version:2, rente, monate:{'YYYY-MM':{institute:[{id,name,color,konten:[{id,name,wert}],depots:[{id,name,wert,ein,aus}]}],einnahmen:{Gehalt,Bonus,'Staatliche Zuschüsse',Sonstiges},ausgaben:[{id,name,betrag}],importe:[{name,inst,art,hash}],fertig}}, renten:{jahr:{punkte,erwerbsminderung,regelalter,p0,p1,p2}}, regeln:[{id,typ:'ein'|'aus'|'spar',name,betrag,start,ende,feld,depot}], pdfi:{instId:{erk,arten:[{id,name,erk,monat,felder:[...]}]}}, vorlage:[...], farben:{instId:'#rrggbb'}, konfig:bool}`
 - Struktur: `S.vorlage` ist Quelle der Wahrheit, wenn `S.konfig===true`; gespeicherte Monate behalten Struktur-Snapshots (Historie). Neue Monate starten aus `blank(S.vorlage)`. Strukturänderungen im Monatsformular (`SD=true`) werden nur beim Speichern des neuesten Monats in `vorlage` übernommen (`syncFromMonth`).
 - Import Inhaltsdaten: ohne Konfig → Rückfrage "Konfig ableiten?"; Konfig passt nicht → Optionen Namensabgleich / ohne Abgleich / neu ableiten (`importSec`, `impCard`, `commitContent`, `remapByNames`).
 
@@ -24,6 +24,7 @@ Dividenden werden als Depot-Ausgang gebucht (kein eigenes Feld). Statistik zeigt
 - Renten-Tab: Renteninformation pro Jahr, Planungsannahmen, Ergebnis mit Ausgaben-Slider, Vergleich.
 - Regeltransaktionen: Einnahmen, Ausgaben, Sparpläne mit Start-/Endmonat.
 - Daten-Tab, Unterseiten: **Konten** (Institute/Konten/Depots/Farben verwalten, in Konfig gespeichert), **PDF-Import** (konfigurierbare PDF-Arten, Dokumentarten sortierbar nach Priorität, Mehrfachimport, Importübersicht), **Inhalt und Konfig** (Export/Import/Löschen). PDF-Upload auch in der Monatserfassung (Monatsprüfung).
+- Duplikaterkennung PDF-Import: `hash` = SHA-256 des normalisierten extrahierten Texts (`pdfHash`, nicht der Dateibytes, damit neu heruntergeladene PDFs mit anderen Metadaten erkannt werden). `findDup` prüft gespeicherte Monate, den offenen Entwurf und die aktuelle Liste; alte Einträge ohne Hash per Dateiname. Duplikate werden nicht übernommen, außer per „Trotzdem übernehmen“ bzw. Häkchen.
 - PDF-Parsing lokal im Browser via pdf.js (cdnjs), nur Text-Layer-PDFs.
 
 ## UX-Konventionen (Wunsch des Nutzers)
