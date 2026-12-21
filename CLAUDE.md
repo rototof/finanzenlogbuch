@@ -25,6 +25,7 @@ Dividenden werden als Depot-Ausgang gebucht (kein eigenes Feld). Statistik zeigt
 - Regeltransaktionen: Einnahmen, Ausgaben, Sparpläne mit Start-/Endmonat.
 - Daten-Tab, Unterseiten: **Konten** (Institute/Konten/Depots/Farben verwalten, in Konfig gespeichert), **PDF-Import** (konfigurierbare PDF-Arten, Dokumentarten sortierbar nach Priorität, Mehrfachimport, Importübersicht), **Inhalt und Konfig** (Export/Import/Löschen). PDF-Upload auch in der Monatserfassung (Monatsprüfung).
 - Duplikaterkennung PDF-Import: `hash` = SHA-256 des normalisierten extrahierten Texts (`pdfHash`, nicht der Dateibytes, damit neu heruntergeladene PDFs mit anderen Metadaten erkannt werden). `findDup` prüft gespeicherte Monate, den offenen Entwurf und die aktuelle Liste; alte Einträge ohne Hash per Dateiname. Duplikate werden nicht übernommen, außer per „Trotzdem übernehmen“ bzw. Häkchen.
+- PDF-Import „Alle Monate speichern“ (`saveAllPdf`, `saveAllHtml`): speichert alle erkannten Monate direkt in `S.monate` (Werte gleicher Dokumentart aufs gleiche Feld werden addiert, sonst Priorität). Liefern mehrere Dokumente exakt denselben Wert aufs gleiche Feld, meldet `mergeDocs().dups` mögliche Duplikate; dann Inline-Bestätigung (`SAC`). Dokumente ohne erkannten Monat werden ausgelassen.
 - PDF-Parsing lokal im Browser via pdf.js (cdnjs), nur Text-Layer-PDFs.
 
 ## UX-Konventionen (Wunsch des Nutzers)
