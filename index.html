@@ -9,7 +9,7 @@
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--sf:#17212a;--ink:#e6edf2;--mute:#93a3b0;--line:#2a3743;--ac:#4cc2b8;--neg:#ff8a75;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#10171d;--sf:#17212a;--ink:#e6edf2;--mute:#93a3b0;--line:#2a3743;--ac:#4cc2b8;--neg:#ff8a75;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
-*,*::before,*::after{box-sizing:border-box}
+*,*::before,*::after{box-sizing:border-box}input[data-src]{text-decoration:underline dotted;text-underline-offset:3px}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif}
 main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:28px 0 8px}
@@ -81,7 +81,7 @@ function norm(o){
   if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))continue;const x=o.monate[m]||{},e={};
   for(const n of ENAM)e[n]=nv(x.einnahmen&&x.einnahmen[n]);
   const ei=x.einnahmen||{},add=(to,from)=>{const w=nv(ei[from]);if(w!=null)e[to]=(e[to]||0)+w};add('Staatliche Zuschüsse','Kindergeld');add('Sonstiges','Geschenke');
-  d.monate[m]={institute:nInst(x.institute),einnahmen:e,ausgaben:arr(x.ausgaben).map(a=>{a=a||{};return{id:ns(a.id)||uid(),name:ns(a.name),betrag:nv(a.betrag)}}),importe:arr(x.importe).map(i=>{i=i||{};return{name:String(i.name||'').slice(0,120),inst:String(i.inst||'').slice(0,60),art:String(i.art||'').slice(0,60),...(/^[0-9a-f]{8,64}$/.test(i.hash)?{hash:i.hash}:{})}}),fertig:x.fertig===true}}
+  d.monate[m]={institute:nInst(x.institute),einnahmen:e,ausgaben:arr(x.ausgaben).map(a=>{a=a||{};return{id:ns(a.id)||uid(),name:ns(a.name),betrag:nv(a.betrag)}}),importe:arr(x.importe).map(i=>{i=i||{};return{name:String(i.name||'').slice(0,120),inst:String(i.inst||'').slice(0,60),art:String(i.art||'').slice(0,60),...(/^[0-9a-f]{8,64}$/.test(i.hash)?{hash:i.hash}:{}),...(Array.isArray(i.werte)?{werte:i.werte.filter(w=>w&&typeof w.depot==='string'&&['ein','aus','wert'].includes(w.ziel)&&typeof w.v==='number'&&isFinite(w.v)).map(w=>({depot:w.depot.slice(0,60),ziel:w.ziel,v:w.v}))}:{})}}),fertig:x.fertig===true}}
  for(const y of Object.keys(o.renten||{})){if(!/^\d{4}$/.test(y))continue;const x=o.renten[y]||{},r={};for(const k of ['punkte','erwerbsminderung','regelalter','p0','p1','p2'])r[k]=nv(x[k]);d.renten[y]=r}
  const mm=s=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(s))?String(s):null;
  d.regeln=arr(o.regeln).map(r=>{r=r||{};return{id:ns(r.id)||uid(),typ:['aus','spar'].includes(r.typ)?r.typ:'ein',name:ns(r.name),betrag:num(r.betrag),start:mm(r.start)||'2000-01',ende:mm(r.ende),feld:ENAM.includes(r.feld)?r.feld:ENAM[0],depot:ns(r.depot)}});
@@ -139,7 +139,7 @@ function vForm(){
  D.institute.forEach((i,x)=>{
   h+=`<section class="card" style="border-top:3px solid ${esc(ic(i))}"><div class="hd">${ED==='i'+x?`<input class="nm" data-ed="1" data-f="iname" data-i="${x}" value="${esc(i.name)}" aria-label="Name des Instituts"><span class="ty">(Institut)</span><input type="color" class="sw" data-f="icolor" data-i="${x}" value="${esc(ic(i))}" aria-label="Farbe des Instituts" title="Farbe ändern">`:`<span class="nt" style="color:${esc(ic(i))}">${esc(i.name)}</span><span class="ty">(Institut)</span><button class="pen" data-a="ed" data-k="i${x}" aria-label="Institut umbenennen" title="Umbenennen">✎</button>`}${rmBtn('ri',x,null,'Institut')}</div>`;
   i.konten.forEach((k,j)=>{const a=`data-i="${x}" data-t="k" data-j="${j}"`,q=pm[k.id];h+=`<div class="it"><div class="ih">${nm('k'+x+'-'+j,a+' data-f="name"',k.name,'Konto')}${rmBtn('rk',x,j,'Konto')}</div>${inp(a+' data-f="wert"','Stand',k.wert,q&&q.wert!=null?q.wert:'')}</div>`});
-  i.depots.forEach((d,j)=>{const a=`data-i="${x}" data-t="d" data-j="${j}"`,q=pm[d.id];h+=`<div class="it"><div class="ih">${nm('d'+x+'-'+j,a+' data-f="name"',d.name,'Depot')}${rmBtn('rd',x,j,'Depot')}</div><div class="g3">${inp(a+' data-f="wert"','Gesamtwert inkl. Cash',d.wert,q&&q.wert)}${inp(a+' data-f="ein"'+(D.vor&&D.vor['d:'+d.id+':ein']?' class="pf"':''),'Depot-Eingänge',d.ein)}${inp(a+' data-f="aus"','Depot-Ausgänge',d.aus)}</div></div>`});
+  i.depots.forEach((d,j)=>{const a=`data-i="${x}" data-t="d" data-j="${j}"`,q=pm[d.id];h+=`<div class="it"><div class="ih">${nm('d'+x+'-'+j,a+' data-f="name"',d.name,'Depot')}${rmBtn('rd',x,j,'Depot')}</div><div class="g3">${inp(a+' data-f="wert"'+srcTip(d.id,'wert',d.wert),'Gesamtwert inkl. Cash',d.wert,q&&q.wert)}${inp(a+' data-f="ein"'+(D.vor&&D.vor['d:'+d.id+':ein']?' class="pf"':'')+srcTip(d.id,'ein',d.ein),'Depot-Eingänge',d.ein)}${inp(a+' data-f="aus"'+srcTip(d.id,'aus',d.aus),'Depot-Ausgänge',d.aus)}</div></div>`});
   h+=`<div class="ft"><details class="mn"><summary>Hinzufügen</summary><div class="mi"><button class="tb" data-a="ak" data-i="${x}">Konto</button><button class="tb" data-a="ad" data-i="${x}">Depot</button></div></details></div></section>`});
  h+=`<p class="m">Eingänge und Ausgänge jeweils als positive Zahl. Eingänge: z. B. Sparplanausführungen. Ausgänge: z. B. ausgezahlte Dividenden, Verkäufe und Auszahlungen.</p>`;
  h+=`<button class="tb" data-a="ai">+ Institut hinzufügen</button><button class="btn" id="sv">Monat speichern</button><button class="btn o" data-a="fm">${D.fertig?'Markierung „erfasst“ entfernen':'Speichern und als erfasst markieren'}</button><button class="btn o" id="rm">Monat löschen</button><span class="msg" id="msg" role="status"></span>`;
@@ -362,15 +362,22 @@ function depName(id){for(const i of instList()){const d=i.depots.find(x=>x.id===
 function mergeDocs(list){
  const by={};
  list.forEach(e=>{const r=e.res;if(!r||!r.art)return;const c=S.pdfi[r.inst.id]||{arten:[]},rank=Math.max(0,c.arten.findIndex(x=>x.id===r.art.id));
-  r.werte.forEach(w=>{const k=w.depot+'|'+w.ziel,o=(by[k]=by[k]||{}),x=(o[r.art.id]=o[r.art.id]||{v:0,rank,art:r.art.name||'Ohne Name',src:[]});x.v+=w.v;x.src.push({v:w.v,name:e.name})})});
- const agg={},notes=[],dups=[];
- for(const k in by){const c=Object.values(by[k]).sort((a,b)=>a.rank-b.rank);agg[k]=c[0].v;
+  r.werte.forEach(w=>{const k=w.depot+'|'+w.ziel,o=(by[k]=by[k]||{}),x=(o[r.art.id]=o[r.art.id]||{v:0,rank,art:r.art.name||'Ohne Name',src:[]});x.v+=w.v;x.src.push({v:w.v,name:e.name,e})})});
+ const agg={},notes=[],dups=[],src={};
+ for(const k in by){const c=Object.values(by[k]).sort((a,b)=>a.rank-b.rank);agg[k]=c[0].v;src[k]=c[0].src;
   const g={};c[0].src.forEach(x=>{const c2=Math.round(x.v*100);(g[c2]=g[c2]||[]).push(x.name)});for(const c2 in g)if(g[c2].length>1){const[dp,z]=k.split('|');dups.push(`${depName(dp)} · ${ZL[z]}: ${g[c2].length}× derselbe Wert ${eur(c2/100)} (${g[c2].join(', ')}). Möglicherweise Duplikate.`)}if(c.length>1){const[dp,z]=k.split('|');notes.push(`${depName(dp)} · ${ZL[z]}: „${c[0].art}“ hat Vorrang vor ${c.slice(1).map(x=>'„'+x.art+'“').join(', ')}.`)}}
- return{agg,notes,dups}}
+ return{agg,notes,dups,src}}
 function applyAgg(agg,ents){
- let n=0,miss=0;
- for(const k in agg){const[dp,z]=k.split('|');let h=false;D.institute.forEach(i=>i.depots.forEach(x=>{if(x.id===dp){x[z]=Math.round(agg[k]*100)/100;if(D.vor)delete D.vor['d:'+x.id+':'+z];h=true}}));h?n++:miss++}
- D.importe=(D.importe||[]).filter(x=>!ents.some(e=>x.hash&&e.hash?x.hash===e.hash:e.name===x.name)).concat(ents.map(e=>({name:e.name,inst:e.res.inst.name,art:e.res.art.name||'Ohne Name',...(e.hash?{hash:e.hash}:{})})));DIRTY=true;return{n,miss}}
+ let n=0,miss=0;const src=mergeDocs(ents).src,per=new Map(ents.map(e=>[e,[]])),done=new Set();
+ for(const k in agg){const[dp,z]=k.split('|');let h=false;D.institute.forEach(i=>i.depots.forEach(x=>{if(x.id===dp){x[z]=Math.round(agg[k]*100)/100;if(D.vor)delete D.vor['d:'+x.id+':'+z];h=true}}));if(h){n++;done.add(k);(src[k]||[]).forEach(q=>{const l=per.get(q.e);if(l)l.push({depot:dp,ziel:z,v:Math.round(q.v*100)/100})})}else miss++}
+ const old=(D.importe||[]).filter(x=>!ents.some(e=>x.hash&&e.hash?x.hash===e.hash:e.name===x.name));
+ old.forEach(x=>{if(x.werte)x.werte=x.werte.filter(w=>!done.has(w.depot+'|'+w.ziel))});
+ D.importe=old.concat(ents.map(e=>({name:e.name,inst:e.res.inst.name,art:e.res.art.name||'Ohne Name',...(e.hash?{hash:e.hash}:{}),werte:per.get(e)})));DIRTY=true;return{n,miss}}
+/* Tooltip: welche PDFs haben zu einem Depotfeld beigetragen */
+function srcTip(dp,z,cur){
+ const l=[];(D.importe||[]).forEach(x=>(x.werte||[]).forEach(w=>{if(w.depot===dp&&w.ziel===z)l.push([x.name,w.v])}));if(!l.length)return '';
+ const sum=l.reduce((a,b)=>a+b[1],0),t='Aus PDF-Import:\n'+l.map(([n,v])=>'• '+n+': '+eur(v)).join('\n')+(l.length>1?'\nSumme: '+eur(sum):'')+(cur==null||Math.abs(num(cur)-sum)>0.005?'\nDer Wert wurde danach geändert.':'');
+ return ` data-src="1" title="${esc(t)}"`}
 async function handlePdfs(files,ctx){
  ctx=ctx||'d';const fl=[...files];if(!fl.length)return;PMSG='';SAC=false;
  const es=fl.map(f=>({id:uid(),name:f.name,ctx,status:'wartet',use:false,f}));
