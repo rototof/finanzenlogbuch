@@ -408,10 +408,27 @@ function runCsv(a,rows){
  const out={};
  rows.forEach(row=>{const m=rowMonth(a,row);if(!m)return;const o=(out[m]=out[m]||{werte:[],miss:[],rows:[],hits:{}});o.rows.push(row.join(';'));const lt=(row.join(' ')+'\n'+(row.raw||'')).toLowerCase();
   a.felder.forEach(f=>{const q=(f.suche||'').toLowerCase();if(q&&!lt.includes(q))return;const v=csvVal(f,row);if(isNaN(v))return;(o.hits[f.id]=o.hits[f.id]||[]).push(v)})});
- for(const m in out){const o=out[m];a.felder.forEach(f=>{const vals=o.hits[f.id];if(!vals||!vals.length){o.miss.push(f.suche||('Spalte '+f.pos));return}
+ for(const m in out){const o=out[m];a.felder.forEach(f=>{const vals=o.hits[f.id];if(!vals||!vals.length){if(f.agg!=='summe')o.miss.push(f.suche||('Spalte '+f.pos));return}
   let v=f.agg==='summe'?vals.reduce((x,y)=>x+y,0):f.agg==='letzte'?vals[vals.length-1]:vals[0];v=f.vz==='abs'?Math.abs(v):f.vz==='neg'?-v:v;o.werte.push({depot:f.depot,ziel:f.ziel,v})});delete o.hits}
  return out}
 function csvCols(doc){const h=doc.rows.find(r=>r.length>1)||[];return h.map((c,k)=>(k+1)+': '+(c||'–')).join(' · ')}
+/* Wertet eine CSV aus. Ergebnis: ein Eintrag pro Monat; ohne Monate bleibt e selbst (mit Hinweis) stehen und [] kommt zurück. */
+async function csvEntries(e,txt,ctx){
+ const doc=parseCsv(txt);if(!doc.rows.length)throw Error('Die CSV-Datei ist leer.');
+ const r=analyze(doc);e.csvText=txt;e.doc={csv:true,n:doc.rows.length,cols:csvCols(doc),text:txt.slice(0,200000)};e.res=r;e.status='fertig';delete e.error;
+ const ms=r.monate?Object.keys(r.monate).sort():[];
+ if(r.art&&!ms.length){e.error='Keine Zeile mit erkennbarem Datum gefunden. Prüfe die Datumsspalte der Dokumentart.';e.res={inst:r.inst,art:r.art,monat:null,werte:[],miss:[]}}
+ const subs=[];for(const m of ms){const o=r.monate[m],x={id:uid(),name:e.name+' · '+m,file:e.name,csvText:txt,ctx,res:{inst:r.inst,art:r.art,monat:m,werte:o.werte,miss:o.miss},rows:o.rows,doc:{csv:true,n:o.rows.length,cols:e.doc.cols,text:o.rows.join('\n')}};x.hash=await pdfHash(o.rows.join('\n'));x.dup=findDup(x);x.status=x.dup?'Duplikat':'fertig';x.use=ctx==='m'&&!x.dup&&m===ym;subs.push(x)}
+ return subs}
+/* Nach Änderungen an der Import-Konfiguration alle eingelesenen Dateien neu auswerten. */
+let RA=null;
+function reanalyze(){clearTimeout(RA);RA=setTimeout(async()=>{
+ const old=PDFS,seen=new Set();PDFS=[];
+ for(const e of old){
+  if(e.csvText){const k=e.ctx+'|'+(e.file||e.name);if(seen.has(k))continue;seen.add(k);const b={id:uid(),name:e.file||e.name,ctx:e.ctx,use:false};try{const subs=await csvEntries(b,e.csvText,e.ctx);PDFS.push(...(subs.length?subs:[b]))}catch(err){b.status='Fehler';b.error=err.message;PDFS.push(b)}continue}
+  if(e.doc&&!e.doc.csv&&e.res){e.res=analyze(e.doc);if(e.ctx==='m'&&!e.dup)e.use=!!(e.res.art&&e.res.monat===ym)}
+  PDFS.push(e)}
+ const y=scrollY;render();scrollTo(0,y)},150)}
 function isCsv(f){return /\.csv$/i.test(f.name)||/csv/i.test(f.type||'')}
 async function handlePdfs(files,ctx){
  ctx=ctx||'d';const fl=[...files];if(!fl.length)return;PMSG='';SAC=false;
@@ -419,12 +436,7 @@ async function handlePdfs(files,ctx){
  PDFS.unshift(...es);PRG={n:es.length,done:0};render();
  for(const e of es){e.status='liest…';
   try{if(e.f.size>20e6)throw Error('Die Datei ist größer als 20 MB.');
-   if(isCsv(e.f)){const doc=parseCsv(decodeText(await e.f.arrayBuffer()));if(!doc.rows.length)throw Error('Die CSV-Datei ist leer.');
-    const r=analyze(doc);e.doc={csv:true,n:doc.rows.length,cols:csvCols(doc),text:doc.text.slice(0,200000)};e.res=r;e.status='fertig';
-    const ms=r.monate?Object.keys(r.monate).sort():[];
-    if(r.art&&!ms.length){e.error='Keine Zeile mit erkennbarem Datum gefunden. Prüfe die Datumsspalte der Dokumentart.';e.res={inst:r.inst,art:r.art,monat:null,werte:[],miss:[]}}
-    if(ms.length){const subs=[];for(const m of ms){const o=r.monate[m],x={id:uid(),name:e.name+' · '+m,file:e.name,ctx,res:{inst:r.inst,art:r.art,monat:m,werte:o.werte,miss:o.miss},rows:o.rows,doc:{csv:true,n:o.rows.length,cols:e.doc.cols,text:o.rows.join('\n')}};x.hash=await pdfHash(o.rows.join('\n'));x.dup=findDup(x);x.status=x.dup?'Duplikat':'fertig';x.use=ctx==='m'&&!x.dup&&m===ym;subs.push(x)}
-     PDFS.splice(PDFS.indexOf(e),1,...subs)}
+   if(isCsv(e.f)){const txt=decodeText(await e.f.arrayBuffer());const subs=await csvEntries(e,txt,ctx);if(subs.length)PDFS.splice(PDFS.indexOf(e),1,...subs);
     continue}
    const doc=await extractPdf(await e.f.arrayBuffer());
    if(!doc.text.replace(/--- Seite \d+ ---|\s/g,'').length)throw Error('Kein Textlayer gefunden. Gescannte PDFs werden nicht unterstützt.');
@@ -515,7 +527,7 @@ document.addEventListener('click',async e=>{
  if(a==='cn'){CD=null;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='mj'){CD=null;ED=null;ym=t.dataset.m;D=draftFor(ym);render();return}
  if(a==='fm'){D.vor={};D.institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});D.fertig=!D.fertig;S.monate[ym]=JSON.parse(JSON.stringify(D));syncFromMonth();persist();DIRTY=false;OPENM=null;render();say(D.fertig?'Monat gespeichert und als erfasst markiert.':'Markierung entfernt, Monat gespeichert.');return}
- if(a==='pup'||a==='pdn'){const c=S.pdfi[t.dataset.ii];if(c){const k=c.arten.findIndex(x=>x.id===t.dataset.ai),j=k+(a==='pup'?-1:1);if(k>=0&&j>=0&&j<c.arten.length)[c.arten[k],c.arten[j]]=[c.arten[j],c.arten[k]]}persist();const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='pup'||a==='pdn'){const c=S.pdfi[t.dataset.ii];if(c){const k=c.arten.findIndex(x=>x.id===t.dataset.ai),j=k+(a==='pup'?-1:1);if(k>=0&&j>=0&&j<c.arten.length)[c.arten[k],c.arten[j]]=[c.arten[j],c.arten[k]]}persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}
  if(a==='pt'){const e=PDFS.find(x=>x.id===t.dataset.id);if(e)e.showText=!e.showText;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='pg2'){const m0=t.dataset.m,list=PDFS.filter(e=>(e.ctx||'d')==='d'&&pdfOk(e)&&e.res.werte.length&&(e.res.monat||'')===m0),{agg}=mergeDocs(list);ym=m0||ym;D=draftFor(ym);const r=applyAgg(agg,list);tab='erfassen';render();say(`${r.n} Feld(er) übernommen${r.miss?', '+r.miss+' ohne passendes Depot in diesem Monat':''}. Bitte prüfen und speichern.`);return}
  if(a==='pm'){const list=PDFS.filter(e=>e.ctx==='m'&&e.use&&e.res&&e.res.art),{agg}=mergeDocs(list),r=applyAgg(agg,list),y=scrollY;render();scrollTo(0,y);say(`${r.n} Feld(er) übernommen${r.miss?', '+r.miss+' ohne passendes Depot in diesem Monat':''}. Bitte prüfen und speichern.`);return}
@@ -530,7 +542,7 @@ document.addEventListener('click',async e=>{
   if(a==='pdx')c.arten=c.arten.filter(x=>x.id!==t.dataset.ai);
   if(a==='pfa'&&ar){const il=instList().find(x=>x.id===t.dataset.ii);ar.felder.push({id:uid(),ziel:'ein',depot:il&&il.depots[0]?il.depots[0].id:'',suche:'',zeile:0,pos:1,agg:ar.typ==='csv'?'summe':'erste',vz:ar.typ==='csv'?'orig':'abs'})}
   if(a==='pfx'&&ar)ar.felder=ar.felder.filter(x=>x.id!==t.dataset.fid);
-  persist();const y=scrollY;render();scrollTo(0,y);return}
+  persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}
  if(a==='pg'){const m0=t.dataset.m,agg={};PDFS.forEach(e=>{if(!e.res||!e.res.art||(e.res.monat||'')!==m0)return;e.res.werte.forEach(w=>{const k=w.depot+'|'+w.ziel;agg[k]=(agg[k]||0)+w.v})});
   const mo=m0||ym;ym=mo;D=draftFor(mo);let n=0,miss=0;for(const k in agg){const[dp,z]=k.split('|');let h=false;D.institute.forEach(i=>i.depots.forEach(x=>{if(x.id===dp){x[z]=Math.round(agg[k]*100)/100;h=true}}));h?n++:miss++}
   DIRTY=true;tab='erfassen';render();say(`${n} Feld(er) übernommen${miss?', '+miss+' Feld(er) ohne passendes Depot in diesem Monat':''}. Bitte prüfen und speichern.`);return}
@@ -570,7 +582,7 @@ document.addEventListener('change',e=>{
  if(t.matches&&t.matches('.eu input')){if(/[+*\/()]|.-/.test(t.value)){const r=calcExpr(t.value);if(!isFinite(r)){t.setAttribute('aria-invalid','true');return}t.removeAttribute('aria-invalid');t.value=t.closest('.eu').dataset.u==='€'?fmt(Math.round(r*100)/100):fi(+r.toFixed(4))}else t.removeAttribute('aria-invalid')}
  if(t.closest&&t.closest('.eu[data-u="€"]')&&!t.dataset.r){const n=nv(t.value);t.value=n==null?'':fmt(Math.round(n*100)/100);t.dispatchEvent(new Event('input',{bubbles:true}))}
  if(t.dataset.s&&t.type==='file'&&t.files[0]){const s=t.dataset.s,f=t.files[0];if(f.size>5e6)return sayS(s,'Datei zu groß.',1);const r=new FileReader();r.onload=()=>{$('#js-'+s).value=String(r.result);importSec(s,String(r.result))};r.readAsText(f);return}
- if(t.dataset.pc){const[ii,ai,fl,pr]=t.dataset.pc.split('|'),c=(S.pdfi[ii]=S.pdfi[ii]||{erk:'',arten:[]});if(!ai)c[pr]=t.value;else{const a=c.arten.find(x=>x.id===ai);if(a){if(!fl){a[pr]=pr==='dcol'?Math.max(0,Math.min(99,Math.trunc(+t.value)||0)):t.value;if(pr==='typ'){if(t.value==='csv')a.felder.forEach(f=>{if(f.agg==='erste')f.agg='summe'});persist();const y=scrollY;render();scrollTo(0,y);return}}else{const f=a.felder.find(x=>x.id===fl);if(f)f[pr]=(pr==='zeile'||pr==='pos')?(Math.trunc(+String(t.value).replace(',','.'))||0):t.value}}}persist();return}
+ if(t.dataset.pc){const[ii,ai,fl,pr]=t.dataset.pc.split('|'),c=(S.pdfi[ii]=S.pdfi[ii]||{erk:'',arten:[]});if(!ai)c[pr]=t.value;else{const a=c.arten.find(x=>x.id===ai);if(a){if(!fl){a[pr]=pr==='dcol'?Math.max(0,Math.min(99,Math.trunc(+t.value)||0)):t.value;if(pr==='typ'){if(t.value==='csv')a.felder.forEach(f=>{if(f.agg==='erste')f.agg='summe'});persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}}else{const f=a.felder.find(x=>x.id===fl);if(f)f[pr]=(pr==='zeile'||pr==='pos')?(Math.trunc(+String(t.value).replace(',','.'))||0):t.value}}}persist();if(PDFS.length)reanalyze();return}
  if(t.dataset.pu){const e=PDFS.find(x=>x.id===t.dataset.pu);if(e){e.use=t.checked;const y=scrollY;render();scrollTo(0,y)}return}
  if(t.id==='pfm'&&t.files.length){handlePdfs([...t.files],'m');t.value='';return}
  if(t.id==='pf'&&t.files.length){handlePdfs([...t.files],'d');t.value='';return}
