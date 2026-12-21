@@ -1,0 +1,51 @@
+# Finanzlogbuch
+
+Persönliches Finanz-Tracking als **Single-File-HTML-App** (`index.html`, Vanilla JS, keine Build-Tools). Sprache der UI und der Kommunikation: **Deutsch**. Zahlenformat de-DE (`12.345,12`), alle Werte in €.
+
+## Konzept
+Einmal pro Monat werden Kontostände, Depotwerte, Depot-Eingänge/-Ausgänge und Einnahmen erfasst. Daraus wird abgeleitet:
+- Ausgaben = Einnahmen + Depotertrag − Vermögensveränderung
+- Depotertrag = Wertänderung − (Depot-Eingänge − Depot-Ausgänge)
+- Sparquote, Depotrendite, Liquiditätspuffer, Renten-/FI-Planung
+Dividenden werden als Depot-Ausgang gebucht (kein eigenes Feld). Statistik zeigt "Ertrag (Dividenden und Kursgewinne)" als eine Zahl.
+
+## Daten
+- Speicher: `localStorage['fin2']` = `JSON.stringify(S)`; `norm()` validiert beim Laden/Import (version 2); `persist()` speichert.
+- Zwei getrennte JSON-Dateien mit je eigener Lösch-Option (mit Inline-Bestätigung):
+  - **Inhaltsdaten** (`kind:"daten"`): `monate`, `renten`
+  - **Konfiguration** (`kind:"konfig"`): `rente`-Annahmen, `regeln`, `pdfi`, `vorlage` (Institutsstruktur), `farben`, Flag `konfig`
+- State `S`: `{version:2, rente, monate:{'YYYY-MM':{institute:[{id,name,color,konten:[{id,name,wert}],depots:[{id,name,wert,ein,aus}]}],einnahmen:{Gehalt,Bonus,'Staatliche Zuschüsse',Sonstiges},ausgaben:[{id,name,betrag}],importe:[{name,inst,art}],fertig}}, renten:{jahr:{punkte,erwerbsminderung,regelalter,p0,p1,p2}}, regeln:[{id,typ:'ein'|'aus'|'spar',name,betrag,start,ende,feld,depot}], pdfi:{instId:{erk,arten:[{id,name,erk,monat,felder:[...]}]}}, vorlage:[...], farben:{instId:'#rrggbb'}, konfig:bool}`
+- Struktur: `S.vorlage` ist Quelle der Wahrheit, wenn `S.konfig===true`; gespeicherte Monate behalten Struktur-Snapshots (Historie). Neue Monate starten aus `blank(S.vorlage)`. Strukturänderungen im Monatsformular (`SD=true`) werden nur beim Speichern des neuesten Monats in `vorlage` übernommen (`syncFromMonth`).
+- Import Inhaltsdaten: ohne Konfig → Rückfrage "Konfig ableiten?"; Konfig passt nicht → Optionen Namensabgleich / ohne Abgleich / neu ableiten (`importSec`, `impCard`, `commitContent`, `remapByNames`).
+
+## Features (Stand)
+- Monatserfassung: Institut-Karten (Konten, Depots), Einnahmen+Ausgaben-Karte mit Kuchendiagramm (inkl. automatischer "Sparen"-Scheibe), Formeleingabe (`23+40`), Monatsnavigation mit Indikatorleiste (✓ erfasst, ◐ Daten ohne Markierung, ○ rot = fehlt, neutral = Zukunft), "als erfasst markieren" → Statistikansicht, Eingaben eingeklappt.
+- Vorbefüllung aus Regeltransaktionen (grau dargestellt bis bearbeitet), Kontostände vom Vormonat (grau).
+- Renten-Tab: Renteninformation pro Jahr, Planungsannahmen, Ergebnis mit Ausgaben-Slider, Vergleich.
+- Regeltransaktionen: Einnahmen, Ausgaben, Sparpläne mit Start-/Endmonat.
+- Daten-Tab, Unterseiten: **Konten** (Institute/Konten/Depots/Farben verwalten, in Konfig gespeichert), **PDF-Import** (konfigurierbare PDF-Arten, Dokumentarten sortierbar nach Priorität, Mehrfachimport, Importübersicht), **Inhalt und Konfig** (Export/Import/Löschen). PDF-Upload auch in der Monatserfassung (Monatsprüfung).
+- PDF-Parsing lokal im Browser via pdf.js (cdnjs), nur Text-Layer-PDFs.
+
+## UX-Konventionen (Wunsch des Nutzers)
+- Keine Popups/`confirm()`: Bestätigungen inline ("Entfernen? Ja | Abbrechen").
+- Entfernen-/Hinzufügen-Elemente dezent (kleine Mülleimer-Icons, "+ Hinzufügen"-Menü am Kartenende).
+- Alle Eingabefelder 42 px hoch; links Gesamtwerte, rechts Differenzen.
+- Labels als "Name (Typ)" mit ✎-Stift zum Umbenennen; Farbwahl nur im Edit-Modus.
+- Kontrast der Buttons ausreichend.
+
+## Technische Hinweise
+- Rendering per Template-Literals, `render()` baut `#v` neu auf; Draft `D` für den offenen Monat.
+- Klick-Handler: der generische `if(a){SD=true;…}`-Fänger muss NACH allen spezifischen `data-a`-Handlern stehen.
+- CSS: `*,*::before,*::after{box-sizing:border-box}` (nicht `inherit`, bricht in `<details>`).
+- `blank()` muss eine hoisted `function` sein (sonst Startup-Crash).
+- "Als Datei speichern" nutzt `dlSave()`: im Claude-Artifact die `downloads`-Capability, sonst normalen Blob-Download (`<a download>`).
+- Sicherungsordner (für GitHub Pages): File System Access API (`showDirectoryPicker`, nur Chrome/Edge). Handle liegt in IndexedDB (`finanzlogbuch`/`kv`/`dir`). `persist()` ruft `fsQueue()`, das `finanzlogbuch-daten.json` und `finanzlogbuch-konfig.json` plus Tageskopie in `verlauf/` schreibt. Weichen die Dateien im Ordner beim Verbinden vom Browser ab (`fsCheck`, `FSC`), wird nicht automatisch überschrieben, sondern gefragt (Aus Ordner laden / überschreiben). Nach Neuladen muss der Zugriff per Klick neu erlaubt werden (Banner `#fsb`).
+
+## Tests
+Headless Chrome: `google-chrome --headless=new --no-sandbox --disable-gpu --virtual-time-budget=3000 --dump-dom test.html`, wobei ein Testskript vor das letzte `</script>` einer Kopie injiziert wird und das Ergebnis in `document.title` geschrieben wird. Siehe `test/example-inject.js`.
+
+## Offene Punkte
+- Warnungen ("Prüfen": Depotrendite >10 %, negative Ausgaben) neben dem Speichern-Button anzeigen.
+- Bestätigung beim Löschen von Ausgaben-Posten und Regeltransaktionen.
+- Strukturänderungen auf der Konten-Seite wirken nicht in bereits gespeicherten Monaten (Absicht, Historie).
+- Prüfen: Namensabgleich-Import mit nicht passender Konfig (nicht getestet), "Ohne Konfiguration importieren".

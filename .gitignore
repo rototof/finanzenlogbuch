@@ -1,0 +1,4 @@
+# Finanzdaten nie ins Repo
+*.json
+verlauf/
+index.vorher.html

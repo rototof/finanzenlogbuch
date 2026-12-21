@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finanzlogbuch</title>
+<meta name="claude:search" content="Persönlicher Finanz-Tracker, gegliedert nach Instituten mit Konten und Depots. Einmal im Monat werden Stände und Einnahmen erfasst, daraus entstehen Ausgaben, Sparquote, Depotrendite und eine Rentenplanung. Alle Daten liegen als JSON vor und lassen sich exportieren und importieren. Ähnlich einem Haushaltsbuch oder Net-Worth-Tracker.">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f3f5f7;--sf:#fff;--ink:#15212b;--mute:#5b6b78;--line:#d6dde3;--ac:#0e6e6e;--neg:#b23a28;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--sf:#17212a;--ink:#e6edf2;--mute:#93a3b0;--line:#2a3743;--ac:#4cc2b8;--neg:#ff8a75;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10171d;--sf:#17212a;--ink:#e6edf2;--mute:#93a3b0;--line:#2a3743;--ac:#4cc2b8;--neg:#ff8a75;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 Figtree,system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:0 0 4px}h2{font-size:1.05rem;margin:28px 0 8px}
+p.s{color:var(--mute);margin:0 0 16px;font-size:.92rem}
+nav{display:flex;gap:4px;border-bottom:1px solid var(--line);margin-bottom:20px;overflow-x:auto}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;font:600 .95rem Figtree,system-ui,sans-serif;color:var(--mute);cursor:pointer;white-space:nowrap}
+nav button[aria-selected=true]{color:var(--ink);border-color:var(--ac)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+fieldset{border:0;border-top:2px solid var(--ink);margin:0 0 18px;padding:10px 0 4px}
+.hd{display:flex;gap:8px;align-items:center;margin-bottom:10px}.hd .nm{font-weight:700;font-size:1.05rem}
+.card{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:14px 16px 8px;margin-bottom:16px}.card .hd{margin-bottom:6px}.it{border-top:1px solid var(--line);padding:12px 0}.ih{display:flex;align-items:center;gap:8px;justify-content:space-between;margin-bottom:8px}.ih .nc{flex:1}.ih .btn{margin:0}.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.g2 label,.ein label{min-width:0}.g2{align-items:end}.g3{display:grid;grid-template-columns:calc(50% - 5px) minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:end}.g3 label{min-width:0}@media (max-width:480px){.g3{grid-template-columns:1fr 1fr}.g3>label:first-child{grid-column:1/-1}}.it>label{width:calc(50% - 5px)}.ein{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;margin-left:calc(50% + 5px)}.eu{position:relative;display:block;margin-top:3px}.eu input{margin:0}input[aria-invalid="true"]{border-color:var(--neg)}.eu::after{content:attr(data-u);position:absolute;right:10px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}.eu[data-u]:not([data-u=""]) input{padding-right:28px}.ft{border-top:1px solid var(--line);padding-top:12px}.rm{background:none;border:0;padding:8px;border-radius:6px;cursor:pointer;color:var(--mute);line-height:0}.rm:hover,.rm:focus-visible{color:var(--neg)}.rm svg{width:16px;height:16px}.hd>.rm{margin-left:auto}.mn summary{cursor:pointer;color:var(--mute);font-size:.9rem;list-style:none;padding:6px 0;display:inline-block}.mn summary::-webkit-details-marker{display:none}.mn summary::before{content:"+ "}.mn[open] summary::before{content:"− "}.mi{display:flex;gap:4px;padding:2px 0 8px}.tb{background:none;border:0;color:var(--mute);font:600 .9rem Figtree,system-ui,sans-serif;padding:6px 10px;border-radius:6px;cursor:pointer;text-decoration:underline}.tb:hover,.tb:focus-visible{color:var(--ink)}.mnav{display:flex;gap:6px;margin-top:3px}.mnav input{margin:0;flex:1;min-width:0}.nb{flex:none;width:42px;height:42px;border:1px solid var(--line);border-radius:6px;background:var(--sf);color:var(--ink);font:600 1.4rem/1 Figtree,system-ui,sans-serif;cursor:pointer;padding:0}.nb:hover{border-color:var(--ac)}input.sw{width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;margin:0 0 0 4px;cursor:pointer}.sw::-webkit-color-swatch-wrapper{padding:0}.sw::-webkit-color-swatch{border:0;border-radius:50%}.sw::-moz-color-swatch{border:0;border-radius:50%}.mt{margin-top:12px}.pn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hd{min-width:0}.rm{flex:none}.ck{display:flex;gap:8px;align-items:center;flex:1;min-width:0;font-size:1rem;color:var(--ink)}.ck input{width:18px;height:18px;margin:0;padding:0;flex:none}.chips{display:flex;flex-wrap:wrap;gap:6px}.chip{padding:3px 10px;border:1px solid var(--line);border-radius:999px;font-size:.85rem;color:var(--mute);font-variant-numeric:tabular-nums}.chip.ok{border-color:var(--ac);color:var(--ink);font-weight:600}.mv{flex:none;background:none;border:1px solid var(--line);border-radius:6px;width:32px;height:32px;color:var(--mute);cursor:pointer;font-size:1rem;padding:0}.mv:hover{color:var(--ink);border-color:var(--mute)}.dz{border:1px dashed var(--line);border-radius:8px;padding:12px 12px 4px;margin-bottom:8px}.br{display:grid;grid-template-columns:minmax(80px,1fr) 2fr auto;gap:8px;align-items:center;margin:6px 0;font-size:.9rem}.bl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)}.bt{height:10px;background:var(--line);border-radius:5px;overflow:hidden}.bt i{display:block;height:100%;border-radius:5px}.br b{font-variant-numeric:tabular-nums;min-width:92px;text-align:right}.dt>summary{font-size:1rem;font-weight:600;color:var(--ink);padding:10px 0}:root{--ok:#1f8a4c}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--ok:#5fd08a}}:root[data-theme="dark"]{--ok:#5fd08a}.ms{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin-bottom:6px}.mside{display:flex;gap:2px;overflow:hidden;min-width:0}.mside.l{justify-content:flex-end}.mnav{margin-top:0;width:270px}.mi2{flex:none;width:20px;height:26px;padding:0;border:0;background:none;cursor:pointer;font:700 .95rem/1 Figtree,system-ui,sans-serif;display:grid;place-items:center;border-radius:4px}.mi2.ok{color:var(--ok)}.mi2.bad{color:var(--neg)}.mi2.nu{color:var(--mute);opacity:.7}.mi2.part{color:var(--mute)}input.pf{color:var(--mute)}.cf{margin-left:auto;display:flex;align-items:center;gap:2px;flex-wrap:wrap;justify-content:flex-end;font-size:.9rem;color:var(--ink)}.cf .tb{padding:6px 8px}.cf .tb.dy{color:var(--neg)}.kr{border-top:1px solid var(--line);padding:6px 0;margin:0}.sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}.sub button{background:none;border:1px solid var(--line);border-radius:999px;padding:7px 14px;font:600 .9rem Figtree,system-ui,sans-serif;color:var(--mute);cursor:pointer}.sub button[aria-selected=true]{background:var(--ac);border-color:var(--ac);color:var(--sf)}.mi2:hover{background:var(--line)}@media (max-width:520px){.mnav{width:150px}.mnav .nb{display:none}}.fr{border-left:2px solid var(--line);padding:4px 0 4px 10px;margin:10px 0}.mn textarea{min-height:160px;margin:6px 0}.sl{padding:4px 0 10px}.slr{display:flex;gap:10px;align-items:center}.sl input[type=range]{flex:1;padding:0;border:0;background:none;margin:0;height:28px;accent-color:var(--ac)}.sl label b{color:var(--ink)}.btn.dg{background:var(--neg);border-color:var(--neg);color:var(--sf)}.btn.dgo{color:var(--neg);border-color:var(--neg)}.ar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:center;margin-bottom:10px}.ar .eu{margin:0}#pie{padding:12px 0 8px;border-top:1px solid var(--line);margin-top:8px}.ih>input{flex:1;min-width:0;margin:0;width:auto}input,select{height:42px}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 14px}
+label{display:block;font-size:.85rem;color:var(--mute)}
+input,select,textarea{width:100%;margin-top:3px;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--sf);color:var(--ink);font:inherit;font-variant-numeric:tabular-nums}
+.hd .nm{margin:0}.hd>.btn{margin-left:auto}.nt{font-weight:800;font-size:1.15rem}.nc{min-width:0}.ty{color:var(--mute);font-weight:400;font-size:.9rem;white-space:nowrap}.hd .ty{margin-left:-4px}.nl{display:flex;align-items:center;gap:4px;min-height:38px}.nl .nm{margin:0}.nl .t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pen{background:none;border:0;padding:4px 6px;cursor:pointer;color:var(--mute);font-size:.95rem;line-height:1;border-radius:4px}.pen:hover,.pen:focus-visible{color:var(--ink)}
+textarea{font:.8rem/1.4 ui-monospace,monospace;min-height:260px}
+.btn{width:auto;margin:0 8px 8px 0;padding:9px 14px;border:1px solid var(--ac);border-radius:6px;background:var(--ac);color:var(--sf);font:600 .92rem Figtree,system-ui,sans-serif;cursor:pointer}
+.btn.o{background:none;color:var(--ac)}.btn.d{background:none;border-color:var(--mute);color:var(--ink);padding:8px 10px;white-space:nowrap}
+.big{font-size:2.4rem;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.kp{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:0 24px;margin-top:12px}
+.kp div{padding:10px 0;border-top:1px solid var(--line)}
+.kp b{display:block;font-size:1.2rem;font-variant-numeric:tabular-nums}.kp span{font-size:.82rem;color:var(--mute)}
+.pv{background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:14px 16px 8px;margin:0 0 16px}.pz{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pz .kp{grid-template-columns:1fr;align-content:start;margin-top:8px}
+.tw{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums;font-size:.9rem}
+th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.neg{color:var(--neg)}.m{color:var(--mute);font-size:.85rem}.msg{min-height:1.5em;font-weight:600}
+svg{width:100%;height:auto;display:block}
+.fsb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:10px 14px 2px;margin:0 0 16px}.fsb>span{flex:1 1 260px;margin-bottom:8px}.fsb.ok{background:none;border:0;padding:0;margin:-8px 0 12px;font-size:.85rem;color:var(--mute)}
+.ein{margin-bottom:16px}
+</style></head><body><main>
+<h1>Finanzlogbuch</h1>
+<p class="s">Einmal im Monat erfassen, der Rest wird berechnet. Deine Daten bleiben in diesem Browser und lassen sich als JSON sichern.</p>
+<div id="fsb" role="status"></div>
+<nav role="tablist" id="nav"></nav>
+<div id="v"></div>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const nf=o=>new Intl.NumberFormat('de-DE',o);
+const eur=n=>isFinite(n)?nf({style:'currency',currency:'EUR',minimumFractionDigits:2,maximumFractionDigits:2}).format(n):'–';
+const pct=n=>isFinite(n)?nf({maximumFractionDigits:1}).format(n)+' %':'–';
+const fmt=v=>v==null||v===''?'':nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(num(v));
+function calcExpr(s){
+ const q=String(s).replace(/[\s€]/g,'').replace(/×/g,'*').replace(/÷/g,'/'),t=q.match(/\d[\d.,]*|[,.]\d+|[-+*\/()]/g);let i=0;
+ if(!t||t.join('')!==q)return NaN;
+ const nu=x=>parseFloat(x.includes(',')?x.replace(/\./g,'').replace(',','.'):x);
+ const E=()=>{let v=T();while(t[i]==='+'||t[i]==='-'){const o=t[i++],w=T();v=o==='+'?v+w:v-w}return v};
+ const T=()=>{let v=F();while(t[i]==='*'||t[i]==='/'){const o=t[i++],w=F();v=o==='*'?v*w:v/w}return v};
+ const F=()=>{const x=t[i++];if(x==='-')return -F();if(x==='+')return F();if(x==='('){const v=E();return t[i++]===')'?v:NaN}return x==null||/^[*\/)]$/.test(x)?NaN:nu(x)};
+ const r=E();return i===t.length&&isFinite(r)?r:NaN}
+const num=v=>{if(typeof v==='number')return isFinite(v)?v:0;let s=String(v==null?'':v).trim().replace(/[\s€]/g,'');if(/[+*\/()]|.-/.test(s)){const r=calcExpr(s);if(isFinite(r))return r}if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');const n=parseFloat(s);return isFinite(n)?n:0};
+const nv=v=>v==null||String(v).trim()===''?null:num(v);
+const fi=v=>String(v).replace('.',',');
+const ns=s=>String(s==null?'':s).slice(0,40);
+const cls=n=>n<0?' class="neg"':'';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const ENAM=['Gehalt','Bonus','Staatliche Zuschüsse','Sonstiges'];
+const PAL=['#0e6e6e','#b5532b','#3b5bdb','#8a4fb3','#c2870f','#2f8f4e','#c2416b','#5c6b78'];
+var DIRTY=false,CONF=false,AO=null;
+const TR='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 10v6M14 10v6"/></svg>';
+const DEF=()=>({version:2,rente:{geburtsjahr:1990,regelalter:67,szenario:1,sparQuelle:0,sparDyn:0,weitere:0,nettoQuote:80,anteil:100,ausstieg:55,inflation:2,rendite:5,entnahme:3.5},monate:{},renten:{},regeln:[],pdfi:{},vorlage:[],farben:{},konfig:false});
+const arr=a=>Array.isArray(a)?a.slice(0,50):[];
+function nInst(a){return arr(a).map((i,ix)=>{i=i||{};return{id:ns(i.id)||uid(),name:ns(i.name)||'Institut',color:/^#[0-9a-f]{6}$/i.test(String(i.color))?i.color:PAL[ix%PAL.length],konten:arr(i.konten).map(k=>{k=k||{};return{id:ns(k.id)||uid(),name:ns(k.name)||'Konto',wert:nv(k.wert)}}),depots:arr(i.depots).map(d=>{d=d||{};return{id:ns(d.id)||uid(),name:ns(d.name)||'Depot',wert:nv(d.wert),ein:d.ein!=null?nv(d.ein):(nv(d.netto)>0?nv(d.netto):null),aus:d.aus!=null?nv(d.aus):(nv(d.netto)<0?-nv(d.netto):null)}})}})}
+function norm(o){
+ if(!o||typeof o!=='object'||o.version!==2)throw Error('Erwartet wird ein Objekt mit "version": 2.');
+ const d=DEF();for(const k in d.rente)if(o.rente&&o.rente[k]!=null)d.rente[k]=num(o.rente[k]);
+ for(const m of Object.keys(o.monate||{})){
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(m))continue;const x=o.monate[m]||{},e={};
+  for(const n of ENAM)e[n]=nv(x.einnahmen&&x.einnahmen[n]);
+  const ei=x.einnahmen||{},add=(to,from)=>{const w=nv(ei[from]);if(w!=null)e[to]=(e[to]||0)+w};add('Staatliche Zuschüsse','Kindergeld');add('Sonstiges','Geschenke');
+  d.monate[m]={institute:nInst(x.institute),einnahmen:e,ausgaben:arr(x.ausgaben).map(a=>{a=a||{};return{id:ns(a.id)||uid(),name:ns(a.name),betrag:nv(a.betrag)}}),importe:arr(x.importe).map(i=>{i=i||{};return{name:String(i.name||'').slice(0,120),inst:String(i.inst||'').slice(0,60),art:String(i.art||'').slice(0,60)}}),fertig:x.fertig===true}}
+ for(const y of Object.keys(o.renten||{})){if(!/^\d{4}$/.test(y))continue;const x=o.renten[y]||{},r={};for(const k of ['punkte','erwerbsminderung','regelalter','p0','p1','p2'])r[k]=nv(x[k]);d.renten[y]=r}
+ const mm=s=>/^\d{4}-(0[1-9]|1[0-2])$/.test(String(s))?String(s):null;
+ d.regeln=arr(o.regeln).map(r=>{r=r||{};return{id:ns(r.id)||uid(),typ:['aus','spar'].includes(r.typ)?r.typ:'ein',name:ns(r.name),betrag:num(r.betrag),start:mm(r.start)||'2000-01',ende:mm(r.ende),feld:ENAM.includes(r.feld)?r.feld:ENAM[0],depot:ns(r.depot)}});
+ const nl=(s,n)=>String(s==null?'':s).slice(0,n||200),pk=(v,a,df)=>a.includes(v)?v:df;d.pdfi={};
+ for(const k of Object.keys(o.pdfi||{})){if(k==='__proto__')continue;const x=o.pdfi[k]||{};d.pdfi[ns(k)]={erk:nl(x.erk),arten:arr(x.arten).map(a=>{a=a||{};return{id:ns(a.id)||uid(),name:nl(a.name,60),erk:nl(a.erk),monat:nl(a.monat,60),felder:arr(a.felder).map(f=>{f=f||{};return{id:ns(f.id)||uid(),ziel:pk(f.ziel,['ein','aus','wert'],'ein'),depot:ns(f.depot),suche:nl(f.suche,80),zeile:+f.zeile===1?1:0,pos:[1,2,3,4,-1].includes(+f.pos)?+f.pos:1,agg:pk(f.agg,['erste','summe','letzte'],'erste'),vz:pk(f.vz,['abs','orig','neg'],'abs')}})}})}}
+ d.vorlage=arr(o.vorlage).length?nInst(o.vorlage):d.vorlage;
+ d.farben={};if(o.farben&&typeof o.farben==='object')for(const k of Object.keys(o.farben)){if(k!=='__proto__'&&/^#[0-9a-f]{6}$/i.test(String(o.farben[k])))d.farben[ns(k)]=o.farben[k]}
+ Object.keys(d.monate).sort().forEach(m=>d.monate[m].institute.forEach(i=>{if(!(o.farben&&o.farben[i.id]))d.farben[i.id]=i.color}));
+ d.vorlage.forEach(i=>{if(!d.farben[i.id])d.farben[i.id]=i.color});
+ d.konfig=o.konfig!==undefined?o.konfig===true:(Object.keys(d.monate).length>0||d.regeln.length>0||Object.keys(d.pdfi).length>0);
+ return d}
+function load(){try{const t=localStorage.getItem('fin2');if(t)return norm(JSON.parse(t))}catch(e){}return DEF()}
+function persist(){syncV();try{localStorage.setItem('fin2',JSON.stringify(S))}catch(e){}fsQueue()}
+function prevData(k){const ks=Object.keys(S.monate).filter(x=>x<k).sort();return ks.length?S.monate[ks[ks.length-1]]:null}
+function draftFor(k){SD=false;const d=draftBase(k);d.vor={};if(!S.monate[k]){applySpar(d,k);S.regeln.forEach(r=>{if(r.typ==='ein'&&r.start<=k&&(!r.ende||r.ende>=k))d.vor['e:'+r.feld]=1});(d.ausgaben||[]).forEach(a=>{d.vor['a:'+a.id]=1})}return d}
+function applySpar(d,k){d.institute.forEach(i=>i.depots.forEach(x=>{const s=S.regeln.filter(r=>r.typ==='spar'&&r.depot===x.id&&r.start<=k&&(!r.ende||r.ende>=k)).reduce((a,r)=>a+r.betrag,0);if(s){x.ein=(x.ein||0)+s;d.vor=d.vor||{};d.vor['d:'+x.id+':ein']=1}}))}
+function depOpts(){const ks=Object.keys(S.monate).sort(),m=new Map();(S.konfig?(S.vorlage||[]):ks.length?S.monate[ks[ks.length-1]].institute:[]).concat(D.institute).forEach(i=>i.depots.forEach(d=>m.set(d.id,{id:d.id,l:i.name+' · '+d.name})));return [...m.values()]}
+function draftBase(k){
+ DIRTY=false;if(S.monate[k])return JSON.parse(JSON.stringify(S.monate[k]));
+ const p=prevData(k),e={};ENAM.forEach(n=>e[n]=null);
+ const act=r=>r.start<=k&&(!r.ende||r.ende>=k);S.regeln.forEach(r=>{if(r.typ==='ein'&&act(r))e[r.feld]=(e[r.feld]||0)+r.betrag});
+ const au=S.regeln.filter(r=>r.typ==='aus'&&act(r)).map(r=>({id:uid(),name:r.name,betrag:r.betrag}));
+ if(S.konfig)return{institute:blank(S.vorlage||[]),einnahmen:e,ausgaben:au};if(!p)return{institute:blank(S.vorlage||[]),einnahmen:e,ausgaben:au};
+ return{institute:p.institute.map(i=>({id:i.id,name:i.name,color:i.color,konten:i.konten.map(x=>({id:x.id,name:x.name,wert:null})),depots:i.depots.map(x=>({id:x.id,name:x.name,wert:null,ein:null,aus:null}))})),einnahmen:e,ausgaben:au}}
+function defMonth(){const ks=Object.keys(S.monate).sort();let d;if(ks.length){const[y,m]=ks[ks.length-1].split('-').map(Number);d=new Date(y,m,1)}else{const n=new Date();d=new Date(n.getFullYear(),n.getMonth()-1,1)}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+let S=load(),tab='erfassen',ym=defMonth(),D=draftFor(ym),dl=null,ED=null;
+function mi(k){const[y,m]=k.split('-').map(Number);return y*12+m}
+function calc(M){
+ const out=[];let p=null;
+ for(const k of Object.keys(M).sort()){
+  const m=M[k];let liq=0,dw=0,net=0;
+  const inst=m.institute.map(i=>{const a=i.konten.reduce((s,x)=>s+num(x.wert),0),b=i.depots.reduce((s,x)=>s+num(x.wert),0);liq+=a;dw+=b;net+=i.depots.reduce((s,x)=>s+num(x.ein)-num(x.aus),0);return{n:i.name,c:(S.farben&&S.farben[i.id])||i.color,v:a+b}});
+  const ein=Object.values(m.einnahmen).reduce((s,x)=>s+num(x),0),r={k,liq,dw,tot:liq+dw,ein,inst};
+  if(p){r.gap=mi(k)-mi(p.k);r.net=net;r.ert=r.dw-p.dw-net;r.aus=r.ein+r.ert-(r.tot-p.tot);r.spar=r.ein?(r.ein-r.aus)/r.ein*100:NaN;const b=p.dw+net/2;r.rend=b>0?r.ert/b*100:NaN}
+  out.push(r);p=r}
+ return out}
+function ic(i){return (S.farben&&S.farben[i.id])||i.color}
+function mKey(k,n){const[y,m]=k.split('-').map(Number),d=new Date(y,m-1+n,1);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
+function monthInd(a,b){
+ const n=new Date(),cur=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'),first=Object.keys(S.monate).sort()[0];let h='';
+ for(let i=a;i<=b;i++){const k=mKey(ym,i),m=S.monate[k],ok=!!(m&&m.fertig),part=!ok&&!!m,bad=!ok&&!part&&!!first&&k>=first&&k<cur,c=ok?'ok':part?'part':bad?'bad':'nu',[y,mo]=k.split('-').map(Number),nm=new Date(y,mo-1,1).toLocaleDateString('de-DE',{month:'long',year:'numeric'}),t=nm+' · '+(ok?'erfasst':part?'Daten vorhanden, noch nicht als erfasst markiert':bad?'nicht erfasst':k>cur?'liegt in der Zukunft':k<first?'vor dem ersten erfassten Monat':'noch offen');
+  h+=`<button class="mi2 ${c}" data-a="mj" data-m="${k}" title="${esc(t)}" aria-label="${esc(t)}">${ok?'✓':part?'◐':bad?'○':'·'}</button>`}
+ return h}
+var CD=null;
+function rmBtn(a,i,j,w){const key=a+'|'+i+'|'+(j==null?'':j);
+ if(CD===key)return `<span class="cf">${w} entfernen? <button class="tb dy" data-a="${a}" data-i="${i}"${j==null?'':` data-j="${j}"`}>Ja</button><button class="tb" data-a="cn">Abbrechen</button></span>`;
+ return `<button class="rm" data-a="rq" data-q="${key}" aria-label="${w} entfernen" title="${w} entfernen">${TR}</button>`}
+function vForm(){
+ const pv=prevData(ym),pm={};if(pv)pv.institute.forEach(i=>i.konten.concat(i.depots).forEach(x=>pm[x.id]=x));
+ const inp=(a,l,v,ph)=>`<label>${l}<span class="eu" data-u="€"><input ${a} inputmode="decimal" value="${esc(fmt(v))}" placeholder="${esc(fmt(ph))}"></span></label>`;
+ const nm=(key,a,v,l)=>`<div class="nc"><div class="nl">${ED===key?`<input ${a} data-ed="1" class="nm" value="${esc(v)}" aria-label="Name">`:`<span class="t">${esc(v)}</span>`}<span class="ty">(${l})</span>${ED===key?'':`<button class="pen" data-a="ed" data-k="${key}" aria-label="Umbenennen" title="Umbenennen">✎</button>`}</div></div>`;
+ let h=`<div class="ms"><div class="mside l">${monthInd(-12,-1)}</div><div class="mnav"><button class="nb" data-a="mp" aria-label="Vorheriger Monat" title="Vorheriger Monat">‹</button><input type="month" id="ym" aria-label="Monat" value="${esc(ym)}"><button class="nb" data-a="mn" aria-label="Nächster Monat" title="Nächster Monat">›</button></div><div class="mside r">${monthInd(1,12)}</div></div><p class="m" style="text-align:center;margin:0 0 12px">${D.fertig?'✓ erfasst':'noch nicht als erfasst markiert'}</p><p class="s" style="margin-top:6px">Stände zum Monatsende. Graue Werte zeigen den letzten erfassten Monat. Neue Institute, Konten und Depots erscheinen automatisch in den Folgemonaten, entfernte nicht mehr. Frühere Monate bleiben unverändert.</p><!--FORM-->`;
+ h+=`<section class="card"><div class="hd"><b>Einnahmen</b><button class="tb" data-a="eo" style="margin-left:auto" title="Auf die Regeltransaktionen zurücksetzen">Zurücksetzen</button></div><div class="ein">${ENAM.map(n=>`<label>${esc(n)}<span class="eu" data-u="€"><input${D.vor&&D.vor['e:'+n]?' class="pf"':''} data-f="e" data-e="${esc(n)}" inputmode="decimal" value="${esc(fmt(D.einnahmen[n]))}"></span></label>`).join('')}</div>${ausCard()}</section>`;
+ h+=pdfMonthCard();
+ D.institute.forEach((i,x)=>{
+  h+=`<section class="card" style="border-top:3px solid ${esc(ic(i))}"><div class="hd">${ED==='i'+x?`<input class="nm" data-ed="1" data-f="iname" data-i="${x}" value="${esc(i.name)}" aria-label="Name des Instituts"><span class="ty">(Institut)</span><input type="color" class="sw" data-f="icolor" data-i="${x}" value="${esc(ic(i))}" aria-label="Farbe des Instituts" title="Farbe ändern">`:`<span class="nt" style="color:${esc(ic(i))}">${esc(i.name)}</span><span class="ty">(Institut)</span><button class="pen" data-a="ed" data-k="i${x}" aria-label="Institut umbenennen" title="Umbenennen">✎</button>`}${rmBtn('ri',x,null,'Institut')}</div>`;
+  i.konten.forEach((k,j)=>{const a=`data-i="${x}" data-t="k" data-j="${j}"`,q=pm[k.id];h+=`<div class="it"><div class="ih">${nm('k'+x+'-'+j,a+' data-f="name"',k.name,'Konto')}${rmBtn('rk',x,j,'Konto')}</div>${inp(a+' data-f="wert"','Stand',k.wert,q&&q.wert!=null?q.wert:'')}</div>`});
+  i.depots.forEach((d,j)=>{const a=`data-i="${x}" data-t="d" data-j="${j}"`,q=pm[d.id];h+=`<div class="it"><div class="ih">${nm('d'+x+'-'+j,a+' data-f="name"',d.name,'Depot')}${rmBtn('rd',x,j,'Depot')}</div><div class="g3">${inp(a+' data-f="wert"','Gesamtwert inkl. Cash',d.wert,q&&q.wert)}${inp(a+' data-f="ein"'+(D.vor&&D.vor['d:'+d.id+':ein']?' class="pf"':''),'Depot-Eingänge',d.ein)}${inp(a+' data-f="aus"','Depot-Ausgänge',d.aus)}</div></div>`});
+  h+=`<div class="ft"><details class="mn"><summary>Hinzufügen</summary><div class="mi"><button class="tb" data-a="ak" data-i="${x}">Konto</button><button class="tb" data-a="ad" data-i="${x}">Depot</button></div></details></div></section>`});
+ h+=`<p class="m">Eingänge und Ausgänge jeweils als positive Zahl. Eingänge: z. B. Sparplanausführungen. Ausgänge: z. B. ausgezahlte Dividenden, Verkäufe und Auszahlungen.</p>`;
+ h+=`<button class="tb" data-a="ai">+ Institut hinzufügen</button><button class="btn" id="sv">Monat speichern</button><button class="btn o" data-a="fm">${D.fertig?'Markierung „erfasst“ entfernen':'Speichern und als erfasst markieren'}</button><button class="btn o" id="rm">Monat löschen</button><span class="msg" id="msg" role="status"></span>`;
+ return h}
+const PC=['#3b5bdb','#b5532b','#2f8f4e','#8a4fb3','#c2870f','#0e6e6e','#c2416b','#5c6b78','#7a9a2a','#2a8fb0'];
+function ausCard(){
+ return `<div class="it"><div class="hd"><b>Ausgaben</b><button class="tb" data-a="ao" style="margin-left:auto" title="Auf die Regeltransaktionen zurücksetzen">Zurücksetzen</button></div><p class="m" style="margin:0 0 10px">Einzelposten mit Bezeichnung, z. B. „Flüge Korea“. Sie schlüsseln die berechneten Ausgaben nur auf und ändern sie nicht. Das Diagramm zeigt zusätzlich, wie viel du gespart hast.</p>${D.ausgaben.map((a,j)=>`<div class="ar"><input${D.vor&&D.vor['a:'+a.id]?' class="pf"':''} data-f="an" data-j="${j}" value="${esc(a.name)}" placeholder="Bezeichnung" aria-label="Bezeichnung"><span class="eu" data-u="€"><input${D.vor&&D.vor['a:'+a.id]?' class="pf"':''} data-f="ab" data-j="${j}" inputmode="decimal" value="${esc(fmt(a.betrag))}" placeholder="Betrag" aria-label="Betrag"></span><button class="rm" data-a="ar" data-j="${j}" aria-label="Posten entfernen" title="Posten entfernen">${TR}</button></div>`).join('')}<div class="ft"><button class="tb" data-a="an">+ Posten hinzufügen</button></div><div id="pie"></div></div>`}
+function pie(r){pieInto($('#pie'),r);pieInto($('#pie2'),r)}
+function pieInto(el,r){
+ if(!el)return;
+ const it=D.ausgaben.filter(x=>num(x.betrag)>0).map(x=>({n:x.name||'Ohne Bezeichnung',v:num(x.betrag)})),sum=it.reduce((a,x)=>a+x.v,0),rest=r&&r.aus!=null?r.aus-sum:0;
+ const sp=r&&r.aus!=null?r.ein-r.aus:0;if(sp>0.005)it.push({n:'Sparen',v:sp,s:1});it.sort((a,b)=>b.v-a.v);if(rest>0.005)it.push({n:'Nicht aufgeschlüsselt',v:rest,g:1});
+ const tot=it.reduce((a,x)=>a+x.v,0);
+ if(!tot){el.innerHTML='<p class="m" style="margin:0">Noch keine Ausgaben zum Anzeigen.</p>';return}
+ const R=70,C=80,col=(x,i)=>x.g?'var(--mute)':x.s?'var(--ac)':PC[i%PC.length],p=a=>`${(C+R*Math.cos(a)).toFixed(2)} ${(C+R*Math.sin(a)).toFixed(2)}`;
+ let a0=-Math.PI/2,sv='';
+ it.forEach((x,i)=>{const f=x.v/tot,a1=a0+f*2*Math.PI;sv+=f>=.9999?`<circle cx="${C}" cy="${C}" r="${R}" style="fill:${col(x,i)}"/>`:`<path d="M${C} ${C}L${p(a0)}A${R} ${R} 0 ${f>.5?1:0} 1 ${p(a1)}Z" style="fill:${col(x,i)};stroke:var(--sf);stroke-width:2"/>`;a0=a1});
+ const neg=r&&r.aus!=null&&r.ein-r.aus<-0.005?`<p class="neg m">Die Ausgaben übersteigen die Einnahmen um ${eur(r.aus-r.ein)}.</p>`:'';
+ const over=r&&r.aus!=null&&rest<-0.005?`<p class="neg m">Die Posten übersteigen die berechneten Ausgaben um ${eur(-rest)}.</p>`:'';
+ el.innerHTML=`<p class="m" style="margin:0 0 8px">${sp>0.005?'Verwendung der Einnahmen':'Aufschlüsselung der Ausgaben'}</p><div class="pz" style="align-items:center"><svg viewBox="0 0 160 160" role="img" aria-label="Kuchendiagramm der Ausgaben" style="max-width:170px;margin:0 auto">${sv}</svg><div class="tw"><table>${it.map((x,i)=>`<tr><td><span style="color:${col(x,i)}">●</span> ${esc(x.n)}</td><td>${eur(x.v)}</td><td>${pct(x.v/tot*100)}</td></tr>`).join('')}<tr><th>Gesamt</th><th>${eur(tot)}</th><th></th></tr></table></div></div>${over}${neg}`}
+var OPENM=null;
+function vErfassen(){
+ const h=vForm();
+ if(!D.fertig)return h.replace('<!--FORM-->','');
+ const[a,b]=h.split('<!--FORM-->');
+ return a+`<div id="stat">${statHtml()}</div><details class="mn dt" data-dt="1"${OPENM===ym?' open':''}><summary>Eingaben anzeigen und bearbeiten</summary>${b}</details>`}
+function bars(items){const mx=Math.max(1,...items.map(x=>Math.abs(x.v)));return items.map(x=>`<div class="br"><span class="bl" title="${esc(x.n)}">${esc(x.n)}</span><div class="bt"><i style="width:${(Math.abs(x.v)/mx*100).toFixed(1)}%;background:${x.v<0?'var(--neg)':(x.c||'var(--ac)')}"></i></div><b${cls(x.v)}>${eur(x.v)}</b></div>`).join('')}
+function statHtml(){
+ const L=calc({...S.monate,[ym]:D}),i0=L.findIndex(x=>x.k===ym),r=L[i0];if(!r)return '';
+ const p=L[i0-1],has=r.aus!=null,pmap={},pv0=prevData(ym);
+ if(pv0)pv0.institute.forEach(i=>i.depots.forEach(d=>{pmap[d.id]=d}));
+ let ei=0,ao=0;D.institute.forEach(i=>i.depots.forEach(d=>{ei+=num(d.ein);ao+=num(d.aus)}));const rows=[];D.institute.forEach(i=>i.depots.forEach(d=>{const w=num(d.wert),q=pmap[d.id],dl=q?w-num(q.wert):null;rows.push({n:i.name+' · '+d.name,w,dl,er:q?dl-(num(d.ein)-num(d.aus)):null})}));
+ const pr=L.slice(0,i0).filter(x=>x.spar!=null&&isFinite(x.spar)).slice(-12),avg=pr.length?pr.reduce((a,x)=>a+x.spar,0)/pr.length:null;
+ const ein=ENAM.map((n,k)=>({n,v:num(D.einnahmen[n]),c:PC[k%PC.length]})).filter(x=>x.v!==0);
+ const k=(t,l,c)=>`<div><b${c||''}>${t}</b><span>${l}</span></div>`;
+ const dep=has?`<p class="m" style="margin:0 0 6px">Wertänderung ${eur(r.dw-p.dw)}, zusammengesetzt aus:</p>${bars([{n:'Depot-Eingänge',v:ei,c:'var(--mute)'},{n:'Depot-Ausgänge',v:-ao,c:'var(--mute)'},{n:'Ertrag (Dividenden und Kursgewinne)',v:r.ert}])}<p class="m" style="margin:6px 0 0">Depotrendite im Monat: ${pct(r.rend)} (nach Steuern)</p>`:'<p class="m" style="margin:0">Das Depotwachstum braucht einen Vormonat.</p>';
+ const tb=rows.length?`<div class="tw" style="margin-top:10px"><table><tr><th>Depot</th><th>Wert</th><th>Wertänderung</th><th>Ertrag</th></tr>${rows.map(x=>`<tr><td>${esc(x.n)}</td><td>${eur(x.w)}</td><td${x.dl==null?'':cls(x.dl)}>${x.dl==null?'–':eur(x.dl)}</td><td${x.er==null?'':cls(x.er)}>${x.er==null?'–':eur(x.er)}</td></tr>`).join('')}</table></div>`:'';
+ return `<section class="card"><div class="hd"><b>Monatsübersicht ${esc(ym)}</b><button class="tb" data-a="fm" style="margin-left:auto">Markierung entfernen</button></div><div class="kp">${k(eur(r.tot),'Gesamtvermögen')}${k(eur(r.ein),'Einnahmen')}${has?k(eur(r.aus),'Ausgaben')+k(pct(r.spar),'Sparquote')+k(eur(r.dw-p.dw),'Depotwachstum',cls(r.dw-p.dw))+k(eur(r.ert),'Depotertrag',cls(r.ert)):''}</div>${has?'':'<p class="m" style="margin:8px 0 0">Für Ausgaben, Sparquote und Depotwachstum fehlt ein Vormonat.</p>'}</section><section class="card"><div class="hd"><b>Einnahmen</b></div>${ein.length?bars(ein):'<p class="m" style="margin:0">Keine Einnahmen erfasst.</p>'}</section><section class="card"><div class="hd"><b>Depotwachstum</b></div>${dep}${tb}</section><section class="card"><div class="hd"><b>Ausgaben und Sparen</b></div>${has?`<div class="kp">${k(eur(r.aus),'Ausgaben')}${k(pct(r.spar),'Sparquote'+(avg==null?'':' (Ø Vormonate: '+pct(avg)+')'))}${k(eur(r.ein-r.aus),'Gespart',cls(r.ein-r.aus))}</div>`:'<p class="m" style="margin:0">Braucht einen Vormonat.</p>'}<div id="pie2" style="margin-top:8px"></div></section>`}
+function preview(){
+ const r=calc({...S.monate,[ym]:D}).find(x=>x.k===ym);const st=$('#stat');if(st)st.innerHTML=statHtml();pie(r);const el=$('#pv');if(!el)return;
+ let h=`<b>Vorschau ${esc(ym)}</b><div class="pz"><div class="kp"><div><b>${eur(r.tot)}</b><span>Gesamtvermögen</span></div></div><div class="kp">`;
+ if(r.aus==null)h+=`<div><b>–</b><span>Ausgaben (braucht einen Vormonat)</span></div>`;
+ else{h+=`<div><b>${eur(r.aus)}</b><span>Ausgaben${r.gap>1?` (über ${r.gap} Monate)`:''}</span></div><div><b${cls(r.ert)}>${eur(r.ert)}</b><span>Depotertrag nach Steuern</span></div><div><b>${pct(r.spar)}</b><span>Sparquote</span></div>`;
+  if(Math.abs(r.rend)>10)h+=`<div class="neg"><b>Prüfen</b><span>Depotrendite ${pct(r.rend)} im Monat: Bewegungen korrekt?</span></div>`;
+  if(r.aus<0)h+=`<div class="neg"><b>Prüfen</b><span>Negative Ausgaben: fehlt eine Einnahme?</span></div>`}
+ el.innerHTML=h+'</div></div>'}
+function chart(L){
+ if(L.length<2)return '';const W=600,H=170,P=28,v=L.map(x=>x.tot),mn=Math.min(...v),mx=Math.max(...v),sp=mx-mn||1;
+ const pts=v.map((y,i)=>`${(P+i*(W-2*P)/(v.length-1)).toFixed(1)},${(H-P-(y-mn)/sp*(H-2*P)).toFixed(1)}`).join(' ');
+ return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf des Gesamtvermögens"><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round"/><text x="${P}" y="14" font-size="11" fill="var(--mute)">${esc(eur(mx))}</text><text x="${P}" y="${H-6}" font-size="11" fill="var(--mute)">${esc(eur(mn))}</text><text x="${W-P}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mute)">${esc(L[0].k)} bis ${esc(L[L.length-1].k)}</text></svg>`}
+function vAuswertung(){
+ const L=calc(S.monate);if(!L.length)return '<p class="s">Noch keine Daten. Erfasse im Tab „Monat erfassen“ den ersten Monat.</p>';
+ const z=L[L.length-1],u=L.slice(-12).filter(x=>x.aus!=null),avg=k=>u.reduce((a,x)=>a+x[k],0)/u.length;
+ let h=`<div class="big">${eur(z.tot)}</div><div class="m">Gesamtvermögen ${esc(z.k)}</div><div class="kp">`;
+ const k=(t,l,c)=>h+=`<div><b${c||''}>${t}</b><span>${l}</span></div>`;
+ k(eur(z.liq),'Liquide Mittel (Konten, PayPal, Bargeld)');k(eur(z.dw),'Depots gesamt');
+ if(L.length>1){const p=L[L.length-2];k(eur(z.tot-p.tot),'Veränderung zum Vormonat',cls(z.tot-p.tot))}
+ if(u.length){const a=avg('aus');k(eur(a),`Ø Ausgaben pro Monat (${u.length} Monate)`);k(pct(avg('spar')),'Ø Sparquote');k(a>0?nf({maximumFractionDigits:1}).format(z.liq/a)+' Monate':'–','Liquiditätspuffer')}
+ const rr=L.filter(x=>x.rend!=null&&isFinite(x.rend));if(rr.length)k(pct((rr.reduce((a,x)=>a*(1+x.rend/100),1)-1)*100),`Depotrendite seit ${esc(L[0].k)} (verkettet)`);
+ h+='</div><h2>Nach Institut</h2><div class="tw"><table><tr><th>Institut</th><th>Stand</th><th>Anteil</th></tr>'+z.inst.map(i=>`<tr><td><span style="color:${esc(i.c||'inherit')}">●</span> ${esc(i.n)}</td><td>${eur(i.v)}</td><td>${pct(z.tot?i.v/z.tot*100:NaN)}</td></tr>`).join('')+'</table></div>';
+ h+='<h2>Verlauf</h2>'+chart(L)+'<h2>Monatsübersicht</h2><div class="tw"><table><tr><th>Monat</th><th>Vermögen</th><th>Einnahmen</th><th>Ausgaben</th><th>Ertrag</th><th>Sparquote</th></tr>';
+ h+=L.slice().reverse().map(x=>`<tr><td>${esc(x.k)}</td><td>${eur(x.tot)}</td><td>${eur(x.ein)}</td><td>${x.aus==null?'–':eur(x.aus)}</td><td${cls(x.ert)}>${x.ert==null?'–':eur(x.ert)}</td><td>${x.spar==null?'–':pct(x.spar)}</td></tr>`).join('');
+ return h+'</table></div><p class="m">Ausgaben = Einnahmen + Depotertrag − Vermögensveränderung. Monate möglichst lückenlos erfassen.</p>'}
+const RF=[['geburtsjahr','Geburtsjahr',''],['regelalter','Regelaltersgrenze (Jahre)',''],['weitere','Weitere Renten, netto/Monat (z. B. Betriebsrente)','€'],['nettoQuote','Netto von Brutto','%'],['anteil','Rente ansetzen zu','%'],['ausstieg','Gewünschtes Ausstiegsalter',''],['rendite','Rendite Depot p. a.','%'],['inflation','Inflation p. a.','%'],['entnahme','Entnahmerate','%']];
+function updRes(){const t=document.createElement('template');t.innerHTML=vRente();['resk','resv'].forEach(id=>{const n=t.content.getElementById(id),o=$('#'+id);if(n&&o)o.innerHTML=n.innerHTML})}
+function sparNow(){const n=new Date(),key=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');return S.regeln.filter(x=>x.typ==='spar'&&x.start<=key&&(!x.ende||x.ende>=key)).reduce((a,x)=>a+x.betrag,0)}
+function plan(){
+ const R=S.rente,age=new Date().getFullYear()-R.geburtsjahr,r=(1+R.rendite/100)/(1+R.inflation/100)-1,L=calc(S.monate),u=L.slice(-12).filter(x=>x.aus!=null);
+ if(!u.length)return null;
+ const ky=Object.keys(S.renten).sort().pop(),rc=ky?S.renten[ky]:{},P={b:num(rc.regelalter),h:rc['p'+R.szenario]==null?num(rc.regelalter):num(rc['p'+R.szenario])};
+ const A0=u.reduce((a,x)=>a+x.aus,0)/u.length,A=AO==null?A0:AO,sp=u.reduce((a,x)=>a+x.ein,0)/u.length-A,W=L[L.length-1].tot;
+ const rente=a=>{const f=R.regelalter>age?Math.min(1,Math.max(0,(a-age)/(R.regelalter-age))):1;return (P.b+(P.h-P.b)*f)*R.nettoQuote/100*R.anteil/100+R.weitere};
+ const ann=n=>r===0?A*12*n:A*12*(1-Math.pow(1+r,-n))/r;
+ const need=a=>{const n=Math.max(0,R.regelalter-a);return ann(n)+Math.max(0,A-rente(a))*12/(R.entnahme/100)/Math.pow(1+r,n)};
+ const rm=Math.pow(1+r,1/12)-1,g=R.sparDyn/100,n0=new Date(),k0=n0.getFullYear()*12+n0.getMonth(),fc=[W];
+ const spM=m=>{let s=sp;if(R.sparQuelle===1){const k=k0+m,key=Math.floor(k/12)+'-'+String(k%12+1).padStart(2,'0');s=S.regeln.filter(x=>x.typ==='spar'&&x.start<=key&&(!x.ende||x.ende>=key)).reduce((a,x)=>a+x.betrag,0)}return s*Math.pow(1+g,m/12)};
+ const fv=t=>{const m=Math.round(t*12);while(fc.length<=m){const i=fc.length;fc.push(fc[i-1]*(1+rm)+spM(i))}return fc[m]};
+ let first=null;for(let a=Math.max(age,18);a<=R.regelalter;a++)if(fv(a-age)>=need(a)){first=a;break}
+ return {R,age,A,A0,sp,spUsed:R.sparQuelle===1?sparNow():sp,W,rente,need,fv,first}}
+function vRente(){
+ let h='<p class="s">Alle Beträge in heutiger Kaufkraft. Das ist eine Planungshilfe, keine Rentenberatung.</p><div class="g">'+RF.map(([k,l,u])=>`<label>${esc(l)}<span class="eu" data-u="${esc(u)}"><input data-r="${k}" inputmode="decimal" value="${esc(u==='€'?fmt(S.rente[k]):fi(S.rente[k]))}"></span></label>`).join('')+'</div>';
+ const p=plan();if(!p)return h+'<p class="s" style="margin-top:16px">Für die Auswertung brauche ich mindestens zwei erfasste Monate.</p>';
+ const R=p.R,n=p.need(R.ausstieg),rows=[...new Set([50,55,60,R.regelalter,R.ausstieg])].filter(a=>a>=p.age&&a<=R.regelalter).sort((a,b)=>a-b);
+ h+=`<h2>Ergebnis</h2><div class="kp"><div><b>${eur(p.A)}</b><span>Ø Ausgaben pro Monat</span></div><div><b>${eur(p.rente(R.ausstieg))}</b><span>Angesetzte Netto-Rente pro Monat</span></div><div><b>${eur(Math.max(0,p.A-p.rente(R.ausstieg)))}</b><span>Rentenlücke pro Monat</span></div><div><b>${eur(n)}</b><span>Benötigt bei Ausstieg mit ${R.ausstieg}</span></div><div><b>${pct(p.W/n*100)}</b><span>Fortschritt (heute ${eur(p.W)})</span></div><div><b>${p.first==null?'nicht erreichbar':p.first+' Jahre'}</b><span>Frühester Ausstieg bei Sparrate ${eur(p.sp)}/Monat</span></div></div>`;
+ h+='<h2>Vergleich</h2><div class="tw"><table><tr><th>Ausstieg mit</th><th>Benötigt</th><th>Erwartetes Vermögen</th><th>Differenz</th></tr>'+rows.map(a=>{const nd=p.need(a),v=p.fv(a-p.age);return `<tr><td>${a}</td><td>${eur(nd)}</td><td>${eur(v)}</td><td${cls(v-nd)}>${eur(v-nd)}</td></tr>`}).join('')+'</table></div>';
+ return h+'<p class="m">Annahmen: Rentenbeginn zur Regelaltersgrenze ohne Abschläge. Die Rente wird zwischen „bisher“ und „hochgerechnet“ nach Ausstiegsalter interpoliert. Bis dahin trägt das Vermögen alle Ausgaben, danach nur die Rentenlücke bei der gewählten Entnahmerate.</p>'}
+function vDaten(){
+ return `<p class="s">Alle Daten liegen in diesem JSON. Du kannst es sichern, auf einem anderen Gerät importieren oder hier direkt bearbeiten.</p><textarea id="js" spellcheck="false" aria-label="JSON-Daten">${esc(JSON.stringify(S,null,2))}</textarea>
+ <div style="margin-top:10px"><button class="btn" id="ex">Als Datei speichern</button><button class="btn o" id="cp">Kopieren</button><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">Datei wählen</span><input type="file" id="fl" accept=".json,application/json" hidden></label></div>
+ <label style="max-width:300px">Beim Import<select id="md"><option value="replace">Alle Daten ersetzen</option><option value="merge">Mit vorhandenen Monaten zusammenführen</option></select></label>
+ <div style="margin-top:10px"><button class="btn" id="im">Aus Textfeld importieren</button></div><div class="msg" id="msg" role="status"></div>
+ ${vPdf()}<h2>Gefahrenzone</h2>${CONF?`<div class="pv"><p style="margin:0 0 10px"><b>Wirklich alles löschen?</b> Alle Monate, Regeln und Renteninformationen werden entfernt. Das lässt sich nicht rückgängig machen. Sichere vorher eine JSON-Datei.</p><button class="btn dg" data-a="dy">Ja, alles löschen</button><button class="btn o" data-a="dc">Abbrechen</button></div>`:`<button class="btn o dgo" data-a="da">Alle Daten löschen</button>`}`}
+let RY=new Date().getFullYear();
+function fld(a,l,u,v){const m=u==='€';return `<label>${esc(l)}<span class="eu" data-u="${esc(u)}"><input ${a} inputmode="decimal" value="${esc(m?fmt(v):v==null?'':fi(v))}"></span></label>`}
+function vRente(){
+ const R=S.rente,rec=S.renten[RY]||{},ys=Object.keys(S.renten).sort().reverse();
+ const ORD=['punkte','p0','erwerbsminderung','p1','regelalter','p2'],LB={punkte:['Entgeltpunkte','Pkt'],erwerbsminderung:['Erwerbsminderungsrente','€'],regelalter:['Regelaltersrente','€'],p0:['Prognose 0 %','€'],p1:['Prognose 1 %','€'],p2:['Prognose 2 %','€']};
+ let h=`<section class="card"><div class="hd"><b>Renteninformation</b>${S.renten[RY]?`<button class="rm" data-a="ry" aria-label="Jahr entfernen" title="Jahr entfernen">${TR}</button>`:''}</div><label style="width:calc(50% - 5px)">Jahr<input type="number" id="ry" min="1990" max="2100" value="${RY}"></label><p class="m" style="margin:8px 0 12px">Monatsrente brutto laut Renteninformation. Links der Stand, rechts die Prognosen.</p><div class="g2" style="padding-bottom:8px">${ORD.map(k=>fld(`data-y="${k}"`,LB[k][0],LB[k][1],rec[k])).join('')}</div></section>`;
+ if(ys.length)h+=`<section class="card"><div class="hd"><b>Verlauf</b></div><div class="tw"><table><tr><th>Jahr</th><th>Punkte</th><th>EM-Rente</th><th>Regelalter</th><th>0 %</th><th>1 %</th><th>2 %</th></tr>${ys.map(y=>{const r=S.renten[y];return `<tr><td>${y}</td><td>${r.punkte==null?'–':nf({maximumFractionDigits:4}).format(r.punkte)}</td>${['erwerbsminderung','regelalter','p0','p1','p2'].map(k=>`<td>${r[k]==null?'–':eur(r[k])}</td>`).join('')}</tr>`}).join('')}</table></div></section>`;
+ h+=`<section class="card"><div class="hd"><b>Annahmen für die Planung</b></div><p class="m" style="margin:0 0 12px">Alle Beträge in heutiger Kaufkraft. Das ist eine Planungshilfe, keine Rentenberatung.</p><div class="g2" style="padding-bottom:8px">${RF.map(([k,l,u])=>fld(`data-r="${k}"`,l,u,R[k])).join('')}<label>Prognose-Szenario<select data-r="szenario">${[0,1,2].map(s=>`<option value="${s}"${R.szenario===s?' selected':''}>${s} % Anpassung</option>`).join('')}</select></label><label>Sparrate für die Hochrechnung<select data-r="sparQuelle">${[['0','Ø der letzten 12 Monate'],['1','Laufende Sparpläne (mit Endmonat)']].map(([v,l])=>`<option value="${v}"${String(R.sparQuelle)===v?' selected':''}>${l}</option>`).join('')}</select></label>${fld('data-r="sparDyn"','Steigerung der Sparrate p. a.','%',R.sparDyn)}</div><p class="m" style="margin:0 0 8px">Laufende Sparpläne heute: ${eur(sparNow())} pro Monat. Sie werden unter Regeltransaktionen verwaltet. Die Steigerung gilt real, also zusätzlich zur Inflation.</p></section>`;
+ const p=plan();if(!p)return h+'<p class="s">Für die Auswertung brauche ich mindestens zwei erfasste Monate.</p>';
+ const n=p.need(R.ausstieg),rows=[...new Set([50,55,60,R.regelalter,R.ausstieg])].filter(a=>a>=p.age&&a<=R.regelalter).sort((a,b)=>a-b);
+ h+=`<section class="card"><div class="hd"><b>Ergebnis</b></div><div class="sl"><label for="ao">Ausgaben pro Monat: <b id="aov">${eur(p.A)}</b></label><div class="slr"><input type="range" id="ao" min="0" max="${Math.max(1000,Math.ceil(Math.max(p.A0*2,p.A)/100)*100)}" step="10" value="${Math.round(p.A)}"><button class="tb" data-a="aoo" title="Auf den berechneten Wert zurücksetzen">Zurücksetzen</button></div><p class="m" style="margin:0 0 4px">Berechnet aus deinen Monaten: ${eur(p.A0)}</p></div><div class="pz" id="resk"><div class="kp"><div><b>${eur(p.A)}</b><span>Ø Ausgaben pro Monat</span></div><div><b>${eur(p.rente(R.ausstieg))}</b><span>Angesetzte Netto-Rente pro Monat</span></div><div><b>${eur(Math.max(0,p.A-p.rente(R.ausstieg)))}</b><span>Rentenlücke pro Monat</span></div></div><div class="kp"><div><b>${eur(n)}</b><span>Benötigt bei Ausstieg mit ${R.ausstieg}</span></div><div><b>${pct(p.W/n*100)}</b><span>Fortschritt (heute ${eur(p.W)})</span></div><div><b>${p.first==null?'nicht erreichbar':p.first+' Jahre'}</b><span>Frühester Ausstieg bei Sparrate ${eur(p.spUsed)}/Monat</span></div></div></div></section>`;
+ h+='<section class="card"><div class="hd"><b>Vergleich</b></div><div class="tw" id="resv"><table><tr><th>Ausstieg mit</th><th>Benötigt</th><th>Erwartetes Vermögen</th><th>Differenz</th></tr>'+rows.map(a=>{const nd=p.need(a),v=p.fv(a-p.age);return `<tr><td>${a}</td><td>${eur(nd)}</td><td>${eur(v)}</td><td${cls(v-nd)}>${eur(v-nd)}</td></tr>`}).join('')+'</table></div></section>';
+ return h+'<p class="m">Annahmen: Rentenbeginn zur Regelaltersgrenze ohne Abschläge. Die Rente wird zwischen der Regelaltersrente des neuesten Jahres und der gewählten Prognose nach Ausstiegsalter interpoliert. Bis dahin trägt das Vermögen alle Ausgaben, danach nur die Rentenlücke bei der gewählten Entnahmerate.</p>'}
+/* PDF-Import: Infrastruktur. Parser-Vertrag:
+   registerParser({id,name,detect(doc)->bool,parse(doc)->{monat:'YYYY-MM'|null,depots:[{name,wert,ein,aus}],hinweise:[]}})
+   doc = {text, pages:[{n,lines:[{y,text,items:[{s,x,y,w}]}]}]} */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',PDFW='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',PARSERS=[];
+let PDFS=[];
+function registerParser(p){PARSERS.push(p)}
+function loadPdfjs(){return window.pdfjsLib?Promise.resolve(window.pdfjsLib):new Promise((ok,no)=>{const s=document.createElement('script');s.src=PDFJS;s.onload=()=>{window.pdfjsLib.GlobalWorkerOptions.workerSrc=PDFW;ok(window.pdfjsLib)};s.onerror=()=>no(Error('Die PDF-Bibliothek konnte nicht geladen werden.'));document.head.appendChild(s)})}
+async function extractPdf(buf){
+ const lib=await loadPdfjs(),pdf=await lib.getDocument({data:new Uint8Array(buf)}).promise,pages=[];
+ for(let n=1;n<=Math.min(pdf.numPages,100);n++){
+  const pg=await pdf.getPage(n),tc=await pg.getTextContent(),its=tc.items.filter(i=>i.str&&i.str.trim()).map(i=>({s:i.str,x:i.transform[4],y:i.transform[5],w:i.width}));
+  its.sort((a,b)=>b.y-a.y||a.x-b.x);
+  const lines=[];for(const it of its){const L=lines[lines.length-1];if(L&&Math.abs(L.y-it.y)<2.5)L.items.push(it);else lines.push({y:it.y,items:[it]})}
+  lines.forEach(L=>{L.items.sort((a,b)=>a.x-b.x);L.text=L.items.reduce((t,i,k)=>{if(!k)return i.s.trim();const g=i.x-(L.items[k-1].x+L.items[k-1].w);return t+(g>6?'  ':g>1?' ':'')+i.s.trim()},'')});
+  pages.push({n,lines})}
+ return{pages,text:pages.map(p=>`--- Seite ${p.n} ---\n`+p.lines.map(l=>l.text).join('\n')).join('\n')}}
+async function handlePdfs(files){
+ for(const f of files){
+  const e={id:uid(),name:f.name,status:'liest…'};PDFS.unshift(e);render();
+  try{
+   if(f.size>20e6)throw Error('Die Datei ist größer als 20 MB.');
+   const doc=await extractPdf(await f.arrayBuffer());e.doc=doc;
+   if(!doc.text.replace(/--- Seite \d+ ---|\s/g,'').length)throw Error('Kein Textlayer gefunden. Gescannte PDFs werden nicht unterstützt.');
+   const p=PARSERS.find(x=>{try{return x.detect(doc)}catch(_){return false}});
+   e.parser=p?p.id:null;e.res=p?p.parse(doc):null;
+   if(e.res)e.res.depots.forEach(d=>{const m=depOpts().find(x=>d.name&&x.l.toLowerCase().includes(String(d.name).toLowerCase()));if(m)d.target=m.id});
+   e.status='fertig'
+  }catch(err){e.status='Fehler';e.error=err.message}
+  render()}}
+function pdfRes(e){
+ const R=e.res,o=depOpts();
+ return `<p class="m" style="margin:0 0 8px">Parser: ${esc(PARSERS.find(p=>p.id===e.parser).name)} · Monat: ${esc(R.monat||'nicht erkannt, es gilt '+ym)}</p><div class="tw"><table><tr><th>Position</th><th>Wert</th><th>Eingänge</th><th>Ausgänge</th><th>Ziel-Depot</th></tr>${R.depots.map((d,k)=>`<tr><td>${esc(d.name)}</td><td>${eur(d.wert)}</td><td>${d.ein==null?'–':eur(d.ein)}</td><td>${d.aus==null?'–':eur(d.aus)}</td><td><select data-pt="${e.id}:${k}"><option value="">Nicht übernehmen</option>${o.map(x=>`<option value="${esc(x.id)}"${x.id===d.target?' selected':''}>${esc(x.l)}</option>`).join('')}</select></td></tr>`).join('')}</table></div>${(R.hinweise||[]).map(h=>`<p class="m">${esc(h)}</p>`).join('')}<button class="btn" data-a="pa" data-id="${e.id}">In Monat übernehmen</button>`}
+function vPdf(){
+ return `<p class="s">PDF-Depotauszüge mit Textlayer werden lokal im Browser gelesen und nicht hochgeladen. Gescannte PDFs funktionieren nicht.</p><section class="card"><div class="hd"><b>Depotauszüge importieren</b></div><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF-Dateien wählen</span><input type="file" id="pf" accept="application/pdf,.pdf" multiple hidden></label><p class="m" style="margin:0 0 8px">Registrierte Parser: ${PARSERS.length?PARSERS.map(p=>esc(p.name)).join(', '):'noch keine'}</p></section>${PDFS.map(e=>`<section class="card"><div class="hd"><b>${esc(e.name)}</b><span class="ty" style="margin-left:8px">${esc(e.status)}${e.doc?' · '+e.doc.pages.length+' Seiten':''}</span><button class="rm" data-a="px" data-id="${e.id}" aria-label="Entfernen" title="Entfernen">${TR}</button></div>${e.error?`<p class="neg m">${esc(e.error)}</p>`:''}${e.doc?(e.res?pdfRes(e):'<p class="m">Kein passender Parser. Der extrahierte Text steht unten und kann zum Entwickeln eines Parsers genutzt werden.</p>'):''}${e.doc?`<details class="mn"><summary>Extrahierter Text</summary><textarea readonly spellcheck="false" aria-label="Extrahierter Text">${esc(e.doc.text)}</textarea><button class="tb" data-a="pc" data-id="${e.id}">Text kopieren</button></details>`:''}</section>`).join('')}`}
+const nrxs=/(-?)(\d{1,3}(?:\.\d{3})+|\d+),(\d{2,})(-?)/g;
+function numsIn(s){return [...String(s).matchAll(nrxs)].map(m=>{const v=parseFloat(m[2].replace(/\./g,'')+'.'+m[3]);return (m[1]||m[4])?-v:v})}
+function runField(f,L){
+ const q=f.suche.toLowerCase();if(!q)return null;const vals=[];
+ L.forEach((t,k)=>{const p=t.toLowerCase().indexOf(q);if(p<0)return;const ns2=numsIn(f.zeile===1?(L[k+1]||''):t.slice(p+q.length));if(!ns2.length)return;const v=f.pos===-1?ns2[ns2.length-1]:ns2[f.pos-1];if(v!=null)vals.push(v)});
+ if(!vals.length)return null;
+ const v=f.agg==='summe'?vals.reduce((a,b)=>a+b,0):f.agg==='letzte'?vals[vals.length-1]:vals[0];
+ return f.vz==='abs'?Math.abs(v):f.vz==='neg'?-v:v}
+function runMonat(a,L){const q=(a.monat||'').toLowerCase();for(const t of L){if(q&&!t.toLowerCase().includes(q))continue;const m=t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')}return null}
+function instList(){const ks=Object.keys(S.monate).sort(),m=new Map();(S.konfig?(S.vorlage||[]):ks.length?S.monate[ks[ks.length-1]].institute:[]).concat(D.institute).forEach(i=>{if(!m.has(i.id))m.set(i.id,{id:i.id,name:i.name,color:(S.farben&&S.farben[i.id])||i.color,depots:[]});const o=m.get(i.id);i.depots.forEach(d=>{if(!o.depots.some(x=>x.id===d.id))o.depots.push({id:d.id,name:d.name})})});return [...m.values()]}
+function analyze(doc){
+ const L=doc.pages.flatMap(p=>p.lines.map(l=>l.text)),txt=doc.text.toLowerCase();
+ const hit=s=>{const k=String(s||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean);return k.length&&k.every(x=>txt.includes(x))?k.length:0};
+ let best=null,bs=0;instList().forEach(i=>{const c=S.pdfi[i.id],sc=c?hit(c.erk):0;if(sc>bs){bs=sc;best=i}});
+ const r={inst:best,art:null,monat:null,werte:[],miss:[]};if(!best)return r;
+ let ba=null,as=0;((S.pdfi[best.id]||{}).arten||[]).forEach(a=>{const sc=hit(a.erk);if(sc>as){as=sc;ba=a}});
+ if(!ba)return r;r.art=ba;r.monat=runMonat(ba,L);
+ ba.felder.forEach(f=>{const v=runField(f,L);if(v==null)r.miss.push(f.suche||'(leer)');else r.werte.push({depot:f.depot,ziel:f.ziel,v})});
+ return r}
+async function handlePdfs(files){
+ for(const f of files){const e={id:uid(),name:f.name,status:'liest…'};PDFS.unshift(e);render();
+  try{if(f.size>20e6)throw Error('Die Datei ist größer als 20 MB.');const doc=await extractPdf(await f.arrayBuffer());e.doc=doc;
+   if(!doc.text.replace(/--- Seite \d+ ---|\s/g,'').length)throw Error('Kein Textlayer gefunden. Gescannte PDFs werden nicht unterstützt.');
+   e.res=analyze(doc);e.status='fertig'}catch(err){e.status='Fehler';e.error=err.message}
+  render()}}
+function pdfFile(e){
+ const r=e.res;let b='';
+ if(r){if(!r.inst)b='<p class="m">Institut nicht erkannt. Lege unten beim passenden Institut Erkennungstexte an.</p>';
+  else if(!r.art)b=`<p class="m">Institut ${esc(r.inst.name)} erkannt, aber keine passende Dokumentart. Lege unten eine Dokumentart mit Erkennungstexten an.</p>`;
+  else b=`<p class="m" style="margin:0 0 8px">${esc(r.inst.name)} · ${esc(r.art.name||'Ohne Name')} · Monat: ${esc(r.monat||'nicht erkannt')}</p><div class="tw"><table><tr><th>Depot</th><th>Feld</th><th>Wert</th></tr>${r.werte.map(w=>{const d=r.inst.depots.find(x=>x.id===w.depot);return `<tr><td>${esc(d?d.name:'?')}</td><td>${({ein:'Eingänge',aus:'Ausgänge',wert:'Gesamtwert'})[w.ziel]}</td><td>${eur(w.v)}</td></tr>`}).join('')||'<tr><td colspan="3">Keine Werte gefunden</td></tr>'}</table></div>${r.miss.length?`<p class="neg m">Nicht gefunden: ${r.miss.map(esc).join(', ')}</p>`:''}`}
+ return `<section class="card"><div class="hd"><b>${esc(e.name)}</b><span class="ty" style="margin-left:8px">${esc(e.status)}${e.doc?' · '+e.doc.pages.length+' Seiten':''}</span><button class="rm" data-a="px" data-id="${e.id}" aria-label="Entfernen" title="Entfernen">${TR}</button></div>${e.error?`<p class="neg m">${esc(e.error)}</p>`:''}${b}${e.doc?`<details class="mn"><summary>Extrahierter Text</summary><textarea readonly spellcheck="false" aria-label="Extrahierter Text">${esc(e.doc.text)}</textarea><button class="tb" data-a="pc" data-id="${e.id}">Text kopieren</button></details>`:''}</section>`}
+function pdfCfg(){
+ const sel=(pc,l,o,cur)=>`<label>${l}<select data-pc="${pc}">${o.map(([v,t])=>`<option value="${v}"${String(cur)===String(v)?' selected':''}>${t}</option>`).join('')}</select></label>`;
+ const tx=(pc,l,v,ph)=>`<label>${l}<input data-pc="${pc}" value="${esc(v||'')}" placeholder="${esc(ph||'')}"></label>`;
+ return instList().map(i=>{const c=S.pdfi[i.id]||{erk:'',arten:[]};
+  return `<section class="card" style="border-top:3px solid ${esc(i.color)}"><div class="hd"><span class="nt" style="color:${esc(i.color)}">${esc(i.name)}</span><span class="ty">(Institut)</span></div>${tx(i.id+'|||erk','Erkennungstexte des Instituts, mit Komma getrennt',c.erk,'z. B. Trade Republic')}<p class="m" style="margin:6px 0 0">Alle Texte müssen im PDF vorkommen. Die Reihenfolge der Dokumentarten ist die Priorität: Liefern mehrere Dokumentarten denselben Wert (gleiches Depot und Feld), zählt die oberste.</p>${c.arten.map((a,ix)=>`<div class="it"><div class="ih"><span class="ty" title="Priorität bei Konflikten" style="flex:none">#${ix+1}</span><input data-pc="${i.id}|${a.id}||name" value="${esc(a.name)}" placeholder="Dokumentart, z. B. Ertragsabrechnung" aria-label="Dokumentart"><button class="mv" data-a="pup" data-ii="${i.id}" data-ai="${a.id}" aria-label="Höhere Priorität" title="Höhere Priorität">↑</button><button class="mv" data-a="pdn" data-ii="${i.id}" data-ai="${a.id}" aria-label="Niedrigere Priorität" title="Niedrigere Priorität">↓</button><button class="rm" data-a="pdx" data-ii="${i.id}" data-ai="${a.id}" aria-label="Dokumentart entfernen" title="Dokumentart entfernen">${TR}</button></div><div class="g2">${tx(`${i.id}|${a.id}||erk`,'Erkennungstexte der Dokumentart',a.erk,'z. B. Ertragsabrechnung')}${tx(`${i.id}|${a.id}||monat`,'Monat aus Datum nach Text (optional)',a.monat,'z. B. Zahlungstag')}</div>${a.felder.map(f=>{const p=`${i.id}|${a.id}|${f.id}|`;return `<div class="fr"><div class="ih"><span class="m" style="flex:1">Feld</span><button class="rm" data-a="pfx" data-ii="${i.id}" data-ai="${a.id}" data-fid="${f.id}" aria-label="Feld entfernen" title="Feld entfernen">${TR}</button></div><div class="g2">${sel(p+'ziel','Ziel in der Monatserfassung',[['ein','Depot-Eingänge'],['aus','Depot-Ausgänge'],['wert','Gesamtwert']],f.ziel)}${sel(p+'depot','Depot',[['','Depot wählen']].concat(i.depots.map(d=>[d.id,esc(d.name)])),f.depot)}${tx(p+'suche','Suchtext in der Zeile',f.suche,'z. B. Dividende')}${sel(p+'zeile','Der Wert steht',[[0,'in derselben Zeile'],[1,'in der nächsten Zeile']],f.zeile)}${sel(p+'pos','Welche Zahl',[[1,'1. Zahl'],[2,'2. Zahl'],[3,'3. Zahl'],[4,'4. Zahl'],[-1,'Letzte Zahl']],f.pos)}${sel(p+'agg','Bei mehreren Treffern',[['erste','Erster Treffer'],['summe','Summe aller Treffer'],['letzte','Letzter Treffer']],f.agg)}${sel(p+'vz','Vorzeichen',[['abs','Betrag (ohne Vorzeichen)'],['orig','Original'],['neg','Umkehren']],f.vz)}</div></div>`}).join('')}<button class="tb" data-a="pfa" data-ii="${i.id}" data-ai="${a.id}">+ Feld hinzufügen</button></div>`).join('')}<div class="ft"><button class="tb" data-a="paa" data-ii="${i.id}">+ Dokumentart hinzufügen</button></div></section>`}).join('')}
+function vPdf(){
+ const grp={};PDFS.forEach(e=>{if(e.res&&e.res.art&&e.res.werte.length){const m=e.res.monat||'';grp[m]=(grp[m]||0)+1}});
+ return `<h2>PDF-Import</h2><p class="s">PDF-Depotauszüge mit Textlayer werden lokal im Browser gelesen und nicht hochgeladen. Institut und Dokumentart werden über Erkennungstexte bestimmt, danach gilt das Mapping der Dokumentart. Gescannte PDFs funktionieren nicht.</p><section class="card"><div class="hd"><b>Dokumente einlesen</b></div><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF-Dateien wählen</span><input type="file" id="pf" accept="application/pdf,.pdf" multiple hidden></label></section>${Object.keys(grp).length?`<section class="card"><div class="hd"><b>Übernehmen</b></div>${Object.keys(grp).sort().map(m=>`<div class="ih" style="margin-bottom:10px"><span>${m?'Monat '+esc(m):'Monat nicht erkannt, es gilt '+esc(ym)} · ${grp[m]} Dokument(e)</span><button class="btn" style="margin:0" data-a="pg" data-m="${esc(m)}">In Monatserfassung übernehmen</button></div>`).join('')}<p class="m">Die Werte ersetzen die Depotfelder des Monats, die in den Mappings vorkommen. Mehrere Dokumente mit demselben Ziel werden addiert.</p></section>`:''}${PDFS.map(pdfFile).join('')}<h2>PDF-Arten je Institut</h2>${pdfCfg()}`}
+function blank(ins){return ins.map(i=>({id:i.id,name:i.name,color:i.color,konten:i.konten.map(x=>({id:x.id,name:x.name,wert:null})),depots:i.depots.map(x=>({id:x.id,name:x.name,wert:null,ein:null,aus:null}))}))}
+function syncV(){}
+function sayS(s,t,bad){const m=$('#msg-'+s);if(m){m.textContent=t;m.style.color=bad?'var(--neg)':'var(--ac)'}}
+function importSec(s,txt,mode){
+ mode=mode||$('#md-'+s).value;let o,n;
+ try{o=JSON.parse(txt);if(o&&o.kind&&o.kind!==(s==='d'?'daten':'konfig'))throw Error('Diese Datei gehört in den anderen Bereich ('+(o.kind==='daten'?'Inhaltsdaten':'Konfiguration')+').');n=norm(o)}catch(e){return sayS(s,'Import fehlgeschlagen: '+e.message,1)}
+ if(s==='d'){S.monate=mode==='merge'?{...S.monate,...n.monate}:n.monate;S.renten=mode==='merge'?{...S.renten,...n.renten}:n.renten;Object.keys(S.monate).sort().forEach(m=>S.monate[m].institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color}))}
+ else{S.rente=n.rente;S.farben=mode==='merge'?{...S.farben,...n.farben}:n.farben;const ids=new Set(n.regeln.map(r=>r.id));S.regeln=mode==='merge'?S.regeln.filter(r=>!ids.has(r.id)).concat(n.regeln):n.regeln;S.pdfi=mode==='merge'?{...S.pdfi,...n.pdfi}:n.pdfi;if(arr(o.vorlage).length)S.vorlage=n.vorlage}
+ persist();ym=defMonth();D=draftFor(ym);render();sayS(s,s==='d'?`Import erfolgreich: ${Object.keys(S.monate).length} Monate.`:'Konfiguration importiert.')}
+function secHtml(s){
+ const T={d:['Inhaltsdaten','Monate, Konten- und Depotstände, Ausgaben-Posten und Renteninformationen.'],k:['Konfiguration','Regeltransaktionen, PDF-Arten, Planungsannahmen und die Struktur der Institute.']}[s];
+ const data=secData(s);
+ return `<section class="card"><div class="hd"><b>${T[0]}</b></div><p class="m" style="margin:0 0 10px">${T[1]}</p><textarea id="js-${s}" spellcheck="false" aria-label="JSON ${T[0]}">${esc(JSON.stringify(data,null,2))}</textarea><div style="margin-top:10px"><button class="btn" data-a="sx" data-s="${s}">Als Datei speichern</button><button class="btn o" data-a="sc" data-s="${s}">Kopieren</button><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">Datei wählen</span><input type="file" id="fl-${s}" data-s="${s}" accept=".json,application/json" hidden></label></div><label style="max-width:300px">Beim Import<select id="md-${s}"><option value="replace">Bestehende Daten ersetzen</option><option value="merge">Mit vorhandenen zusammenführen</option></select></label><div style="margin-top:10px"><button class="btn" data-a="si" data-s="${s}">Aus Textfeld importieren</button></div><div class="msg" id="msg-${s}" role="status"></div><div class="ft">${CONF===s?`<p style="margin:0 0 10px"><b>Wirklich alles löschen?</b> ${s==='d'?'Alle Monate und Renteninformationen':'Alle Regeltransaktionen, PDF-Arten und Planungsannahmen'} werden entfernt. Das lässt sich nicht rückgängig machen. Sichere vorher eine JSON-Datei.</p><button class="btn dg" data-a="sdy" data-s="${s}">Ja, löschen</button><button class="btn o" data-a="sdc">Abbrechen</button>`:`<button class="btn o dgo" data-a="sdz" data-s="${s}">${T[0]} löschen</button>`}</div></section>`}
+function vDaten(){return `<p class="s">Inhaltsdaten und Konfiguration sind getrennte Dateien mit eigener Lösch-Option. Die Konfiguration enthält auch die Struktur der Institute, damit Regeln und PDF-Arten nach dem Löschen der Inhalte erhalten bleiben.</p>${secHtml('d')}${secHtml('k')}${vPdf()}`}
+var PRG=null;
+const ZL={ein:'Depot-Eingänge',aus:'Depot-Ausgänge',wert:'Gesamtwert'};
+function depName(id){for(const i of instList()){const d=i.depots.find(x=>x.id===id);if(d)return i.name+' · '+d.name}return '?'}
+function mergeDocs(list){
+ const by={};
+ list.forEach(e=>{const r=e.res;if(!r||!r.art)return;const c=S.pdfi[r.inst.id]||{arten:[]},rank=Math.max(0,c.arten.findIndex(x=>x.id===r.art.id));
+  r.werte.forEach(w=>{const k=w.depot+'|'+w.ziel,o=(by[k]=by[k]||{}),x=(o[r.art.id]=o[r.art.id]||{v:0,rank,art:r.art.name||'Ohne Name'});x.v+=w.v})});
+ const agg={},notes=[];
+ for(const k in by){const c=Object.values(by[k]).sort((a,b)=>a.rank-b.rank);agg[k]=c[0].v;if(c.length>1){const[dp,z]=k.split('|');notes.push(`${depName(dp)} · ${ZL[z]}: „${c[0].art}“ hat Vorrang vor ${c.slice(1).map(x=>'„'+x.art+'“').join(', ')}.`)}}
+ return{agg,notes}}
+function applyAgg(agg,ents){
+ let n=0,miss=0;
+ for(const k in agg){const[dp,z]=k.split('|');let h=false;D.institute.forEach(i=>i.depots.forEach(x=>{if(x.id===dp){x[z]=Math.round(agg[k]*100)/100;if(D.vor)delete D.vor['d:'+x.id+':'+z];h=true}}));h?n++:miss++}
+ D.importe=(D.importe||[]).filter(x=>!ents.some(e=>e.name===x.name)).concat(ents.map(e=>({name:e.name,inst:e.res.inst.name,art:e.res.art.name||'Ohne Name'})));DIRTY=true;return{n,miss}}
+async function handlePdfs(files,ctx){
+ ctx=ctx||'d';const fl=[...files];if(!fl.length)return;
+ const es=fl.map(f=>({id:uid(),name:f.name,ctx,status:'wartet',use:false,f}));
+ PDFS.unshift(...es);PRG={n:es.length,done:0};render();
+ for(const e of es){e.status='liest…';
+  try{if(e.f.size>20e6)throw Error('Die Datei ist größer als 20 MB.');
+   const doc=await extractPdf(await e.f.arrayBuffer());
+   if(!doc.text.replace(/--- Seite \d+ ---|\s/g,'').length)throw Error('Kein Textlayer gefunden. Gescannte PDFs werden nicht unterstützt.');
+   e.res=analyze(doc);doc.pages.forEach(p=>p.lines.forEach(l=>{delete l.items}));e.doc=doc;e.status='fertig';
+   e.use=ctx==='m'&&!!(e.res.art&&e.res.monat===ym)
+  }catch(err){e.status='Fehler';e.error=err.message}
+  delete e.f;PRG.done++;if(PRG.done%3===0||PRG.done===PRG.n)render()}
+ PRG=null;render()}
+function pdfFile(e){
+ const r=e.res;let b='';
+ if(r){if(!r.inst)b='<p class="m">Institut nicht erkannt. Lege unten beim passenden Institut Erkennungstexte an.</p>';
+  else if(!r.art)b=`<p class="m">Institut ${esc(r.inst.name)} erkannt, aber keine passende Dokumentart. Lege unten eine Dokumentart mit Erkennungstexten an.</p>`;
+  else b=`<p class="m" style="margin:0 0 8px">${esc(r.inst.name)} · ${esc(r.art.name||'Ohne Name')} · Monat: ${esc(r.monat||'nicht erkannt')}</p><div class="tw"><table><tr><th>Depot</th><th>Feld</th><th>Wert</th></tr>${r.werte.map(w=>{const d=r.inst.depots.find(x=>x.id===w.depot);return `<tr><td>${esc(d?d.name:'?')}</td><td>${ZL[w.ziel]}</td><td>${eur(w.v)}</td></tr>`}).join('')||'<tr><td colspan="3">Keine Werte gefunden</td></tr>'}</table></div>${r.miss.length?`<p class="neg m">Nicht gefunden: ${r.miss.map(esc).join(', ')}</p>`:''}`}
+ return `<section class="card"><div class="hd"><b class="pn" title="${esc(e.name)}">${esc(e.name)}</b><span class="ty" style="margin-left:8px;flex:none">${esc(e.status)}${e.doc?' · '+e.doc.pages.length+' S.':''}</span><button class="rm" data-a="px" data-id="${e.id}" aria-label="Entfernen" title="Entfernen">${TR}</button></div>${e.error?`<p class="neg m">${esc(e.error)}</p>`:''}${b}${e.doc?`<button class="tb" data-a="pt" data-id="${e.id}">${e.showText?'Text verbergen':'Text anzeigen'}</button>`:''}${e.doc&&e.showText?`<details class="mn" open><summary>Extrahierter Text</summary><textarea readonly spellcheck="false" aria-label="Extrahierter Text">${esc(e.doc.text)}</textarea><button class="tb" data-a="pc" data-id="${e.id}">Text kopieren</button></details>`:''}</section>`}
+function pdfMonthCard(){
+ const L=PDFS.filter(e=>e.ctx==='m'),use=L.filter(e=>e.use&&e.res&&e.res.art),{notes}=mergeDocs(use);
+ return `<section class="card mt" data-drop="m"><div class="hd"><b>PDF-Import</b></div><div class="dz"><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDFs wählen</span><input type="file" id="pfm" accept="application/pdf,.pdf" multiple hidden></label><span class="m">oder hierher ziehen. Es wird geprüft, ob das Dokument zu ${esc(ym)} passt.</span></div>${PRG?`<p class="m">Lese ${PRG.done} von ${PRG.n}…</p>`:''}${L.map(e=>{const r=e.res,ok=r&&r.art,w=r&&!r.inst?'Institut nicht erkannt.':r&&!r.art?'Dokumentart nicht erkannt.':ok&&!r.monat?'Der Monat konnte im Dokument nicht erkannt werden. Bitte selbst prüfen und ggf. ankreuzen.':ok&&r.monat!==ym?`Achtung: Das Dokument gehört zu ${r.monat}, du erfasst gerade ${ym}.`:'';return `<div style="margin-bottom:10px"><div class="ih" style="margin-bottom:2px"><label class="ck"><input type="checkbox" data-pu="${e.id}"${e.use?' checked':''}${ok?'':' disabled'}><span class="pn" title="${esc(e.name)}">${esc(e.name)}</span></label><button class="rm" data-a="px" data-id="${e.id}" aria-label="Entfernen" title="Entfernen">${TR}</button></div>${e.error?`<p class="neg m" style="margin:0">${esc(e.error)}</p>`:''}${w?`<p class="neg m" style="margin:0">${esc(w)}</p>`:''}${ok?`<p class="m" style="margin:0">${esc(r.inst.name)} · ${esc(r.art.name||'Ohne Name')} · ${r.werte.length} Werte${r.miss.length?', nicht gefunden: '+r.miss.map(esc).join(', '):''}</p>`:''}</div>`}).join('')}${notes.map(n=>`<p class="m" style="margin:0 0 4px">${esc(n)}</p>`).join('')}${use.length?`<button class="btn" data-a="pm">${use.length} Dokument(e) in diesen Monat übernehmen</button>`:''}</section>`}
+function vPdf(){
+ const L=PDFS.filter(e=>(e.ctx||'d')==='d'),grp={};
+ L.forEach(e=>{if(e.res&&e.res.art&&e.res.werte.length){const m=e.res.monat||'';(grp[m]=grp[m]||[]).push(e)}});
+ const ms=Object.keys(S.monate).sort();let chips='';
+ if(ms.length){let[y,m]=ms[0].split('-').map(Number);const end=ms[ms.length-1];for(let k=0;k<240;k++){const key=y+'-'+String(m).padStart(2,'0'),im=(S.monate[key]&&S.monate[key].importe)||[];chips+=`<span class="chip${im.length?' ok':''}" title="${esc(im.length?im.map(x=>x.name).join(', '):S.monate[key]?'Keine PDFs importiert':'Monat nicht erfasst')}">${key} · ${im.length?im.length+' PDF':S.monate[key]?'–':'fehlt'}</span>`;if(key>=end)break;m++;if(m>12){m=1;y++}}}
+ return `<h2>PDF-Import</h2><p class="s">PDF-Depotauszüge mit Textlayer werden lokal im Browser gelesen und nicht hochgeladen. Institut und Dokumentart werden über Erkennungstexte bestimmt, danach gilt das Mapping der Dokumentart. Gescannte PDFs funktionieren nicht.</p><section class="card" data-drop="d"><div class="hd"><b>Dokumente einlesen</b></div><div class="dz"><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF-Dateien wählen</span><input type="file" id="pf" accept="application/pdf,.pdf" multiple hidden></label><span class="m">Beliebig viele PDFs auf einmal wählen oder hierher ziehen.</span></div>${PRG?`<p class="m" style="margin:0">Lese ${PRG.done} von ${PRG.n}…</p>`:''}</section><section class="card"><div class="hd"><b>Importübersicht</b></div>${chips?`<div class="chips">${chips}</div><p class="m" style="margin:8px 0 0">Hervorgehoben sind Monate mit importierten PDFs. Gezählt werden gespeicherte Monate.</p>`:'<p class="m" style="margin:0">Noch keine Monate gespeichert.</p>'}</section>${Object.keys(grp).length?`<section class="card"><div class="hd"><b>Übernehmen</b></div>${Object.keys(grp).sort().map(m=>`<div style="margin-bottom:12px"><div class="ih" style="margin-bottom:4px"><span>${m?'Monat '+esc(m):'Monat nicht erkannt, es gilt '+esc(ym)} · ${grp[m].length} Dokument(e)</span><button class="btn" style="margin:0" data-a="pg2" data-m="${esc(m)}">In Monatserfassung übernehmen</button></div>${mergeDocs(grp[m]).notes.map(n=>`<p class="m" style="margin:0 0 4px">${esc(n)}</p>`).join('')}</div>`).join('')}<p class="m">Die Werte ersetzen die Depotfelder des Monats, die in den Mappings vorkommen. Gleiche Dokumentart und Ziel werden addiert, bei Konflikten verschiedener Dokumentarten gilt die höhere Priorität.</p></section>`:''}${L.map(pdfFile).join('')}<h2>PDF-Arten je Institut</h2>${pdfCfg()}`}
+var SD=false,IMP=null,SUB='konten';
+function structIds(){const s={i:new Set(),k:new Set(),d:new Set()};(S.vorlage||[]).forEach(i=>{s.i.add(i.id);i.konten.forEach(k=>s.k.add(k.id));i.depots.forEach(d=>s.d.add(d.id))});return s}
+function cfgCheck(last){const s=structIds();let miss=0,tot=0;(last.institute||[]).forEach(i=>{tot++;if(!s.i.has(i.id))miss++;i.konten.forEach(k=>{tot++;if(!s.k.has(k.id))miss++});i.depots.forEach(d=>{tot++;if(!s.d.has(d.id))miss++})});return{miss,tot}}
+function deriveFromLatest(){const ks=Object.keys(S.monate).sort();if(!ks.length)return false;S.vorlage=blank(S.monate[ks[ks.length-1]].institute);S.vorlage.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});S.konfig=true;return true}
+function syncFromMonth(){if(!SD)return;SD=false;const ks=Object.keys(S.monate).sort();if(ks[ks.length-1]!==ym)return;S.vorlage=blank(D.institute);S.vorlage.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});S.konfig=true}
+function remapByNames(n){let ok=0,miss=0;const nk=s=>String(s).trim().toLowerCase();
+ Object.values(n.monate).forEach(m=>m.institute.forEach(i=>{const V=(S.vorlage||[]).find(x=>nk(x.name)===nk(i.name));if(!V){miss++;return}
+  i.id=V.id;ok++;
+  i.konten.forEach(k=>{const K=V.konten.find(x=>nk(x.name)===nk(k.name));if(K){k.id=K.id;ok++}else miss++});
+  i.depots.forEach(d=>{const P=V.depots.find(x=>nk(x.name)===nk(d.name));if(P){d.id=P.id;ok++}else miss++})}));
+ return{ok,miss}}
+function commitContent(n,mode,how){
+ const st=how==='names'?remapByNames(n):null;
+ S.monate=mode==='merge'?{...S.monate,...n.monate}:n.monate;S.renten=mode==='merge'?{...S.renten,...n.renten}:n.renten;
+ Object.keys(S.monate).sort().forEach(m=>S.monate[m].institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color}));
+ if(how==='derive')deriveFromLatest();
+ persist();ym=defMonth();D=draftFor(ym);IMP=null;SUB='dk';render();
+ sayS('d',`Import erfolgreich: ${Object.keys(S.monate).length} Monate.`+(st?` Abgleich nach Namen: ${st.ok} zugeordnet, ${st.miss} nicht zugeordnet.`:'')+(how==='derive'?' Konfiguration aus den Inhalten abgeleitet.':''))}
+function importSec(s,txt,mode){
+ mode=mode||$('#md-'+s).value;let o,n;
+ try{o=JSON.parse(txt);if(o&&o.kind&&o.kind!==(s==='d'?'daten':'konfig'))throw Error('Diese Datei gehört in den anderen Bereich ('+(o.kind==='daten'?'Inhaltsdaten':'Konfiguration')+').');n=norm(o)}catch(e){return sayS(s,'Import fehlgeschlagen: '+e.message,1)}
+ if(s==='d'){const ks=Object.keys(n.monate).sort();
+  if(ks.length){const ci=cfgCheck(n.monate[ks[ks.length-1]]);if(!S.konfig||ci.miss>0){IMP={n,mode,kind:S.konfig?'mismatch':'none',ci};SUB='dk';render();return}}
+  commitContent(n,mode,'asis');return}
+ S.rente=n.rente;S.farben=mode==='merge'?{...S.farben,...n.farben}:n.farben;const ids=new Set(n.regeln.map(r=>r.id));S.regeln=mode==='merge'?S.regeln.filter(r=>!ids.has(r.id)).concat(n.regeln):n.regeln;S.pdfi=mode==='merge'?{...S.pdfi,...n.pdfi}:n.pdfi;if(arr(o.vorlage).length){S.vorlage=n.vorlage;S.konfig=true}
+ persist();ym=defMonth();D=draftFor(ym);render();sayS(s,'Konfiguration importiert.')}
+function impCard(){
+ if(!IMP)return '';const mc=Object.keys(IMP.n.monate).length,b=(a,t,p)=>`<button class="btn${p?'':' o'}" data-a="${a}">${t}</button>`;
+ const p=IMP.kind==='none'?'In dieser Umgebung gibt es noch keine Konfiguration (Institute, Konten und Depots). Sie kann aus den Inhaltsdaten abgeleitet werden: Übernommen werden die Struktur des neuesten Monats und die Farben.':`Die vorhandene Konfiguration passt nicht zu den Inhaltsdaten: ${IMP.ci.miss} von ${IMP.ci.tot} Instituten, Konten und Depots des neuesten Monats gibt es in der Konfiguration nicht. Du kannst sie über gleiche Namen zuordnen.`;
+ return `<section class="card" style="border-top:3px solid var(--ac)"><div class="hd"><b>Import: ${mc} Monat(e) warten auf deine Auswahl</b></div><p style="margin:0 0 10px">${p}</p>${IMP.kind==='none'?b('ia','Konfiguration ableiten',1)+b('ib','Ohne Konfiguration importieren'):b('in','Nach Namen abgleichen',1)+b('ib','Ohne Abgleich importieren')+b('ia','Konfiguration neu ableiten (ersetzt die bestehende Struktur)')}${b('ic','Abbrechen')}</section>`}
+function vKonten(){
+ if(!S.konfig){const has=Object.keys(S.monate).length>0;return `<section class="card"><div class="hd"><b>Konten verwalten</b></div><p style="margin:0 0 10px">Es gibt noch keine Konfiguration der Institute, Konten und Depots.${has?' Du kannst sie aus deinem neuesten Monat ableiten.':''}</p>${has?'<button class="btn" data-a="kd">Aus den Monatsdaten ableiten</button>':''}<button class="btn${has?' o':''}" data-a="ks">Institute selbst anlegen</button></section>`}
+ const V=S.vorlage||[];
+ const row=(key,attr,v,ty,rm)=>`<div class="ih kr"><div class="nc"><div class="nl">${ED===key?`<input class="nm" data-ed="1" ${attr} value="${esc(v)}" aria-label="Name"><span class="ty">(${ty})</span>`:`<span class="t">${esc(v)}</span><span class="ty">(${ty})</span><button class="pen" data-a="ed" data-k="${key}" aria-label="Umbenennen" title="Umbenennen">✎</button>`}</div></div>${rm}</div>`;
+ return `<p class="s">Hier legst du Institute, Konten und Depots an. Neue Monate starten mit dieser Struktur, bereits gespeicherte Monate bleiben unverändert. Du kannst Institute, Konten und Depots auch direkt in der Monatserfassung anlegen. Die Struktur wird mit der Konfiguration gespeichert.</p>`+(V.length?'':'<p class="m">Noch keine Institute angelegt.</p>')+V.map((I,x)=>`<section class="card" style="border-top:3px solid ${esc(ic(I))}"><div class="hd">${ED==='vi'+x?`<input class="nm" data-ed="1" data-vn="${x}||i" value="${esc(I.name)}" aria-label="Name des Instituts"><span class="ty">(Institut)</span><input type="color" class="sw" data-vc="${x}" value="${esc(ic(I))}" aria-label="Farbe des Instituts" title="Farbe ändern">`:`<span class="nt" style="color:${esc(ic(I))}">${esc(I.name)}</span><span class="ty">(Institut)</span><button class="pen" data-a="ed" data-k="vi${x}" aria-label="Institut umbenennen" title="Umbenennen">✎</button>`}${rmBtn('vri',x,null,'Institut')}</div>${I.konten.map((k,j)=>row('vk'+x+'-'+j,`data-vn="${x}|${j}|k"`,k.name,'Konto',rmBtn('vrk',x,j,'Konto'))).join('')}${I.depots.map((d,j)=>row('vd'+x+'-'+j,`data-vn="${x}|${j}|d"`,d.name,'Depot',rmBtn('vrd',x,j,'Depot'))).join('')}<div class="ft"><details class="mn"><summary>Hinzufügen</summary><div class="mi"><button class="tb" data-a="vak" data-i="${x}">Konto</button><button class="tb" data-a="vad" data-i="${x}">Depot</button></div></details></div></section>`).join('')+'<button class="tb" data-a="vai">+ Institut hinzufügen</button>'}
+function vDaten(){
+ const T=[['konten','Konten'],['pdf','PDF-Import'],['dk','Inhalt und Konfig']];
+ const nav=`<div class="sub" role="tablist">${T.map(([k,l])=>`<button role="tab" data-sub="${k}" aria-selected="${k===SUB}">${l}</button>`).join('')}</div>`;
+ return nav+(SUB==='konten'?vKonten():SUB==='pdf'?vPdf():fsCard()+impCard()+'<p class="s">Inhaltsdaten und Konfiguration sind getrennte Dateien mit eigener Lösch-Option. Die Konfiguration enthält auch die Struktur der Institute, Konten und Depots.</p>'+secHtml('d')+secHtml('k'))}
+function vRegeln(){
+ const sec=(typ,title)=>{const L=S.regeln.filter(r=>r.typ===typ);return `<section class="card"><div class="hd"><b>${title}</b></div>${L.length?'':'<p class="m" style="margin:0 0 8px">Noch keine Einträge.</p>'}${L.map(r=>{const a=`data-rg="${esc(r.id)}"`;return `<div class="it"><div class="ih"><input ${a} data-rf="name" value="${esc(r.name)}" placeholder="Bezeichnung" aria-label="Bezeichnung"><button class="rm" data-a="rr" data-id="${esc(r.id)}" aria-label="Eintrag entfernen" title="Eintrag entfernen">${TR}</button></div><div class="g2">${fld(a+' data-rf="betrag"','Betrag pro Monat','€',r.betrag)}${typ==='ein'?`<label>Einnahmefeld<select ${a} data-rf="feld">${ENAM.map(n=>`<option${n===r.feld?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`:typ==='spar'?`<label>Depot<select ${a} data-rf="depot">${(()=>{const o=depOpts();return (o.some(x=>x.id===r.depot)?'':'<option value="">Depot wählen</option>')+o.map(x=>`<option value="${esc(x.id)}"${x.id===r.depot?' selected':''}>${esc(x.l)}</option>`).join('')})()}</select></label>`:'<span></span>'}<label>Startmonat<input type="month" ${a} data-rf="start" value="${esc(r.start)}"></label><label>Endmonat (optional)<input type="month" ${a} data-rf="ende" value="${esc(r.ende||'')}"></label></div></div>`}).join('')}<div class="ft"><button class="tb" data-a="rn" data-t="${typ}">+ ${typ==='ein'?'Einnahme':typ==='aus'?'Ausgabe':'Sparplan'} hinzufügen</button></div></section>`};
+ return '<p class="s">Wiederkehrende Beträge füllen einen neu angelegten Monat vor. Mehrere Einträge auf demselben Einnahmefeld werden addiert. Bereits gespeicherte Monate bleiben unverändert. Sparpläne tragen ihren Betrag als Depot-Eingang ins gewählte Depot ein.</p>'+sec('ein','Wiederkehrende Einnahmen')+sec('aus','Wiederkehrende Ausgaben')+sec('spar','Sparpläne')}
+const V={erfassen:['Monat erfassen',vErfassen],auswertung:['Auswertung',vAuswertung],rente:['Rente und Ziel',vRente],regeln:['Regeltransaktionen',vRegeln],daten:['Daten',vDaten]};
+function say(t,bad){const m=$('#msg');if(m){m.textContent=t;m.style.color=bad?'var(--neg)':'var(--ac)'}}
+function render(){
+ $('#nav').innerHTML=Object.entries(V).map(([k,[l]])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
+ $('#v').innerHTML=V[tab][1]();if(tab==='erfassen')preview();const f=$('[data-ed]');if(f){f.focus();f.select()}}
+function doImport(txt){
+ let n;try{n=norm(JSON.parse(txt));if($('#md').value==='merge'){n.monate={...S.monate,...n.monate};n=norm(n)}}catch(e){return say('Import fehlgeschlagen: '+e.message,1)}
+ S=n;persist();ym=defMonth();D=draftFor(ym);render();say(`Import erfolgreich: ${Object.keys(S.monate).length} Monate geladen.`)}
+document.addEventListener('click',async e=>{
+ const t=e.target.closest('button,span.btn');if(!t)return;
+ if(t.dataset.sub){SUB=t.dataset.sub;CONF=null;CD=null;ED=null;render();return}
+ if(t.dataset.tab){tab=t.dataset.tab;CONF=false;CD=null;if(tab==='erfassen'&&!DIRTY&&!S.monate[ym])D=draftFor(ym);render();return}
+ const a=t.dataset.a,i=+t.dataset.i,j=+t.dataset.j;
+ if(a&&a.slice(0,2)==='fs'){await fsAction(a);return}
+ if(a==='eo'){const e={};ENAM.forEach(n=>e[n]=null);S.regeln.forEach(r=>{if(r.typ==='ein'&&r.start<=ym&&(!r.ende||r.ende>=ym))e[r.feld]=(e[r.feld]||0)+r.betrag});D.einnahmen=e;D.vor=D.vor||{};for(const k of Object.keys(D.vor))if(k[0]==='e')delete D.vor[k];S.regeln.forEach(r=>{if(r.typ==='ein'&&r.start<=ym&&(!r.ende||r.ende>=ym))D.vor['e:'+r.feld]=1});DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='kd'){deriveFromLatest();persist();render();return}
+ if(a==='ks'){S.konfig=true;persist();render();return}
+ if(a==='vai'){const c=PAL[S.vorlage.length%PAL.length],I={id:uid(),name:'Neues Institut',color:c,konten:[],depots:[]};S.vorlage.push(I);S.farben[I.id]=c;ED='vi'+(S.vorlage.length-1);S.konfig=true;persist();const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='vak'||a==='vad'){const I=S.vorlage[+t.dataset.i];if(I){const L2=a==='vak'?I.konten:I.depots;L2.push(a==='vak'?{id:uid(),name:'Neues Konto',wert:null}:{id:uid(),name:'Neues Depot',wert:null,ein:null,aus:null});ED=(a==='vak'?'vk':'vd')+t.dataset.i+'-'+(L2.length-1)}S.konfig=true;persist();const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='vri'||a==='vrk'||a==='vrd'){CD=null;const x=+t.dataset.i,j=+t.dataset.j,I=S.vorlage[x];if(I){if(a==='vri')S.vorlage.splice(x,1);else if(a==='vrk')I.konten.splice(j,1);else I.depots.splice(j,1)}ED=null;persist();const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='ia'||a==='ib'||a==='in'||a==='ic'){const m=IMP;if(!m)return;if(a==='ic'){IMP=null;render();return}commitContent(m.n,m.mode,a==='ia'?'derive':a==='in'?'names':'asis');return}
+ if(a==='rq'){CD=t.dataset.q;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='cn'){CD=null;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='mj'){CD=null;ED=null;ym=t.dataset.m;D=draftFor(ym);render();return}
+ if(a==='fm'){D.vor={};D.institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});D.fertig=!D.fertig;S.monate[ym]=JSON.parse(JSON.stringify(D));syncFromMonth();persist();DIRTY=false;OPENM=null;render();say(D.fertig?'Monat gespeichert und als erfasst markiert.':'Markierung entfernt, Monat gespeichert.');return}
+ if(a==='pup'||a==='pdn'){const c=S.pdfi[t.dataset.ii];if(c){const k=c.arten.findIndex(x=>x.id===t.dataset.ai),j=k+(a==='pup'?-1:1);if(k>=0&&j>=0&&j<c.arten.length)[c.arten[k],c.arten[j]]=[c.arten[j],c.arten[k]]}persist();const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='pt'){const e=PDFS.find(x=>x.id===t.dataset.id);if(e)e.showText=!e.showText;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='pg2'){const m0=t.dataset.m,list=PDFS.filter(e=>(e.ctx||'d')==='d'&&e.res&&e.res.art&&e.res.werte.length&&(e.res.monat||'')===m0),{agg}=mergeDocs(list);ym=m0||ym;D=draftFor(ym);const r=applyAgg(agg,list);tab='erfassen';render();say(`${r.n} Feld(er) übernommen${r.miss?', '+r.miss+' ohne passendes Depot in diesem Monat':''}. Bitte prüfen und speichern.`);return}
+ if(a==='pm'){const list=PDFS.filter(e=>e.ctx==='m'&&e.use&&e.res&&e.res.art),{agg}=mergeDocs(list),r=applyAgg(agg,list),y=scrollY;render();scrollTo(0,y);say(`${r.n} Feld(er) übernommen${r.miss?', '+r.miss+' ohne passendes Depot in diesem Monat':''}. Bitte prüfen und speichern.`);return}
+ if(a==='sx'){const s=t.dataset.s;try{await dlSave((s==='d'?'finanzlogbuch-daten-':'finanzlogbuch-konfig-')+new Date().toISOString().slice(0,10)+'.json',$('#js-'+s).value);sayS(s,'Datei bereit.')}catch(x){sayS(s,'Speichern abgebrochen.',1)}return}
+ if(a==='sc'){const s=t.dataset.s;try{await navigator.clipboard.writeText($('#js-'+s).value);sayS(s,'Kopiert.')}catch(x){$('#js-'+s).select();sayS(s,'Text markiert. Kopiere ihn mit Strg+C.',1)}return}
+ if(a==='si'){importSec(t.dataset.s,$('#js-'+t.dataset.s).value);return}
+ if(a==='sdz'){CONF=t.dataset.s;render();return}
+ if(a==='sdc'){CONF=null;render();return}
+ if(a==='sdy'){const s=t.dataset.s;CONF=null;if(s==='d'){if(!S.konfig)deriveFromLatest();S.monate={};S.renten={}}else{const d=DEF();S.rente=d.rente;S.regeln=[];S.pdfi={};S.farben={};S.vorlage=d.vorlage;S.konfig=false}persist();ym=defMonth();D=draftFor(ym);AO=null;RY=new Date().getFullYear();render();sayS(s,'Gelöscht.');return}
+ if(a==='paa'||a==='pdx'||a==='pfa'||a==='pfx'){const c=(S.pdfi[t.dataset.ii]=S.pdfi[t.dataset.ii]||{erk:'',arten:[]}),ar=c.arten.find(x=>x.id===t.dataset.ai);
+  if(a==='paa')c.arten.push({id:uid(),name:'',erk:'',monat:'',felder:[]});
+  if(a==='pdx')c.arten=c.arten.filter(x=>x.id!==t.dataset.ai);
+  if(a==='pfa'&&ar){const il=instList().find(x=>x.id===t.dataset.ii);ar.felder.push({id:uid(),ziel:'ein',depot:il&&il.depots[0]?il.depots[0].id:'',suche:'',zeile:0,pos:1,agg:'erste',vz:'abs'})}
+  if(a==='pfx'&&ar)ar.felder=ar.felder.filter(x=>x.id!==t.dataset.fid);
+  persist();const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='pg'){const m0=t.dataset.m,agg={};PDFS.forEach(e=>{if(!e.res||!e.res.art||(e.res.monat||'')!==m0)return;e.res.werte.forEach(w=>{const k=w.depot+'|'+w.ziel;agg[k]=(agg[k]||0)+w.v})});
+  const mo=m0||ym;ym=mo;D=draftFor(mo);let n=0,miss=0;for(const k in agg){const[dp,z]=k.split('|');let h=false;D.institute.forEach(i=>i.depots.forEach(x=>{if(x.id===dp){x[z]=Math.round(agg[k]*100)/100;h=true}}));h?n++:miss++}
+  DIRTY=true;tab='erfassen';render();say(`${n} Feld(er) übernommen${miss?', '+miss+' Feld(er) ohne passendes Depot in diesem Monat':''}. Bitte prüfen und speichern.`);return}
+ if(a==='px'){PDFS=PDFS.filter(x=>x.id!==t.dataset.id);render();return}
+ if(a==='pc'){const e=PDFS.find(x=>x.id===t.dataset.id);try{await navigator.clipboard.writeText(e.doc.text);t.textContent='Kopiert'}catch(x){t.closest('details').querySelector('textarea').select()}return}
+ if(a==='pa'){const e=PDFS.find(x=>x.id===t.dataset.id);if(!e||!e.res)return;if(!e.res.depots.some(d=>d.target)){e.error='Bitte mindestens ein Ziel-Depot wählen.';render();return}e.error='';const mo=e.res.monat||ym;ym=mo;D=draftFor(mo);let n=0;e.res.depots.forEach(d=>{if(d.target)D.institute.forEach(i=>i.depots.forEach(x=>{if(x.id===d.target){if(d.wert!=null)x.wert=d.wert;if(d.ein!=null)x.ein=d.ein;if(d.aus!=null)x.aus=d.aus;n++}}))});DIRTY=true;tab='erfassen';render();say(`${n} Depot(s) übernommen. Bitte prüfen und speichern.`);return}
+ if(a==='aoo'){AO=null;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='da'){CONF=true;render();return}
+ if(a==='dc'){CONF=false;render();return}
+ if(a==='dy'){S=DEF();persist();CONF=false;ED=null;RY=new Date().getFullYear();ym=defMonth();D=draftFor(ym);render();say('Alle Daten wurden gelöscht.');return}
+ if(a==='rn'){S.regeln.push({id:uid(),typ:t.dataset.t,name:'',betrag:0,start:ym,ende:null,feld:ENAM[0],depot:(depOpts()[0]||{}).id||''});persist();const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='rr'){S.regeln=S.regeln.filter(r=>r.id!==t.dataset.id);persist();render();return}
+ if(a==='an'){D.ausgaben.push({id:uid(),name:'',betrag:null});DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='ar'){D.ausgaben.splice(+t.dataset.j,1);DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='ao'){D.ausgaben=S.regeln.filter(r=>r.typ==='aus'&&r.start<=ym&&(!r.ende||r.ende>=ym)).map(r=>({id:uid(),name:r.name,betrag:r.betrag}));D.vor=D.vor||{};for(const k of Object.keys(D.vor))if(k[0]==='a')delete D.vor[k];D.ausgaben.forEach(a=>{D.vor['a:'+a.id]=1});DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='ed'){ED=t.dataset.k;render();return}
+ if(a==='mp'||a==='mn'){const[y,m]=ym.split('-').map(Number),d=new Date(y,m-1+(a==='mn'?1:-1),1);ED=null;ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');D=draftFor(ym);render();return}
+ if(a==='ry'){delete S.renten[RY];persist();render();return}
+ if(a){SD=true;CD=null;ED=null;DIRTY=true;const I=D.institute[i];
+  if(a==='ai')D.institute.push({id:uid(),name:'Neues Institut',color:PAL[D.institute.length%PAL.length],konten:[],depots:[]});
+  if(a==='ak')I.konten.push({id:uid(),name:'Neues Konto',wert:null});
+  if(a==='ad')I.depots.push({id:uid(),name:'Neues Depot',wert:null,ein:null,aus:null});
+  if(a==='rk')I.konten.splice(j,1);
+  if(a==='rd')I.depots.splice(j,1);
+  if(a==='ri')D.institute.splice(i,1);
+  const y=scrollY;render();scrollTo(0,y);return}
+ if(t.id==='sv'){D.vor={};D.institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});S.monate[ym]=JSON.parse(JSON.stringify(D));syncFromMonth();persist();const y=scrollY;render();scrollTo(0,y);say('Gespeichert.')}
+ if(t.id==='rm'){if(S.monate[ym]){delete S.monate[ym];persist();D=draftFor(ym);render();say('Monat gelöscht.')}}
+ if(t.id==='ex'){try{await dlSave('finanzlogbuch-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,2));say('Datei bereit.')}catch(x){say('Speichern abgebrochen.',1)}}
+ if(t.id==='cp'){try{await navigator.clipboard.writeText($('#js').value);say('Kopiert.')}catch(x){$('#js').select();say('Text markiert. Kopiere ihn mit Strg+C.',1)}}
+ if(t.id==='im')doImport($('#js').value)});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.matches&&t.matches('.eu input')){if(/[+*\/()]|.-/.test(t.value)){const r=calcExpr(t.value);if(!isFinite(r)){t.setAttribute('aria-invalid','true');return}t.removeAttribute('aria-invalid');t.value=t.closest('.eu').dataset.u==='€'?fmt(Math.round(r*100)/100):fi(+r.toFixed(4))}else t.removeAttribute('aria-invalid')}
+ if(t.closest&&t.closest('.eu[data-u="€"]')&&!t.dataset.r){const n=nv(t.value);t.value=n==null?'':fmt(Math.round(n*100)/100);t.dispatchEvent(new Event('input',{bubbles:true}))}
+ if(t.dataset.s&&t.type==='file'&&t.files[0]){const s=t.dataset.s,f=t.files[0];if(f.size>5e6)return sayS(s,'Datei zu groß.',1);const r=new FileReader();r.onload=()=>{$('#js-'+s).value=String(r.result);importSec(s,String(r.result))};r.readAsText(f);return}
+ if(t.dataset.pc){const[ii,ai,fl,pr]=t.dataset.pc.split('|'),c=(S.pdfi[ii]=S.pdfi[ii]||{erk:'',arten:[]});if(!ai)c[pr]=t.value;else{const a=c.arten.find(x=>x.id===ai);if(a){if(!fl)a[pr]=t.value;else{const f=a.felder.find(x=>x.id===fl);if(f)f[pr]=(pr==='zeile'||pr==='pos')?+t.value:t.value}}}persist();return}
+ if(t.dataset.pu){const e=PDFS.find(x=>x.id===t.dataset.pu);if(e){e.use=t.checked;const y=scrollY;render();scrollTo(0,y)}return}
+ if(t.id==='pfm'&&t.files.length){handlePdfs([...t.files],'m');t.value='';return}
+ if(t.id==='pf'&&t.files.length){handlePdfs([...t.files],'d');t.value='';return}
+ if(t.dataset.pt){const[id,k]=t.dataset.pt.split(':'),e=PDFS.find(x=>x.id===id);if(e&&e.res)e.res.depots[+k].target=t.value;return}
+ if(t.dataset.rg){const r=S.regeln.find(x=>x.id===t.dataset.rg);if(r){const f=t.dataset.rf,v=t.value;if(f==='betrag')r.betrag=num(v);else if(f==='ende')r.ende=v||null;else if(f==='start'){if(v)r.start=v}else if(f==='name')r.name=v.slice(0,40);else if(f==='feld')r.feld=v;else if(f==='depot')r.depot=v;persist()}return}
+ if(t.id==='ry'){RY=Math.round(num(t.value))||RY;render();return}
+ if(t.dataset.y){const o=S.renten[RY]=S.renten[RY]||{};o[t.dataset.y]=nv(t.value);persist();const y=scrollY;render();scrollTo(0,y)}
+ if(t.classList&&t.classList.contains('sw')){ED=null;render()}
+ if(t.dataset.ed){setTimeout(()=>{const ae=document.activeElement;if(!(ae&&ae.classList&&ae.classList.contains('sw'))){ED=null;render()}},150)}
+ if(t.id==='ym'&&t.value){ED=null;ym=t.value;D=draftFor(ym);render()}
+ if(t.id==='fl'&&t.files[0]){const f=t.files[0];if(f.size>5e6)return say('Datei zu groß.',1);const r=new FileReader();r.onload=()=>{$('#js').value=String(r.result);doImport(String(r.result))};r.readAsText(f)}
+ if(t.dataset.r){S.rente[t.dataset.r]=num(t.value);persist();const y=scrollY;render();scrollTo(0,y)}});
+document.addEventListener('input',e=>{
+ const t=e.target,f=t.dataset.f;
+ if(t.dataset.vn!==undefined){const[x,j,ty]=t.dataset.vn.split('|'),I=(S.vorlage||[])[+x];if(I){const v=t.value.slice(0,40);if(ty==='i')I.name=v;else if(ty==='k'&&I.konten[+j])I.konten[+j].name=v;else if(ty==='d'&&I.depots[+j])I.depots[+j].name=v;S.konfig=true;persist()}return}
+ if(t.dataset.vc!==undefined){const I=(S.vorlage||[])[+t.dataset.vc];if(I){S.farben[I.id]=t.value;S.konfig=true;persist();const c=t.closest('.card');if(c)c.style.borderTopColor=t.value}return}
+ if(t.id==='ao'){AO=+t.value;$('#aov').textContent=eur(AO);updRes();return}if(!f||tab!=='erfassen')return;DIRTY=true;if(f==='name'||f==='iname'||f==='icolor')SD=true;
+ if(t.classList.contains('pf')){t.classList.remove('pf');if(D.vor){if(f==='e')delete D.vor['e:'+t.dataset.e];else if(f==='an'||f==='ab'){const x=D.ausgaben[+t.dataset.j];if(x)delete D.vor['a:'+x.id];const rw=t.closest('.ar');if(rw)rw.querySelectorAll('.pf').forEach(q=>q.classList.remove('pf'))}else if(f==='ein'){const dd=D.institute[+t.dataset.i].depots[+t.dataset.j];if(dd)delete D.vor['d:'+dd.id+':ein']}}}
+ if(f==='e')D.einnahmen[t.dataset.e]=nv(t.value);else if(f==='an')D.ausgaben[+t.dataset.j].name=t.value.slice(0,40);else if(f==='ab')D.ausgaben[+t.dataset.j].betrag=nv(t.value);
+ else{const I=D.institute[+t.dataset.i];if(f==='iname')I.name=t.value.slice(0,40);else if(f==='icolor'){I.color=t.value;S.farben[I.id]=t.value;persist();const c=t.closest('.card');if(c){c.style.borderTopColor=t.value;const n=c.querySelector('.nt,.nm');if(n)n.style.color=t.value}}else{const o=I[t.dataset.t==='k'?'konten':'depots'][+t.dataset.j];if(f==='name')o.name=t.value.slice(0,40);else o[f]=nv(t.value)}}
+ preview()});
+document.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.dt)OPENM=t.open?ym:null},true);
+document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('[data-drop]'))e.preventDefault()});
+document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z){e.preventDefault();handlePdfs([...e.dataTransfer.files].filter(f=>/\.pdf$/i.test(f.name)),z.dataset.drop)}});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.ed&&(e.key==='Enter'||e.key==='Escape')){ED=null;render()}});
+// ---- Sicherungsordner (File System Access API, Chrome/Edge). Sonst normaler Download. ----
+var FSOK=typeof window.showDirectoryPicker==='function',FSH=null,FSP='',FST='',FSE='',FSC=null,FSTM=null,FSBUSY=false;
+const FSN={d:'finanzlogbuch-daten.json',k:'finanzlogbuch-konfig.json'};
+function secData(s){return s==='d'?{version:2,kind:'daten',monate:S.monate,renten:S.renten}:{version:2,kind:'konfig',rente:S.rente,regeln:S.regeln,pdfi:S.pdfi,vorlage:S.vorlage,farben:S.farben}}
+function secText(s){return JSON.stringify(secData(s),null,2)}
+async function dlSave(name,text){
+ if(dl)return dl.save({filename:name,data:text});
+ const u=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');
+ a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
+function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('finanzlogbuch',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function kv(k,v,del){const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('kv',v===undefined&&!del?'readonly':'readwrite'),st=tx.objectStore('kv');let q=del?st.delete(k):v===undefined?st.get(k):st.put(v,k);tx.oncomplete=()=>ok(q.result);tx.onerror=()=>no(tx.error)})}
+async function fsRead(name){try{const f=await (await FSH.getFileHandle(name)).getFile();return await f.text()}catch(e){if(e.name==='NotFoundError')return null;throw e}}
+async function fsWrite(dir,name,text){const w=await (await dir.getFileHandle(name,{create:true})).createWritable();await w.write(text);await w.close()}
+// Prüft, ob im Ordner andere Daten liegen als im Browser. Dann wird nicht automatisch überschrieben.
+async function fsCheck(){
+ FSC=null;const diff=[];
+ for(const s of ['d','k']){const t=await fsRead(FSN[s]);if(t!=null&&t!==secText(s))diff.push(s)}
+ if(diff.length)FSC=diff;else await fsSave()}
+async function fsSave(){
+ if(!FSH||FSP!=='granted'||FSC||FSBUSY||IMP)return;FSBUSY=true;
+ try{const day=new Date().toISOString().slice(0,10),v=await FSH.getDirectoryHandle('verlauf',{create:true});
+  for(const s of ['d','k']){const t=secText(s);await fsWrite(FSH,FSN[s],t);await fsWrite(v,FSN[s].replace('.json','-'+day+'.json'),t)}
+  FST=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});FSE=''}
+ catch(e){FSE=e.message||String(e);if(e.name==='NotAllowedError'||e.name==='SecurityError')FSP='prompt'}
+ FSBUSY=false;fsBar()}
+function fsQueue(){if(typeof FSH==='undefined'||!FSH||FSP!=='granted'||FSC)return;clearTimeout(FSTM);FSTM=setTimeout(fsSave,600)}
+async function fsInit(){
+ if(!FSOK)return fsBar();
+ try{const h=await kv('dir');if(h&&!FSH)FSH=h;if(FSH&&!FSP){FSP=await FSH.queryPermission({mode:'readwrite'});if(FSP==='granted')await fsCheck()}}catch(e){}
+ fsBar();if(tab==='daten')render()}
+async function fsLoad(){
+ const k=await fsRead(FSN.k),d=await fsRead(FSN.d);
+ if(k==null&&d==null){FSE='Im Ordner liegen noch keine Finanzlogbuch-Dateien.';return}
+ FSC=null;
+ if(k!=null)importSec('k',k,'replace');
+ if(d!=null)importSec('d',d,'replace');
+ await fsSave()}
+async function fsAction(a){
+ FSE='';
+ try{
+  if(a==='fsp'){FSH=await window.showDirectoryPicker({id:'finanzlogbuch',mode:'readwrite'});FSP='granted';await kv('dir',FSH);await fsCheck()}
+  if(a==='fsg'&&FSH){FSP=await FSH.requestPermission({mode:'readwrite'});if(FSP==='granted')await fsCheck()}
+  if(a==='fss'){FSC=null;await fsSave()}
+  if(a==='fsl')await fsLoad();
+  if(a==='fsx'){FSH=null;FSP='';FSC=null;FST='';await kv('dir',undefined,true)}
+ }catch(e){if(e.name!=='AbortError')FSE=e.message||String(e)}
+ fsBar();if(tab==='daten')render()}
+function fsState(){
+ if(!FSOK)return {t:'Dieser Browser kann nicht direkt in einen Ordner schreiben (geht in Chrome und Edge). Nutze „Als Datei speichern“, die Datei landet dann im Download-Ordner.',b:''};
+ if(!FSH)return {t:'Noch kein Sicherungsordner gewählt. Wähle einen Ordner, zum Beispiel in OneDrive, dann speichert die App beide JSON-Dateien dort bei jeder Änderung automatisch.',b:'<button class="btn" data-a="fsp">Ordner wählen</button>'};
+ const n='„'+esc(FSH.name)+'“';
+ if(FSP!=='granted')return {w:1,t:`Sicherungsordner ${n}: Der Browser braucht deine Erlaubnis, bevor die App dort wieder speichern darf.`,b:'<button class="btn" data-a="fsg">Zugriff erlauben</button>'};
+ if(FSC)return {w:1,t:`Im Ordner ${n} liegen andere Daten als hier im Browser (${FSC.map(s=>s==='d'?'Inhaltsdaten':'Konfiguration').join(' und ')}). Was soll gelten?`,b:'<button class="btn" data-a="fsl">Aus Ordner laden</button><button class="btn o" data-a="fss">Ordner mit Browser-Daten überschreiben</button>'};
+ return {ok:1,t:`Automatische Sicherung in ${n}`+(FST?`, zuletzt um ${FST} Uhr.`:'.'),b:''}}
+function fsBar(){
+ const el=$('#fsb');if(!el)return;const st=fsState();
+ if(!FSH&&!FSE){el.className='';el.innerHTML='';}
+ else{el.className='fsb'+(st.ok&&!FSE?' ok':'');el.innerHTML=`<span>${st.t}${FSE?` <b class="neg">Fehler: ${esc(FSE)}</b>`:''}</span>${st.b}`}
+ const c=$('#fs-st');if(c)c.innerHTML=st.t+(FSE?` <b class="neg">Fehler: ${esc(FSE)}</b>`:'')}
+function fsCard(){
+ const st=fsState(),more=FSH&&FSP==='granted'&&!FSC?'<button class="btn o" data-a="fss">Jetzt sichern</button><button class="btn o" data-a="fsl">Aus Ordner laden</button><button class="btn o" data-a="fsp">Anderen Ordner wählen</button><button class="btn o" data-a="fsx">Verbindung trennen</button>':FSH?'<button class="btn o" data-a="fsx">Verbindung trennen</button>':'';
+ return `<section class="card"><div class="hd"><b>Sicherungsordner</b></div><p class="m" id="fs-st" style="margin:0 0 10px">${st.t}${FSE?` <b class="neg">Fehler: ${esc(FSE)}</b>`:''}</p><div>${st.b}${more}</div><p class="m" style="margin:0 0 8px">Gespeichert werden ${FSN.d} und ${FSN.k}, dazu eine Tageskopie im Unterordner „verlauf“. Die Daten verlassen deinen Rechner nicht.</p></section>`}
+render();
+fsInit();
+(async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){dl=null}})();
+</script></body></html>
