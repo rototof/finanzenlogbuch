@@ -41,6 +41,10 @@ svg{width:100%;height:auto;display:block}
 input.lb{min-width:170px;margin:0}.lbq{white-space:normal;min-width:200px;color:var(--mute)}
 .fg{border-top:1px solid var(--line)}.fo{flex:1;min-width:0;width:100%;display:flex;gap:2px 8px;align-items:baseline;background:none;border:0;padding:10px 0;font:inherit;color:var(--ink);text-align:left;cursor:pointer}.fo::before{content:"+";flex:none;width:12px;color:var(--mute)}.fo[aria-expanded=true]::before{content:"−"}.fi{border-top:1px solid var(--line);padding-left:12px}.fo.fn{padding:6px 0;font-size:.92rem}.fn .pn:last-child{flex:1.4}.fb{padding:2px 0 10px 20px}@media (max-width:560px){.fo.fn{display:grid;grid-template-columns:12px minmax(0,1fr)}.fn .pn:last-child{grid-column:2}}
 .ca{padding:4px 0}.ca>.ih{margin:0}.ca .fr{margin:4px 0;padding:0 0 0 10px}.ca>.g2{margin-bottom:8px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin:0 0 16px}.seg button{border:0;background:var(--sf);color:var(--mute);padding:9px 14px;font:600 .9rem Figtree,system-ui,sans-serif;cursor:pointer}.seg button+button{border-left:1px solid var(--line)}.seg button[aria-pressed=true]{background:var(--ac);color:var(--sf)}
+:root{--c1:#257de0;--c2:#f47230;--c3:#00b894;--c4:#6a4ce2}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#9887ef}}:root[data-theme="dark"]{--c1:#338ced;--c2:#e76624;--c3:#00a888;--c4:#9887ef}
+.aw~.card .kp{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:0 20px}.ch{position:relative;margin:10px 0 8px}.ch svg{touch-action:pan-y;outline-offset:2px}.ch text{font-size:11px;fill:var(--mute)}.lg{display:flex;flex-wrap:wrap;gap:2px 16px;color:var(--mute);font-size:.85rem;margin-top:10px}.lg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:6px}.lg i.l{height:0;border-radius:0;border-top:2px solid;vertical-align:middle}.lg i.d{border-top-style:dashed}
+.ctt{position:absolute;top:0;pointer-events:none;background:var(--sf);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #0003;padding:8px 10px;font-size:.82rem;white-space:nowrap;z-index:2}.ctt div{display:flex;gap:6px;align-items:center}.ctt i{width:12px;border-top:3px solid}.ctt b{font-variant-numeric:tabular-nums}.ctt span{color:var(--mute)}.lead{margin:0 0 4px;font-size:1.02rem}.kp em{font-style:normal;display:block;font-size:.82rem;color:var(--mute)}
 </style></head><body><main>
 <h1>Finanzlogbuch</h1>
 <p class="s">Einmal im Monat erfassen, der Rest wird berechnet. Deine Daten bleiben in diesem Browser und lassen sich als JSON sichern.</p>
@@ -83,6 +87,8 @@ function tagDl(kind){return `<datalist id="tl-${kind}">${tagList(kind).map(t=>`<
 const ruleTag=r=>r.feld||r.name;
 function ruleEin(k){const o=[];S.regeln.forEach(r=>{if(r.typ!=='ein'||r.start>k||(r.ende&&r.ende<k))return;const n=ruleTag(r),x=o.find(q=>tk(q.name)===tk(n));if(x)x.betrag+=r.betrag;else o.push({id:uid(),name:n,betrag:r.betrag})});return o}
 /* Importziele, die statt eines Depotfelds einen Posten mit Tag befüllen */
+// Einnahmen mit solchen Labels zählen in der Auswertung zum Kapital, nicht zum eigenen Einkommen
+const KAPL=/zins|dividend|kapitalertr/i;
 const TZ={einnahme:'einnahmen',ausgabe:'ausgaben'};
 const PAL=['#0e6e6e','#b5532b','#3b5bdb','#8a4fb3','#c2870f','#2f8f4e','#c2416b','#5c6b78'];
 var DIRTY=false,CONF=false,AO=null;
@@ -126,13 +132,20 @@ function draftBase(k){
 function defMonth(){const ks=Object.keys(S.monate).sort();let d;if(ks.length){const[y,m]=ks[ks.length-1].split('-').map(Number);d=new Date(y,m,1)}else{const n=new Date();d=new Date(n.getFullYear(),n.getMonth()-1,1)}return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')}
 let S=load(),tab='erfassen',ym=defMonth(),D=draftFor(ym),dl=null,ED=null;
 function mi(k){const[y,m]=k.split('-').map(Number);return y*12+m}
+/* Fehlende Werte werden zum Rechnen ergänzt, gespeichert werden sie nicht: Depots mit der Schätzung (depFill), Konten mit dem letzten bekannten Stand.
+   Verbrauch und Sparquote hängen nicht von den Depotwerten ab (Ertrag und Wertänderung heben sich auf), der Ertrag schon.
+   r.est: geschätzter Depotwert dabei. r.own: mindestens ein Kontostand eingetragen. Taucht ein bisher leeres Konto zum ersten Mal mit Stand auf, ist unklar, woher das Geld kommt: dann bleibt der Verbrauch offen (r.unk). */
 function calc(M){
- const out=[];let p=null;
+ const out=[],K={},leer={},F={};let p=null;
+ for(const k in M)M[k].institute.forEach(i=>i.depots.forEach(d=>{if(!F[d.id])F[d.id]=Object.fromEntries(depFill(M,d.id).map(x=>[x.k,x]))}));
  for(const k of Object.keys(M).sort()){
-  const m=M[k];let liq=0,dw=0,net=0;
-  const inst=m.institute.map(i=>{const a=i.konten.reduce((s,x)=>s+num(x.wert),0),b=i.depots.reduce((s,x)=>s+num(x.wert),0);liq+=a;dw+=b;net+=i.depots.reduce((s,x)=>s+num(x.ein)-num(x.aus),0);return{n:i.name,c:(S.farben&&S.farben[i.id])||i.color,v:a+b}});
-  const ein=m.einnahmen.reduce((s,x)=>s+num(x.betrag),0),r={k,liq,dw,tot:liq+dw,ein,inst};
-  if(p){r.gap=mi(k)-mi(p.k);r.net=net;r.ert=r.dw-p.dw-net;r.aus=r.ein+r.ert-(r.tot-p.tot);r.spar=r.ein?(r.ein-r.aus)/r.ein*100:NaN;const b=p.dw+net/2;r.rend=b>0?r.ert/b*100:NaN}
+  const m=M[k],dep={};let liq=0,dw=0,net=0,est=false,own=false,unk=false,hk=false;
+  const inst=m.institute.map(i=>{let a=0,b=0;
+   i.konten.forEach(x=>{hk=true;if(x.wert!=null){own=true;if(leer[x.id]&&K[x.id]==null&&num(x.wert))unk=true;K[x.id]=num(x.wert)}else if(K[x.id]==null)leer[x.id]=1;a+=K[x.id]||0});
+   i.depots.forEach(x=>{const f=F[x.id][k];dep[x.id]=f;b+=f.v||0;if(f.est&&f.v)est=true;net+=num(x.ein)-num(x.aus)});
+   liq+=a;dw+=b;return{n:i.name,c:(S.farben&&S.farben[i.id])||i.color,v:a+b}});
+  const ein=m.einnahmen.reduce((s,x)=>s+num(x.betrag),0),kap=m.einnahmen.reduce((s,x)=>s+(KAPL.test(x.name)?num(x.betrag):0),0),r={k,liq,dw,tot:liq+dw,ein,kap,inst,dep,est,own:own||!hk,unk};
+  if(p){r.gap=mi(k)-mi(p.k);r.net=net;r.ert=r.dw-p.dw-net;if(!unk){r.aus=r.ein+r.ert-(r.tot-p.tot);r.spar=r.ein?(r.ein-r.aus)/r.ein*100:NaN}const b=p.dw+net/2;r.rend=b>0?r.ert/b*100:NaN}
   out.push(r);p=r}
  return out}
 function ic(i){return (S.farben&&S.farben[i.id])||i.color}
@@ -146,26 +159,28 @@ var CD=null;
 function rmBtn(a,i,j,w){const key=a+'|'+i+'|'+(j==null?'':j);
  if(CD===key)return `<span class="cf">${w} entfernen? <button class="tb dy" data-a="${a}" data-i="${i}"${j==null?'':` data-j="${j}"`}>Ja</button><button class="tb" data-a="cn">Abbrechen</button></span>`;
  return `<button class="rm" data-a="rq" data-q="${key}" aria-label="${w} entfernen" title="${w} entfernen">${TR}</button>`}
-/* Geschätzter Gesamtwert für den offenen Monat. Bewegungen gelten zum Monatsende. Nur ein Vorschlag (placeholder), er wird nicht gespeichert und nicht mitgerechnet.
+/* Gesamtwerte eines Depots über alle Monate von M, fehlende geschätzt: [{k,v,est,basis}], v=null ohne jede Grundlage. Bewegungen gelten zum Monatsende.
    Zwischen zwei eingetragenen Werten: gleichmäßige Wertentwicklung, die mit allen Bewegungen genau beim späteren Wert ankommt.
-   Sonst: ab dem letzten eingetragenen Wert (ohne einen solchen ab der ersten Bewegung) mit S.rente.depotWert % p. a. */
-function depEst(id){
- const P=[...new Set([...Object.keys(S.monate),ym])].sort().map(k=>{const o={k,net:0,w:null};(k===ym?D:S.monate[k]).institute.forEach(i=>i.depots.forEach(d=>{if(d.id===id){o.net+=num(d.ein)-num(d.aus);if(d.wert!=null)o.w=num(d.wert);if(num(d.ein)||num(d.aus))o.f=1}}));return o});
- const at=P.findIndex(x=>x.k===ym),known=x=>x.w!=null&&x.k!==ym;
- let i0=-1;for(let i=0;i<at;i++)if(known(P[i]))i0=i;
- const i1=P.findIndex((x,i)=>i>at&&known(x)),r2=v=>Math.max(0,Math.round(v*100)/100);
- // Wert in Monat P[b], ausgehend von v in Monat P[a], mit Faktor g pro Monat
- const roll=(v,a,b,g)=>{for(let i=a+1;i<=b;i++)v=v*Math.pow(g,mi(P[i].k)-mi(P[i-1].k))+P[i].net;return v};
- if(i0>=0&&i1>=0){
-  const A=P[i0],B=P[i1],bis={k:A.k,w:A.w,k1:B.k,w1:B.w};let lo=.5,hi=2;
-  if(roll(A.w,i0,i1,lo)<B.w&&roll(A.w,i0,i1,hi)>B.w){
-   for(let n=0;n<60;n++){const g=(lo+hi)/2;if(roll(A.w,i0,i1,g)<B.w)lo=g;else hi=g}
-   const v=roll(A.w,i0,at,lo);if(v>=0)return{v:r2(v),basis:bis}}
-  // keine passende Rendite (z. B. Startwert 0): Rest gleichmäßig über die Monate verteilen
-  const rest=B.w-roll(A.w,i0,i1,1);return{v:r2(roll(A.w,i0,at,1)+rest*(mi(ym)-mi(A.k))/(mi(B.k)-mi(A.k))),basis:bis}}
- const g=Math.pow(Math.max(0,1+num(S.rente.depotWert)/100),1/12);
- if(i0>=0)return{v:r2(roll(P[i0].w,i0,at,g)),basis:{k:P[i0].k,w:P[i0].w}};
- const f=P.findIndex((x,i)=>i<=at&&x.f);return f<0?null:{v:r2(roll(P[f].net,f,at,g)),basis:{k:P[f].k}}}
+   Sonst: ab dem letzten eingetragenen Wert (ohne einen solchen ab der ersten Bewegung) mit S.rente.depotWert % p. a. skip: Monat, dessen Eintrag nicht zählt. */
+function depFill(M,id,skip){
+ const P=Object.keys(M).sort().map(k=>{const o={k,net:0,w:null};M[k].institute.forEach(i=>i.depots.forEach(d=>{if(d.id===id){o.net+=num(d.ein)-num(d.aus);if(d.wert!=null&&k!==skip)o.w=num(d.wert);if(num(d.ein)||num(d.aus))o.f=1}}));o.m=mi(k);return o});
+ const r2=v=>Math.max(0,Math.round(v*100)/100),g0=Math.pow(Math.max(0,1+num(S.rente.depotWert)/100),1/12);
+ // Werte der Monate a+1 bis b, ausgehend von v in Monat a, mit Faktor g pro Monat
+ const roll=(v,a,b,g)=>{const o=[];for(let i=a+1;i<=b;i++)o.push(v=v*Math.pow(g,P[i].m-P[i-1].m)+P[i].net);return o},end=(v,a,b,g)=>roll(v,a,b,g).pop();
+ const out=P.map(x=>({k:x.k,v:x.w,est:x.w==null})),set=(i,v,basis)=>{out[i].v=r2(v);out[i].basis=basis},N=P.length;
+ let a=P.findIndex(x=>x.w!=null);
+ const f=P.findIndex(x=>x.f);if(f>=0&&(a<0||f<a)){const bs={k:P[f].k};[P[f].net,...roll(P[f].net,f,(a<0?N:a)-1,g0)].forEach((v,i)=>set(f+i,v,bs))}
+ while(a>=0){const A=P[a];let b=a+1;while(b<N&&P[b].w==null)b++;
+  if(b>=N){roll(A.w,a,N-1,g0).forEach((v,i)=>set(a+1+i,v,{k:A.k,w:A.w}));break}
+  if(b>a+1){const B=P[b],bs={k:A.k,w:A.w,k1:B.k,w1:B.w};let lo=.5,hi=2,V=null;
+   if(end(A.w,a,b,lo)<B.w&&end(A.w,a,b,hi)>B.w){for(let n=0;n<60;n++){const g=(lo+hi)/2;if(end(A.w,a,b,g)<B.w)lo=g;else hi=g}V=roll(A.w,a,b-1,lo);if(V.some(v=>v<0))V=null}
+   // keine passende Rendite (z. B. Startwert 0): Rest gleichmäßig über die Monate verteilen
+   if(!V){const rest=B.w-end(A.w,a,b,1);V=roll(A.w,a,b-1,1).map((v,i)=>v+rest*(P[a+1+i].m-A.m)/(B.m-A.m))}
+   V.forEach((v,i)=>set(a+1+i,v,bs))}
+  a=b}
+ return out}
+/* Vorschlag (placeholder) für den offenen Monat */
+function depEst(id){const x=depFill({...S.monate,[ym]:D},id,ym).find(x=>x.k===ym);return x&&x.v!=null?{v:x.v,basis:x.basis}:null}
 function estTip(e){if(!e)return '';const b=e.basis,p=nf({maximumFractionDigits:2}).format(num(S.rente.depotWert))+' % Wertsteigerung pro Jahr (einstellbar unter Daten, Konten).';
  return `Geschätzt, nicht eingetragen: ${eur(e.v)}\n`+(b.k1?`Gleichmäßige Entwicklung von ${eur(b.w)} (${b.k}) bis ${eur(b.w1)} (${b.k1}), alle Ein- und Ausgänge eingerechnet.`:(b.w!=null?`Ausgehend von ${eur(b.w)} (${b.k}) mit allen Ein- und Ausgängen seither`:`Aus allen Ein- und Ausgängen seit ${b.k}`)+' und '+p)}
 /* Gewinn eines Depots bis zum offenen Monat: Gesamtwert abzüglich aller bisher erfassten Eingänge, zuzüglich aller Ausgänge.
@@ -222,47 +237,110 @@ function vErfassen(){
  const[a,b]=h.split('<!--FORM-->');
  return a+`<div id="stat">${statHtml()}</div><details class="mn dt" data-dt="1"${OPENM===ym?' open':''}><summary>Eingaben anzeigen und bearbeiten</summary>${b}</details>`}
 function bars(items){const mx=Math.max(1,...items.map(x=>Math.abs(x.v)));return items.map(x=>`<div class="br"><span class="bl" title="${esc(x.n)}">${esc(x.n)}</span><div class="bt"><i style="width:${(Math.abs(x.v)/mx*100).toFixed(1)}%;background:${x.v<0?'var(--neg)':(x.c||'var(--ac)')}"></i></div><b${cls(x.v)}>${eur(x.v)}</b></div>`).join('')}
+const UNK='<p class="m" style="margin:8px 0 0">Ein bisher leeres Konto hat zum ersten Mal einen Stand. Deshalb lassen sich Ausgaben und Sparquote für diesen Monat nicht berechnen.</p>';
 function statHtml(){
  const L=calc({...S.monate,[ym]:D}),i0=L.findIndex(x=>x.k===ym),r=L[i0];if(!r)return '';
- const p=L[i0-1],has=r.aus!=null,pmap={},pv0=prevData(ym);
- if(pv0)pv0.institute.forEach(i=>i.depots.forEach(d=>{pmap[d.id]=d}));
- let ei=0,ao=0;D.institute.forEach(i=>i.depots.forEach(d=>{ei+=num(d.ein);ao+=num(d.aus)}));const rows=[];D.institute.forEach(i=>i.depots.forEach(d=>{const w=num(d.wert),q=pmap[d.id],dl=q?w-num(q.wert):null;rows.push({n:i.name+' · '+d.name,w,dl,er:q?dl-(num(d.ein)-num(d.aus)):null})}));
+ const p=L[i0-1],has=!!p,ok=r.aus!=null;
+ let ei=0,ao=0;D.institute.forEach(i=>i.depots.forEach(d=>{ei+=num(d.ein);ao+=num(d.aus)}));const rows=[];D.institute.forEach(i=>i.depots.forEach(d=>{const x=r.dep[d.id],w=x.v||0,q=p&&p.dep[d.id],dl=q?w-(q.v||0):null;rows.push({n:i.name+' · '+d.name,w,g:x.est&&x.v,dl,er:q?dl-(num(d.ein)-num(d.aus)):null})}));
  const pr=L.slice(0,i0).filter(x=>x.spar!=null&&isFinite(x.spar)).slice(-12),avg=pr.length?pr.reduce((a,x)=>a+x.spar,0)/pr.length:null;
  const eg={};D.einnahmen.forEach(x=>{const n=x.name.trim()||'Ohne Bezeichnung',q=eg[' '+tk(n)]=eg[' '+tk(n)]||{n,v:0};q.v+=num(x.betrag)});const ein=Object.values(eg).filter(x=>x.v!==0).sort((a,b)=>b.v-a.v).map((x,k)=>({...x,c:PC[k%PC.length]}));
  const k=(t,l,c)=>`<div><b${c||''}>${t}</b><span>${l}</span></div>`;
  const dep=has?`<p class="m" style="margin:0 0 6px">Wertänderung ${eur(r.dw-p.dw)}, zusammengesetzt aus:</p>${bars([{n:'Depot-Eingänge',v:ei,c:'var(--mute)'},{n:'Depot-Ausgänge',v:-ao,c:'var(--mute)'},{n:'Ertrag (Dividenden und Kursgewinne)',v:r.ert}])}<p class="m" style="margin:6px 0 0">Depotrendite im Monat: ${pct(r.rend)} (nach Steuern)</p>`:'<p class="m" style="margin:0">Das Depotwachstum braucht einen Vormonat.</p>';
- const tb=rows.length?`<div class="tw" style="margin-top:10px"><table><tr><th>Depot</th><th>Wert</th><th>Wertänderung</th><th>Ertrag</th></tr>${rows.map(x=>`<tr><td>${esc(x.n)}</td><td>${eur(x.w)}</td><td${x.dl==null?'':cls(x.dl)}>${x.dl==null?'–':eur(x.dl)}</td><td${x.er==null?'':cls(x.er)}>${x.er==null?'–':eur(x.er)}</td></tr>`).join('')}</table></div>`:'';
- return `<section class="card"><div class="hd"><b>Monatsübersicht ${esc(ym)}</b><button class="tb" data-a="fm" style="margin-left:auto">Markierung entfernen</button></div><div class="kp">${k(eur(r.tot),'Gesamtvermögen')}${k(eur(r.ein),'Einnahmen')}${has?k(eur(r.aus),'Ausgaben')+k(pct(r.spar),'Sparquote')+k(eur(r.dw-p.dw),'Depotwachstum',cls(r.dw-p.dw))+k(eur(r.ert),'Depotertrag',cls(r.ert)):''}</div>${has?'':'<p class="m" style="margin:8px 0 0">Für Ausgaben, Sparquote und Depotwachstum fehlt ein Vormonat.</p>'}</section><section class="card"><div class="hd"><b>Einnahmen</b></div>${ein.length?bars(ein):'<p class="m" style="margin:0">Keine Einnahmen erfasst.</p>'}</section><section class="card"><div class="hd"><b>Depotwachstum</b></div>${dep}${tb}</section><section class="card"><div class="hd"><b>Ausgaben und Sparen</b></div>${has?`<div class="kp">${k(eur(r.aus),'Ausgaben')}${k(pct(r.spar),'Sparquote'+(avg==null?'':' (Ø Vormonate: '+pct(avg)+')'))}${k(eur(r.ein-r.aus),'Gespart',cls(r.ein-r.aus))}</div>`:'<p class="m" style="margin:0">Braucht einen Vormonat.</p>'}<div id="pie2" style="margin-top:8px"></div></section>`}
+ const tb=rows.length?`<div class="tw" style="margin-top:10px"><table><tr><th>Depot</th><th>Wert</th><th>Wertänderung</th><th>Ertrag</th></tr>${rows.map(x=>`<tr><td>${esc(x.n)}</td><td${x.g?' style="color:var(--mute)" title="Geschätzt, nicht eingetragen"':''}>${eur(x.w)}</td><td${x.dl==null?'':cls(x.dl)}>${x.dl==null?'–':eur(x.dl)}</td><td${x.er==null?'':cls(x.er)}>${x.er==null?'–':eur(x.er)}</td></tr>`).join('')}</table></div>`:'';
+ return `<section class="card"><div class="hd"><b>Monatsübersicht ${esc(ym)}</b><button class="tb" data-a="fm" style="margin-left:auto">Markierung entfernen</button></div><div class="kp">${k(eur(r.tot),'Gesamtvermögen')}${k(eur(r.ein),'Einnahmen')}${has?(ok?k(eur(r.aus),'Ausgaben')+k(pct(r.spar),'Sparquote'):'')+k(eur(r.dw-p.dw),'Depotwachstum',cls(r.dw-p.dw))+k(eur(r.ert),'Depotertrag',cls(r.ert)):''}</div>${has?(ok?'':UNK):'<p class="m" style="margin:8px 0 0">Für Ausgaben, Sparquote und Depotwachstum fehlt ein Vormonat.</p>'}${r.est?'<p class="m" style="margin:8px 0 0">Enthält geschätzte Depotwerte.</p>':''}</section><section class="card"><div class="hd"><b>Einnahmen</b></div>${ein.length?bars(ein):'<p class="m" style="margin:0">Keine Einnahmen erfasst.</p>'}</section><section class="card"><div class="hd"><b>Depotwachstum</b></div>${dep}${tb}</section><section class="card"><div class="hd"><b>Ausgaben und Sparen</b></div>${ok?`<div class="kp">${k(eur(r.aus),'Ausgaben')}${k(pct(r.spar),'Sparquote'+(avg==null?'':' (Ø Vormonate: '+pct(avg)+')'))}${k(eur(r.ein-r.aus),'Gespart',cls(r.ein-r.aus))}</div>`:has?UNK:'<p class="m" style="margin:0">Braucht einen Vormonat.</p>'}<div id="pie2" style="margin-top:8px"></div></section>`}
 function preview(){
  const r=calc({...S.monate,[ym]:D}).find(x=>x.k===ym);const st=$('#stat');if(st)st.innerHTML=statHtml();pie(r);document.querySelectorAll('[data-est]').forEach(o=>{const e=depEst(o.dataset.est);o.placeholder=e?fmt(e.v):'';if(!o.value.trim())o.title=estTip(e);else if(/^Geschätzt/.test(o.title))o.removeAttribute('title')});document.querySelectorAll('[data-gw]').forEach(o=>{const g=gwParts(o.dataset.gw);o.title=g.tip;o.innerHTML=`<span${g.c}>${g.t}</span>`});const el=$('#pv');if(!el)return;
  let h=`<b>Vorschau ${esc(ym)}</b><div class="pz"><div class="kp"><div><b>${eur(r.tot)}</b><span>Gesamtvermögen</span></div></div><div class="kp">`;
- if(r.aus==null)h+=`<div><b>–</b><span>Ausgaben (braucht einen Vormonat)</span></div>`;
+ if(r.aus==null)h+=`<div><b>–</b><span>Ausgaben (${r.unk?'offen, weil ein Konto neu dazukam':'braucht einen Vormonat'})</span></div>`;
  else{h+=`<div><b>${eur(r.aus)}</b><span>Ausgaben${r.gap>1?` (über ${r.gap} Monate)`:''}</span></div><div><b${cls(r.ert)}>${eur(r.ert)}</b><span>Depotertrag nach Steuern</span></div><div><b>${pct(r.spar)}</b><span>Sparquote</span></div>`;
-  if(Math.abs(r.rend)>10)h+=`<div class="neg"><b>Prüfen</b><span>Depotrendite ${pct(r.rend)} im Monat: Bewegungen korrekt?</span></div>`;
+  if(Math.abs(r.rend)>10&&!r.est)h+=`<div class="neg"><b>Prüfen</b><span>Depotrendite ${pct(r.rend)} im Monat: Bewegungen korrekt?</span></div>`;
   if(r.aus<0)h+=`<div class="neg"><b>Prüfen</b><span>Negative Ausgaben: fehlt eine Einnahme?</span></div>`}
  el.innerHTML=h+'</div></div>'}
-function chart(L){
- if(L.length<2)return '';const W=600,H=170,P=28,v=L.map(x=>x.tot),mn=Math.min(...v),mx=Math.max(...v),sp=mx-mn||1;
- const pts=v.map((y,i)=>`${(P+i*(W-2*P)/(v.length-1)).toFixed(1)},${(H-P-(y-mn)/sp*(H-2*P)).toFixed(1)}`).join(' ');
- return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Verlauf des Gesamtvermögens"><polyline points="${pts}" fill="none" stroke="var(--ac)" stroke-width="2.5" stroke-linejoin="round"/><text x="${P}" y="14" font-size="11" fill="var(--mute)">${esc(eur(mx))}</text><text x="${P}" y="${H-6}" font-size="11" fill="var(--mute)">${esc(eur(mn))}</text><text x="${W-P}" y="${H-6}" font-size="11" text-anchor="end" fill="var(--mute)">${esc(L[0].k)} bis ${esc(L[L.length-1].k)}</text></svg>`}
+/* Diagramme: CH merkt sich die Daten je Diagramm für Tooltip und Tastatur. bars: Säulen je Position, lines: Linien. weak[i]=geschätzt (blasse Säule bzw. gestrichelte Linie). */
+let CH=[];
+const mLab=k=>{const[y,m]=k.split('-').map(Number);return new Date(y,m-1,1).toLocaleDateString('de-DE',{month:'short',year:'numeric'})};
+function ticks(a,b){const w=(b-a)||1,e=Math.pow(10,Math.floor(Math.log10(w/4))),s=[1,2,2.5,5,10].map(x=>x*e).find(x=>w/x<=5),o=[];for(let v=Math.floor(a/s+1e-9)*s;;v+=s){o.push(v);if(v>=b-1e-9*s)return o}}
+function plot(c){
+ const W=Math.max(280,Math.min(730,(($('#v')||{}).clientWidth||730)-34)),H=c.h||210,T=10,B=24,bars=c.bars||[],lines=c.lines||[],n=c.x.length;
+ const al=[...bars,...lines].flatMap(s=>s.v).filter(v=>v!=null&&isFinite(v)),tk4=ticks(c.min==null?Math.min(0,...al):Math.max(c.min,Math.min(0,...al)),Math.max(c.pct?10:1,...al)),lo=tk4[0],hi=tk4[tk4.length-1],big=Math.max(-lo,hi)>=10000;
+ const tl=v=>c.pct?nf({maximumFractionDigits:1}).format(v)+' %':big?nf({maximumFractionDigits:1}).format(v/1000)+(v?' Tsd.':''):nf({maximumFractionDigits:2}).format(v),L=12+Math.max(...tk4.map(v=>tl(v).length))*6.2,bw=(W-L-6)/n;
+ const X=i=>L+bw*(i+.5),Y=v=>T+(hi-Math.max(lo,Math.min(hi,v)))/(hi-lo)*(H-T-B),f=v=>v.toFixed(1);
+ let h=tk4.map(v=>`<line x1="${f(L)}" x2="${W-6}" y1="${f(Y(v))}" y2="${f(Y(v))}" stroke="${v===0&&lo<0?'var(--mute)':'var(--line)'}"/><text x="${f(L-6)}" y="${f(Y(v)+4)}" text-anchor="end">${tl(v)}</text>`).join('');
+ const nb=bars.length,w=Math.max(1,Math.min(24,(bw*.8-(nb-1)*2)/(nb||1)));
+ bars.forEach((s,j)=>s.v.forEach((v,i)=>{if(v==null||!v)return;const x=X(i)-(nb*w+(nb-1)*2)/2+j*(w+2),y0=Y(0),y1=Y(v),d=v>0?1:-1,q=Math.min(4,w/2,Math.abs(y0-y1));
+  h+=`<path d="M${f(x)} ${f(y0)}V${f(y1+d*q)}Q${f(x)} ${f(y1)} ${f(x+q)} ${f(y1)}H${f(x+w-q)}Q${f(x+w)} ${f(y1)} ${f(x+w)} ${f(y1+d*q)}V${f(y0)}Z" fill="${s.c}" opacity="${(s.o||1)*(s.weak&&s.weak[i]?.5:1)}"/>`}));
+ lines.forEach(s=>{const pt=s.v.map((v,i)=>v==null||!isFinite(v)?null:[X(i),Y(v)]);let a='',b='';
+  if(s.area){const q=pt.filter(Boolean);if(q.length>1)h+=`<path d="M${q.map(p=>f(p[0])+' '+f(p[1])).join('L')}L${f(q[q.length-1][0])} ${f(Y(0))}L${f(q[0][0])} ${f(Y(0))}Z" fill="${s.c}" opacity=".1"/>`}
+  let lb=-1;for(let i=1;i<n;i++)if(pt[i]&&pt[i-1]){const m=`M${f(pt[i-1][0])} ${f(pt[i-1][1])}`,l=`L${f(pt[i][0])} ${f(pt[i][1])}`;if(s.weak&&(s.weak[i]||s.weak[i-1])){b+=(lb===i-1?'':m)+l;lb=i}else a+=m+l}
+  const z=pt.map((p,i)=>p?i:-1).filter(i=>i>=0).pop();
+  h+=`<path d="${a}" fill="none" stroke="${s.c}" stroke-width="2" stroke-linecap="round"/><path d="${b}" fill="none" stroke="${s.c}" stroke-width="2" stroke-dasharray="5 4"/>`;
+  if(z!=null)h+=`<circle cx="${f(pt[z][0])}" cy="${f(pt[z][1])}" r="4" fill="${s.c}" stroke="var(--sf)" stroke-width="2"/>`});
+ // Achse: höchstens so viele Beschriftungen, wie nebeneinander passen; bei Monaten Jahreswechsel
+ const yr=c.x.map((k,i)=>[k,i]).filter(([k])=>c.monate&&k.endsWith('-01')),lab=c.monate&&n>18?yr.map(([k,i])=>[k.slice(0,4),i]):c.x.map((k,i)=>[c.monate?mLab(k).replace(/ \d+$/,''):k,i]),st=Math.ceil(lab.length*(c.monate?n>18?40:44:Math.max(36,Math.max(...c.x.map(q=>q.length))*(W<500?4.4:5.6)))/(W-L));
+ h+=lab.filter((_,i)=>i%st===0).map(([t,i])=>`<text x="${f(X(i))}" y="${H-6}" text-anchor="middle">${esc(t)}</text>`).join('');
+ const id=CH.push({...c,X,W,bw,L})-1,all=[...bars.map(s=>({...s,b:1})),...lines],we=all.some(s=>s.weak&&s.weak.some(Boolean));
+ return `<div class="lg">${all.map(s=>`<span><i class="${s.b?'':'l'}" style="${s.b?`background:${s.c};opacity:${s.o||1}`:`border-color:${s.c}`}"></i>${esc(s.n)}</span>`).join('')}${we?`<span>${bars.some(s=>s.weak)?'blass':'gestrichelt'} = geschätzt</span>`:''}${c.leg?`<span>${c.leg}</span>`:''}</div><div class="ch" data-ch="${id}"><svg viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${esc(c.t)}. Mit den Pfeiltasten durch die Werte gehen.">${h}<line class="cx" y1="${T}" y2="${H-B}" stroke="var(--mute)" visibility="hidden"/></svg><div class="ctt" role="status" hidden></div></div>`}
+function chShow(el,i){
+ const c=CH[el.dataset.ch],t=el.querySelector('.ctt'),x=el.querySelector('.cx');if(!c)return;
+ if(i==null){t.hidden=true;x.setAttribute('visibility','hidden');c.i=null;return}
+ c.i=i=Math.max(0,Math.min(c.x.length-1,i));x.setAttribute('visibility','visible');x.setAttribute('x1',c.X(i));x.setAttribute('x2',c.X(i));
+ t.innerHTML=`<span>${esc(c.monate?mLab(c.x[i]):c.x[i])}</span>`+[...(c.bars||[]),...(c.lines||[])].map(s=>`<div><i style="border-color:${s.c}"></i><b>${s.v[i]==null||!isFinite(s.v[i])?'–':c.pct?pct(s.v[i]):eur(s.v[i])}</b><span>${esc(s.n)}${s.weak&&s.weak[i]?' (geschätzt)':''}</span></div>`).join('')+(c.zus&&c.zus[i]?`<span>${esc(c.zus[i])}</span>`:'');
+ t.hidden=false;const k=el.clientWidth/c.W,px=c.X(i)*k;t.style.left=Math.max(0,px+12+t.offsetWidth>el.clientWidth?px-12-t.offsetWidth:px+12)+'px'}
+document.addEventListener('pointermove',e=>{const el=e.target.closest&&e.target.closest('.ch');document.querySelectorAll('.ch').forEach(o=>{if(o!==el&&!o.contains(document.activeElement))chShow(o,null)});if(!el)return;const c=CH[el.dataset.ch],b=el.getBoundingClientRect();if(c)chShow(el,Math.floor(((e.clientX-b.left)*c.W/b.width-c.L)/c.bw))});
+document.addEventListener('focusout',e=>{const el=e.target.closest&&e.target.closest('.ch');if(el)chShow(el,null)});
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.ch'),d={ArrowLeft:-1,ArrowRight:1}[e.key];if(!el||!d)return;e.preventDefault();const c=CH[el.dataset.ch];chShow(el,c.i==null?c.x.length-1:c.i+d)});
+/* Kennzahlen über mehrere Monate. Quoten aus den Summen, nicht als Mittel der Monatsquoten. gap zählt übersprungene Monate mit. */
+function agg(X){
+ const V=X.filter(x=>x.ert!=null),U=V.filter(x=>x.aus!=null),s=(A,f)=>A.reduce((a,x)=>a+f(x),0),n=s(U,x=>x.gap),ein=s(U,x=>x.ein),aus=s(U,x=>x.aus);
+ return{n,ein,aus,gesp:ein-aus,spar:ein>0?(ein-aus)/ein*100:NaN,ich:s(V,x=>x.ein-x.kap),kap:s(V,x=>x.ert+x.kap),nk:s(V,x=>x.gap),net:s(V,x=>x.net),est:!!V.length&&(V[0].est0||V[V.length-1].est),rend:V.reduce((a,x)=>isFinite(x.rend)?a*(1+x.rend/100):a,1)-1,U,V}}
+let AZ=36;
 function vAuswertung(){
- const L=calc(S.monate);if(!L.length)return '<p class="s">Noch keine Daten. Erfasse im Tab „Monat erfassen“ den ersten Monat.</p>';
- const z=L[L.length-1],u=L.slice(-12).filter(x=>x.aus!=null),avg=k=>u.reduce((a,x)=>a+x[k],0)/u.length;
- let h=`<div class="big">${eur(z.tot)}</div><div class="m">Gesamtvermögen ${esc(z.k)}</div><div class="kp">`;
- const k=(t,l,c)=>h+=`<div><b${c||''}>${t}</b><span>${l}</span></div>`;
- k(eur(z.liq),'Liquide Mittel (Konten, PayPal, Bargeld)');k(eur(z.dw),'Depots gesamt');
- if(L.length>1){const p=L[L.length-2];k(eur(z.tot-p.tot),'Veränderung zum Vormonat',cls(z.tot-p.tot))}
- if(u.length){const a=avg('aus');k(eur(a),`Ø Ausgaben pro Monat (${u.length} Monate)`);k(pct(avg('spar')),'Ø Sparquote');k(a>0?nf({maximumFractionDigits:1}).format(z.liq/a)+' Monate':'–','Liquiditätspuffer')}
- const rr=L.filter(x=>x.rend!=null&&isFinite(x.rend));if(rr.length)k(pct((rr.reduce((a,x)=>a*(1+x.rend/100),1)-1)*100),`Depotrendite seit ${esc(L[0].k)} (verkettet)`);
- h+='</div><h2>Nach Institut</h2><div class="tw"><table><tr><th>Institut</th><th>Stand</th><th>Anteil</th></tr>'+z.inst.map(i=>`<tr><td><span style="color:${esc(i.c||'inherit')}">●</span> ${esc(i.n)}</td><td>${eur(i.v)}</td><td>${pct(z.tot?i.v/z.tot*100:NaN)}</td></tr>`).join('')+'</table></div>';
- h+='<h2>Verlauf</h2>'+chart(L)+'<h2>Monatsübersicht</h2><div class="tw"><table><tr><th>Monat</th><th>Vermögen</th><th>Einnahmen</th><th>Ausgaben</th><th>Ertrag</th><th>Sparquote</th></tr>';
- h+=L.slice().reverse().map(x=>`<tr><td>${esc(x.k)}</td><td>${eur(x.tot)}</td><td>${eur(x.ein)}</td><td>${x.aus==null?'–':eur(x.aus)}</td><td${cls(x.ert)}>${x.ert==null?'–':eur(x.ert)}</td><td>${x.spar==null?'–':pct(x.spar)}</td></tr>`).join('');
- return h+'</table></div><p class="m">Ausgaben = Einnahmen + Depotertrag − Vermögensveränderung. Monate möglichst lückenlos erfassen.</p>'}
+ CH=[];let L=calc(S.monate);if(!L.length)return '<p class="s">Noch keine Daten. Erfasse im Tab „Monat erfassen“ den ersten Monat.</p>';
+ L.forEach((x,i)=>{x.est0=i>0&&L[i-1].est});
+ // Monate am Ende ohne einen einzigen Kontostand sind noch nicht auswertbar
+ const lz=L.map(x=>x.own).lastIndexOf(true),offen=lz>=0?L.slice(lz+1).map(x=>x.k):[];if(lz>=0)L=L.slice(0,lz+1);
+ const z=L[L.length-1],zm=mi(z.k),win=(n,b=0)=>L.filter(x=>mi(x.k)>zm-n-b&&mi(x.k)<=zm-b),A=AZ?win(AZ):L,pn=AZ||12,voll=mi(z.k)-mi(L[0].k)>=2*pn,g=agg(A),j=agg(win(pn)),v=voll?agg(win(pn,pn)):null,zr=AZ===12?'12 Monate':AZ?AZ/12+' Jahre':'Zeitraum';
+ // gleitende 12 Monate, am Anfang erst ab einem vollen Jahr (bei kurzer Historie ab 3 Monaten)
+ const cnt=L.filter(x=>x.aus!=null).length,mind=cnt>=12?12:3,roll=A.map(x=>{const m=mi(x.k),q=agg(L.filter(y=>mi(y.k)<=m&&mi(y.k)>m-12));return q.n>=mind-1&&(mind<12||m-mi(L[0].k)>=12)?q:null});
+ const k=(t,l,sub,c)=>`<div><b${c||''}>${t}</b><span>${l}</span>${sub?`<em>${sub}</em>`:''}</div>`,vz=x=>(x>0?'+':'')+eur(x),vp=(a,b,u)=>v&&isFinite(a-b)?`${a-b>0?'+':''}${u?nf({maximumFractionDigits:1}).format(a-b)+' Punkte':pct((a/b-1)*100)} zum Zeitraum davor`:'';
+ const card=(t,b)=>`<section class="card"><div class="hd"><b>${t}</b></div>${b}</section>`,ge=g.est?' (geschätzt)':'',xs=A.map(x=>x.k);
+ let h=`<div class="aw"></div><div class="seg" role="group" aria-label="Zeitraum">${[[12,'12 Monate'],[36,'3 Jahre'],[0,'Alles']].map(([n,t])=>`<button data-a="az" data-n="${n}" aria-pressed="${AZ===n}">${t}</button>`).join('')}</div>`;
+ if(L.length<2)return h+`<div class="big">${eur(z.tot)}</div><p class="m">Gesamtvermögen ${mLab(z.k)}. Trends gibt es ab dem zweiten erfassten Monat.</p>`;
+ const v0=A[0].gap&&AZ?L[L.indexOf(A[0])-1]:A[0],jahre=g.nk/12;
+ h+=card('Vermögen',`<div class="big">${eur(z.tot)}</div><div class="m">${mLab(z.k)}${z.est?', mit geschätztem Depotwert':''} · ${vz(z.tot-v0.tot)} seit ${mLab(v0.k)}</div><div class="kp">${k(eur(z.liq),'Konten')}${k(eur(z.dw),'Depots')}${j.n&&j.aus>0?k(nf({maximumFractionDigits:1}).format(z.liq/(j.aus/j.n))+' Monate','Liquiditätspuffer','Konten geteilt durch Ø Verbrauch'):''}</div>`+plot({t:'Verlauf des Vermögens',x:xs,monate:1,lines:[{n:'Gesamt',c:'var(--c1)',v:A.map(x=>x.tot),weak:A.map(x=>x.est),area:1},{n:'Konten',c:'var(--c4)',v:A.map(x=>x.liq)}]}));
+ if(!g.n)return h+'<p class="s">Für Verbrauch und Sparquote brauche ich zwei aufeinanderfolgende Monate mit Kontoständen.</p>';
+ // Konsum
+ const neg=g.U.filter(x=>x.aus<0).length,post=X=>{const o={};X.U.forEach(x=>S.monate[x.k].ausgaben.forEach(q=>{const b=num(q.betrag);if(!b)return;const t=tk(q.name),e=o[t]=o[t]||{n:q.name.trim()||'Ohne Bezeichnung',v:0};e.v+=b}));return o},pa=post(j),pb=v?post(v):{},sm=o=>Object.values(o).reduce((a,x)=>a+x.v,0);
+ const zl=[...new Set([...Object.keys(pa),...Object.keys(pb)])].map(q=>({n:(pa[q]||pb[q]).n,a:pa[q]?pa[q].v/j.n:0,b:v&&v.n?(pb[q]?pb[q].v/v.n:0):null})).sort((a,b)=>b.a-a.a);
+ if(zl.length&&j.n)zl.push({n:'Nicht zugeordnet',a:(j.aus-sm(pa))/j.n,b:v&&v.n?(v.aus-sm(pb))/v.n:null,g:1});
+ const dl=x=>x.b==null?'–':vz(Math.round((x.a-x.b)*100)/100),zz={a:j.aus/j.n,b:v&&v.n?v.aus/v.n:null};
+ h+=card('Konsum',`<div class="kp" style="margin-top:0">${k(eur(g.aus/g.n),'Ø Verbrauch pro Monat',v&&v.n&&AZ?vp(g.aus/g.n,v.aus/v.n):'')}${k(eur(med(g.U.map(x=>x.aus/x.gap))),'Typischer Monat','Median, ohne Einfluss einzelner großer Ausgaben')}${k(eur(g.aus),'Verbrauch gesamt',g.n+' Monate')}</div>`+plot({t:'Verbrauch pro Monat',x:xs,monate:1,bars:[{n:'Monat',c:'var(--c2)',o:.4,v:A.map(x=>x.aus==null?null:x.aus/x.gap)}],lines:[{n:'Ø der letzten 12 Monate',c:'var(--c2)',v:roll.map(q=>q&&q.aus/q.n)}]})+(neg?`<p class="m">${neg===1?'Ein Monat hat':neg+' Monate haben'} rechnerisch negativen Verbrauch, meist weil eine Buchung in den Nachbarmonat fällt oder eine Einnahme fehlt. Der 12-Monats-Schnitt gleicht das aus.</p>`:'')+(zl.length?`<details class="mn"><summary>Wofür: ${pn===12?'letzte 12 Monate':'letzte '+pn/12+' Jahre'}${v?' und Veränderung':''}</summary><div class="tw"><table><tr><th>Label</th><th>Ø pro Monat</th>${v?'<th>davor</th><th>Änderung</th>':''}</tr>${zl.map(x=>`<tr${x.g?' class="m"':''}><td>${esc(x.n)}</td><td>${eur(x.a)}</td>${v?`<td>${x.b==null?'–':eur(x.b)}</td><td>${dl(x)}</td>`:''}</tr>`).join('')}<tr><th>Verbrauch</th><th>${eur(zz.a)}</th>${v?`<th>${zz.b==null?'–':eur(zz.b)}</th><th>${dl(zz)}</th>`:''}</tr></table></div></details>`:''));
+ // Sparquote
+ h+=card('Sparquote',`<div class="kp" style="margin-top:0">${k(pct(g.spar),'Sparquote ('+zr+')',v&&AZ?vp(g.spar,v.spar,1):'',cls(g.spar))}${k(eur(g.gesp/g.n),'Ø gespart pro Monat','',cls(g.gesp))}${k(eur(g.gesp),'Gespart gesamt','',cls(g.gesp))}</div>`+plot({t:'Sparquote, gleitend über 12 Monate',x:xs,monate:1,pct:1,min:-100,lines:[{n:'Sparquote der letzten 12 Monate',c:'var(--c1)',v:roll.map(q=>q&&q.spar)}],zus:A.map(x=>x.spar==null||!isFinite(x.spar)?'':'nur dieser Monat: '+pct(x.spar))}));
+ // Ich und mein Kapital: Kalenderjahre, bei 3 Jahren volle 12-Monats-Blöcke, bei 12 Monaten einzelne Monate
+ const ym1=AZ===12,bl=AZ===36?[24,12,0].map(b=>['bis '+mLab(mKey(z.k,-b)),win(12,b)]).filter(q=>q[1].length):(ym1?xs:[...new Set(xs.map(q=>q.slice(0,4)))]).map(q=>[q,A.filter(x=>x.k.startsWith(q))]),bk=bl.map(q=>q[0]),bg=bl.map(q=>agg(q[1])),dk=g.aus>0?g.kap/g.aus*100:NaN;
+ if(L.some(x=>x.dw||x.kap))h+=card('Du und dein Kapital',`<p class="lead">${g.kap>0&&g.ich>0?`Auf jeden Euro, den du verdient hast, kamen <b>${eur(g.kap/g.ich)}</b> von deinem Kapital${ge}.`:g.kap<=0?`Dein Kapital hat in diesem Zeitraum <b>${eur(g.kap)}</b> erwirtschaftet${ge}.`:''}</p><div class="kp">${k(eur(g.ich),'Von dir verdient',eur(g.ich/g.nk)+' pro Monat')}${k(eur(g.kap),'Vom Kapital erwirtschaftet'+ge,eur(g.kap/g.nk)+' pro Monat',cls(g.kap))}${isFinite(dk)?k(pct(dk),'Verbrauch durch Kapital gedeckt','ab 100 % könntest du davon leben',cls(dk)):''}</div>`+plot({t:'Eigenes Einkommen und Kapitalertrag',leg:AZ===36?'je 12 Monate':'',x:bk,monate:ym1,bars:[{n:'Du',c:'var(--c1)',v:bg.map(q=>q.V.length?q.ich:null)},{n:'Kapital',c:'var(--c3)',v:bg.map(q=>q.V.length?q.kap:null),weak:bg.map(q=>q.est)}]})+'<p class="m">Kapital: Kursgewinne und Dividenden der Depots, dazu Einnahmen mit einem Label wie „Zinsen“ oder „Dividende“.</p>');
+ // Depot
+ if(L.some(x=>x.dw)){let c=0;const N=new Map(L.map((x,i)=>{c+=i?x.net:0;return[x.k,c]})),b0=L.find(x=>x.dw),bas=b0===L[0]?b0.dw:0,ez=A.map(x=>bas+N.get(x.k)),rp=jahre>=1?(Math.pow(1+g.rend,1/jahre)-1)*100:g.rend*100;
+  h+=card('Depot',`<div class="kp" style="margin-top:0">${k(eur(z.dw),'Depotwert '+mLab(z.k)+(z.est?' (geschätzt)':''),vz(z.dw-v0.dw)+' im Zeitraum')}${k(eur(g.net),'Davon eingezahlt','Eingänge minus Ausgänge')}${k(eur(z.dw-v0.dw-g.net),'Davon Ertrag'+ge,'',cls(z.dw-v0.dw-g.net))}${k(pct(rp),(jahre>=1?'Rendite pro Jahr':'Rendite im Zeitraum')+ge,'ohne Einfluss deiner Einzahlungen',cls(rp))}</div>`+plot({t:'Depotwert und eingezahltes Geld',x:xs,monate:1,lines:[{n:'Depotwert',c:'var(--c3)',v:A.map(x=>x.dw),weak:A.map(x=>x.est),area:1},{n:'Netto eingezahlt',c:'var(--mute)',v:ez}]})+'<p class="m">Der Abstand zwischen den Linien ist dein Gewinn.</p>')}
+ // Tabellen
+ const jr=[...new Set(L.map(x=>x.k.slice(0,4)))].reverse().map(y=>{const X=L.filter(x=>x.k.startsWith(y));return{y,q:agg(X),e:X[X.length-1]}}),d=(q,f)=>q.n?f:'–';
+ h+=`<section class="card"><div class="hd"><b>Jahre</b></div><div class="tw"><table><tr><th>Jahr</th><th>Verdient</th><th>Verbrauch</th><th>Sparquote</th><th>Kapitalertrag</th><th>Vermögen</th></tr>${jr.map(({y,q,e})=>`<tr><td>${y}</td><td>${d(q,eur(q.ich))}</td><td>${d(q,eur(q.aus))}</td><td${cls(q.spar)}>${d(q,pct(q.spar))}</td><td${cls(q.kap)}>${q.V.length?eur(q.kap)+(q.est?' *':''):'–'}</td><td>${eur(e.tot)}${e.est?' *':''}</td></tr>`).join('')}</table></div><details class="mn"><summary>Einzelne Monate</summary><div class="tw"><table><tr><th>Monat</th><th>Vermögen</th><th>Einnahmen</th><th>Verbrauch</th><th>Ertrag</th><th>Sparquote</th></tr>${A.slice().reverse().map(x=>`<tr><td>${esc(x.k)}</td><td>${eur(x.tot)}${x.est?' *':''}</td><td>${eur(x.ein)}</td><td${x.aus==null?'':cls(x.aus)}>${x.aus==null?'–':eur(x.aus)}</td><td${x.ert==null?'':cls(x.ert)}>${x.ert==null?'–':eur(x.ert)+(x.est||x.est0?' *':'')}</td><td>${x.spar==null?'–':pct(x.spar)}</td></tr>`).join('')}</table></div></details><details class="mn"><summary>Vermögen nach Institut</summary><div class="tw"><table><tr><th>Institut</th><th>Stand</th><th>Anteil</th></tr>${z.inst.map(i=>`<tr><td><span style="color:${esc(i.c||'inherit')}">●</span> ${esc(i.n)}</td><td>${eur(i.v)}</td><td>${pct(z.tot?i.v/z.tot*100:NaN)}</td></tr>`).join('')}</table></div></details></section>`;
+ // Was die Zahlen einschränkt
+ const ne=L.filter((x,i)=>i&&!x.ein).map(x=>x.k),lu=L.filter(x=>x.gap>1).map(x=>x.k),es=L.filter(x=>x.est).length,un=L.filter(x=>x.unk).map(x=>x.k),li=a=>a.length>6?a.slice(0,6).join(', ')+' und '+(a.length-6)+' weitere':a.join(', '),q=[];
+ if(offen.length)q.push(`Noch ohne Kontostände und deshalb nicht dabei: ${li(offen)}.`);
+ if(es)q.push(`In ${es} von ${L.length} Monaten fehlt mindestens ein Depotwert, dort rechnet die App mit der Schätzung (*). Verbrauch und Sparquote sind davon nicht betroffen, Kapitalertrag und Rendite schon.`);
+ if(ne.length)q.push(`Ohne Einnahmen: ${li(ne)}. Fehlt dort nur der Import, sind Verbrauch und Sparquote zu niedrig.`);
+ if(lu.length)q.push(`Davor fehlen Monate: ${li(lu)}.`);
+ if(un.length)q.push(`Ein bisher leeres Konto bekam den ersten Stand, der Verbrauch bleibt offen: ${li(un)}.`);
+ q.push('Fehlt ein Kontostand, gilt der letzte bekannte. Verbrauch = Einnahmen + Depotertrag − Vermögensveränderung.');
+ return h+card('Datenlage',q.map(x=>`<p class="m" style="margin:0 0 8px">${x}</p>`).join(''))}
+const med=a=>{const s=a.slice().sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
 const RF=[['geburtsjahr','Geburtsjahr',''],['regelalter','Regelaltersgrenze (Jahre)',''],['weitere','Weitere Renten, netto/Monat (z. B. Betriebsrente)','€'],['nettoQuote','Netto von Brutto','%'],['anteil','Rente ansetzen zu','%'],['ausstieg','Gewünschtes Ausstiegsalter',''],['rendite','Rendite Depot p. a.','%'],['inflation','Inflation p. a.','%'],['entnahme','Entnahmerate','%']];
 function updRes(){const t=document.createElement('template');t.innerHTML=vRente();['resk','resv'].forEach(id=>{const n=t.content.getElementById(id),o=$('#'+id);if(n&&o)o.innerHTML=n.innerHTML})}
 function sparNow(){const n=new Date(),key=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0');return S.regeln.filter(x=>x.typ==='spar'&&x.start<=key&&(!x.ende||x.ende>=key)).reduce((a,x)=>a+x.betrag,0)}
 function plan(){
- const R=S.rente,age=new Date().getFullYear()-R.geburtsjahr,r=(1+R.rendite/100)/(1+R.inflation/100)-1,L=calc(S.monate),u=L.slice(-12).filter(x=>x.aus!=null);
+ const R=S.rente,age=new Date().getFullYear()-R.geburtsjahr,r=(1+R.rendite/100)/(1+R.inflation/100)-1,L=calc(S.monate),u=L.filter(x=>x.own).slice(-12).filter(x=>x.aus!=null);
  if(!u.length)return null;
  const ky=Object.keys(S.renten).sort().pop(),rc=ky?S.renten[ky]:{},P={b:num(rc.regelalter),h:rc['p'+R.szenario]==null?num(rc.regelalter):num(rc['p'+R.szenario])};
  const A0=u.reduce((a,x)=>a+x.aus,0)/u.length,A=AO==null?A0:AO,sp=u.reduce((a,x)=>a+x.ein,0)/u.length-A,W=L[L.length-1].tot;
@@ -780,6 +858,7 @@ document.addEventListener('click',async e=>{
  if(a==='ia'||a==='ib'||a==='in'||a==='ic'){const m=IMP;if(!m)return;if(a==='ic'){IMP=null;render();return}commitContent(m.n,m.mode,a==='ia'?'derive':a==='in'?'names':'asis');return}
  if(a==='rq'){CD=t.dataset.q;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='cn'){CD=null;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='az'){AZ=+t.dataset.n;const y=scrollY;render();scrollTo(0,y);const f=$('[data-a=az][aria-pressed=true]');if(f)f.focus();return}
  if(a==='mj'){CD=null;ED=null;ym=t.dataset.m;D=draftFor(ym);render();return}
  if(a==='fm'){D.vor={};D.institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});D.fertig=!D.fertig;S.monate[ym]=JSON.parse(JSON.stringify(D));syncFromMonth();persist();DIRTY=false;OPENM=null;render();say(D.fertig?'Monat gespeichert und als erfasst markiert.':'Markierung entfernt, Monat gespeichert.');return}
  if(a==='pup'||a==='pdn'){const c=S.pdfi[t.dataset.ii];if(c){const k=c.arten.findIndex(x=>x.id===t.dataset.ai),j=k+(a==='pup'?-1:1);if(k>=0&&j>=0&&j<c.arten.length)[c.arten[k],c.arten[j]]=[c.arten[j],c.arten[k]]}persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}
