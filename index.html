@@ -38,6 +38,7 @@ th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white
 .neg{color:var(--neg)}.m{color:var(--mute);font-size:.85rem}.msg{min-height:1.5em;font-weight:600}
 svg{width:100%;height:auto;display:block}
 .fsb{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;background:var(--sf);border:1px solid var(--line);border-radius:12px;padding:10px 14px 2px;margin:0 0 16px}.fsb>span{flex:1 1 260px;margin-bottom:8px}.fsb.ok{background:none;border:0;padding:0;margin:-8px 0 12px;font-size:.85rem;color:var(--mute)}
+input.lb{min-width:170px;margin:0}.lbq{white-space:normal;min-width:200px;color:var(--mute)}
 </style></head><body><main>
 <h1>Finanzlogbuch</h1>
 <p class="s">Einmal im Monat erfassen, der Rest wird berechnet. Deine Daten bleiben in diesem Browser und lassen sich als JSON sichern.</p>
@@ -385,7 +386,8 @@ function pdfOk(e){return !!(e.res&&e.res.art&&(!e.dup||e.force))}
 function dupMsg(e){const d=e.dup;if(maskChanged(e))return maskMsg(e);return d.liste?`Doppelt: Dasselbe Dokument ist schon in dieser Liste („${d.name}“).`:`Bereits importiert: ${d.monat}${d.name!==e.name?' als „'+d.name+'“':''}.`}
 const ZL={ein:'Depot-Eingänge',aus:'Depot-Ausgänge',wert:'Gesamtwert',einnahme:'Einnahme',ausgabe:'Ausgabe'};
 /* Ein übernommener Wert zielt auf ein Depotfeld {depot,ziel,v} oder einen Posten {tag,ziel,v}. */
-function fieldVal(a,f,v){return TZ[f.ziel]?{tag:tagCanon(f.ziel[0],f.tag.trim()||f.suche||a.name||'Import'),ziel:f.ziel,v}:{depot:f.depot,ziel:f.ziel,v}}
+const fieldTag=(a,f)=>ns(f.tag.trim()||f.suche||a.name||'Import');
+function fieldVal(a,f,v){return TZ[f.ziel]?{tag:tagCanon(f.ziel[0],fieldTag(a,f)),ziel:f.ziel,v}:{depot:f.depot,ziel:f.ziel,v}}
 const wKey=w=>w.ziel+'|'+(TZ[w.ziel]?tk(w.tag):w.depot);
 const wName=w=>TZ[w.ziel]?w.tag:depName(w.depot);
 const wLabel=w=>wName(w)+' · '+ZL[w.ziel];
@@ -549,27 +551,46 @@ function vRegeln(){
 /* Labels: alle Bezeichnungen mit den Summen aus den gespeicherten Monaten */
 function labelSums(kind){
  const F=kind==='e'?'einnahmen':'ausgaben',ks=Object.keys(S.monate).sort(),z=ks[ks.length-1],m=new Map();
- const get=n=>{const k=tk(n);if(!m.has(k))m.set(k,{n:n.trim()||'Ohne Bezeichnung',j:0,g:0,z:null});return m.get(k)};
+ const get=n=>{const k=tk(n);if(!m.has(k))m.set(k,{k,n:n.trim()||'Ohne Bezeichnung',j:0,g:0,z:null});return m.get(k)};
  ks.forEach(k=>S.monate[k][F].forEach(x=>{if(x.betrag==null)return;const o=get(x.name),v=num(x.betrag);o.g+=v;if(mi(k)>mi(z)-12)o.j+=v;o.z=k}));
  tagList(kind).forEach(get);
  return [...m.values()].sort((a,b)=>b.j-a.j||b.g-a.g||a.n.localeCompare(b.n,'de'))}
+/* Label überall umbenennen: Monate samt Importherkunft, offener Entwurf, Regeln, Importmasken. Gibt es das Ziel schon, werden Posten im selben Monat addiert. */
+var LBM=null;
+function renameLabel(kind,key,neu){
+ const F=kind==='e'?'einnahmen':'ausgaben',nk=tk(neu),hit=n=>tk(n)===key;
+ [...Object.values(S.monate),D].forEach(m=>{
+  if(m[F].some(x=>hit(x.name))){const both=nk!==key&&m[F].some(x=>tk(x.name)===nk);m[F].forEach(x=>{if(hit(x.name)||tk(x.name)===nk)x.name=neu});
+   if(both){const L=m[F].filter(x=>x.name===neu),v=L.filter(x=>x.betrag!=null);L[0].betrag=v.length?Math.round(v.reduce((a,x)=>a+num(x.betrag),0)*100)/100:null;m[F]=m[F].filter(x=>x===L[0]||x.name!==neu)}}
+  (m.importe||[]).forEach(x=>(x.werte||[]).forEach(w=>{if(TZ[w.ziel]===F&&hit(w.tag))w.tag=neu}))});
+ S.regeln.forEach(r=>{if(kind==='e'&&r.typ==='ein'&&hit(ruleTag(r)))r.feld=neu;else if(kind==='a'&&r.typ==='aus'&&hit(r.name))r.name=neu});
+ // Die Maske bleibt inhaltlich gleich, deshalb den Fingerabdruck in bisherigen Importen mitziehen.
+ Object.values(S.pdfi).forEach(c=>c.arten.forEach(a=>{const h=cfgHash(a);let ch=false;a.felder.forEach(f=>{if(TZ[f.ziel]===F&&hit(fieldTag(a,f))){f.tag=neu;ch=true}});
+  if(ch)[...Object.values(S.monate),D].forEach(m=>(m.importe||[]).forEach(x=>{if(x.aid===a.id&&x.cfg===h)x.cfg=cfgHash(a)}))}));
+ persist();if(PDFS.length)reanalyze()}
+function lbEdit(t){
+ const kind=t.dataset.lb[0],key=t.dataset.lb.slice(1),v=ns(t.value).trim();if(ED!=='lb'+t.dataset.lb)return;ED=null;
+ const o=labelSums(kind).find(x=>tk(x.n)===tk(v));
+ if(!v||(tk(v)===key&&o&&o.n===v))return;
+ if(tk(v)!==key&&o)LBM={kind,key,neu:o.n};else renameLabel(kind,key,v)}
 function vLabels(){
  const ks=Object.keys(S.monate).sort(),z=ks[ks.length-1],mon=k=>{const[y,m]=k.split('-');return m+'/'+y};
+ const name=(kind,o)=>{const q=kind+o.k;if(ED==='lb'+q)return `<input class="lb" data-lb="${esc(q)}" list="tl-${kind}" maxlength="40" autocomplete="off" value="${o.k?esc(o.n):''}" aria-label="Label umbenennen">`;if(LBM&&LBM.kind===kind&&LBM.key===o.k)return `<div class="lbq">${esc(o.n)}<br>„${esc(LBM.neu)}“ gibt es schon. Beide zusammenführen? Das lässt sich nicht rückgängig machen. <button class="tb" data-a="lby">Ja</button><button class="tb" data-a="lbn">Abbrechen</button></div>`;return `${esc(o.n)}<button class="pen" data-a="ed" data-k="lb${esc(q)}" aria-label="${esc(o.n)} umbenennen" title="Umbenennen">✎</button>`};
  const sec=(kind,title,hint)=>{const L=labelSums(kind),c=(o,v)=>o.z?eur(v):'–',sum=f=>eur(L.reduce((a,x)=>a+x[f],0));
-  return `<section class="card"><div class="hd"><b>${title}</b></div>${hint?`<p class="m" style="margin:0 0 8px">${hint}</p>`:''}${L.length?`<div class="tw" style="margin-bottom:8px"><table><tr><th>Label</th><th>12 Monate</th><th>Gesamt</th><th>Zuletzt</th></tr>${L.map(o=>`<tr><td>${esc(o.n)}</td><td>${c(o,o.j)}</td><td>${c(o,o.g)}</td><td>${o.z?mon(o.z):'–'}</td></tr>`).join('')}<tr><th>Summe</th><th>${sum('j')}</th><th>${sum('g')}</th><th></th></tr></table></div>`:'<p class="m" style="margin:0 0 8px">Noch keine Labels.</p>'}</section>`};
- return `<p class="s">Alle Labels und was darauf gebucht ist. ${z?`„12 Monate“ umfasst ${mon([mKey(z,-11),ks[0]].sort()[1])} bis ${mon(z)}, „Gesamt“ alle Monate seit ${mon(ks[0])}. `:''}Gezählt werden gespeicherte Monate. Labels ohne Beträge kommen nur in Regeltransaktionen oder Importmasken vor.</p>`+sec('e','Einnahmen')+sec('a','Ausgaben','Nur die aufgeschlüsselten Posten, nicht die berechneten Gesamtausgaben.')}
+  return `<section class="card"><div class="hd"><b>${title}</b></div>${hint?`<p class="m" style="margin:0 0 8px">${hint}</p>`:''}${L.length?`<div class="tw" style="margin-bottom:8px"><table><tr><th>Label</th><th>12 Monate</th><th>Gesamt</th><th>Zuletzt</th></tr>${L.map(o=>`<tr><td>${name(kind,o)}</td><td>${c(o,o.j)}</td><td>${c(o,o.g)}</td><td>${o.z?mon(o.z):'–'}</td></tr>`).join('')}<tr><th>Summe</th><th>${sum('j')}</th><th>${sum('g')}</th><th></th></tr></table></div>`:'<p class="m" style="margin:0 0 8px">Noch keine Labels.</p>'}</section>`};
+ return `<p class="s">Alle Labels und was darauf gebucht ist. ${z?`„12 Monate“ umfasst ${mon([mKey(z,-11),ks[0]].sort()[1])} bis ${mon(z)}, „Gesamt“ alle Monate seit ${mon(ks[0])}. `:''}Gezählt werden gespeicherte Monate. Labels ohne Beträge kommen nur in Regeltransaktionen oder Importmasken vor. Umbenennen (✎) wirkt überall, auch in gespeicherten Monaten.</p>`+tagDl('e')+tagDl('a')+sec('e','Einnahmen')+sec('a','Ausgaben','Nur die aufgeschlüsselten Posten, nicht die berechneten Gesamtausgaben.')}
 const V={erfassen:['Monat erfassen',vErfassen],auswertung:['Auswertung',vAuswertung],labels:['Labels',vLabels],rente:['Rente und Ziel',vRente],regeln:['Regeltransaktionen',vRegeln],daten:['Daten',vDaten]};
 function say(t,bad){const m=$('#msg');if(m){m.textContent=t;m.style.color=bad?'var(--neg)':'var(--ac)'}}
 function render(){
  $('#nav').innerHTML=Object.entries(V).map(([k,[l]])=>`<button role="tab" data-tab="${k}" aria-selected="${k===tab}">${l}</button>`).join('');
- $('#v').innerHTML=V[tab][1]();if(tab==='erfassen')preview();const f=$('[data-ed]');if(f){f.focus();f.select()}}
+ $('#v').innerHTML=V[tab][1]();if(tab==='erfassen')preview();const f=$('[data-ed],[data-lb]');if(f){f.focus();f.select()}}
 function doImport(txt){
  let n;try{n=norm(JSON.parse(txt));if($('#md').value==='merge'){n.monate={...S.monate,...n.monate};n=norm(n)}}catch(e){return say('Import fehlgeschlagen: '+e.message,1)}
  S=n;persist();ym=defMonth();D=draftFor(ym);render();say(`Import erfolgreich: ${Object.keys(S.monate).length} Monate geladen.`)}
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button,span.btn');if(!t)return;
  if(t.dataset.sub){SUB=t.dataset.sub;CONF=null;CD=null;ED=null;render();return}
- if(t.dataset.tab){tab=t.dataset.tab;CONF=false;CD=null;if(tab==='erfassen'&&!DIRTY&&!S.monate[ym])D=draftFor(ym);render();return}
+ if(t.dataset.tab){tab=t.dataset.tab;CONF=false;CD=null;ED=null;LBM=null;if(tab==='erfassen'&&!DIRTY&&!S.monate[ym])D=draftFor(ym);render();return}
  const a=t.dataset.a,i=+t.dataset.i,j=+t.dataset.j;
  if(a&&a.slice(0,2)==='fs'){await fsAction(a);return}
  if(a==='eo'){D.einnahmen=ruleEin(ym);D.vor=D.vor||{};for(const k of Object.keys(D.vor))if(k[0]==='e')delete D.vor[k];D.einnahmen.forEach(x=>{D.vor['e:'+x.id]=1});DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
@@ -617,7 +638,8 @@ document.addEventListener('click',async e=>{
  if(a==='an'||a==='en'){D[a==='en'?'einnahmen':'ausgaben'].push({id:uid(),name:'',betrag:null});DIRTY=true;const y=scrollY;render();scrollTo(0,y);const q=[...document.querySelectorAll(`[data-f="${a}"]`)].pop();if(q)q.focus({preventScroll:true});return}
  if(a==='ar'||a==='er'){D[a==='er'?'einnahmen':'ausgaben'].splice(+t.dataset.j,1);DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='ao'){D.ausgaben=S.regeln.filter(r=>r.typ==='aus'&&r.start<=ym&&(!r.ende||r.ende>=ym)).map(r=>({id:uid(),name:r.name,betrag:r.betrag}));D.vor=D.vor||{};for(const k of Object.keys(D.vor))if(k[0]==='a')delete D.vor[k];D.ausgaben.forEach(a=>{D.vor['a:'+a.id]=1});DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
- if(a==='ed'){ED=t.dataset.k;render();return}
+ if(a==='lby'||a==='lbn'){const q=LBM;LBM=null;if(a==='lby'&&q)renameLabel(q.kind,q.key,q.neu);const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='ed'){LBM=null;ED=t.dataset.k;render();return}
  if(a==='mp'||a==='mn'){const[y,m]=ym.split('-').map(Number),d=new Date(y,m-1+(a==='mn'?1:-1),1);ED=null;ym=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');D=draftFor(ym);render();return}
  if(a==='ry'){delete S.renten[RY];persist();render();return}
  if(a){SD=true;CD=null;ED=null;DIRTY=true;const I=D.institute[i];
@@ -637,6 +659,7 @@ document.addEventListener('change',e=>{
  const t=e.target;
  if(t.matches&&t.matches('.eu input')){if(/[+*\/()]|.-/.test(t.value)){const r=calcExpr(t.value);if(!isFinite(r)){t.setAttribute('aria-invalid','true');return}t.removeAttribute('aria-invalid');t.value=t.closest('.eu').dataset.u==='€'?fmt(Math.round(r*100)/100):fi(+r.toFixed(4))}else t.removeAttribute('aria-invalid')}
  if(t.closest&&t.closest('.eu[data-u="€"]')&&!t.dataset.r){const n=nv(t.value);t.value=n==null?'':fmt(Math.round(n*100)/100);t.dispatchEvent(new Event('input',{bubbles:true}))}
+ if(t.dataset.lb!==undefined){lbEdit(t);setTimeout(()=>{if(tab==='labels'){const y=scrollY;render();scrollTo(0,y)}},150);return}
  if(t.dataset.f==='en'||t.dataset.f==='an'){const c=t.dataset.f[0],x=D[PF[t.dataset.f]][+t.dataset.j],v=tagCanon(c,t.value,x);if(v!==t.value){t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}return}
  if(t.dataset.s&&t.type==='file'&&t.files[0]){const s=t.dataset.s,f=t.files[0];if(f.size>5e6)return sayS(s,'Datei zu groß.',1);const r=new FileReader();r.onload=()=>{$('#js-'+s).value=String(r.result);importSec(s,String(r.result))};r.readAsText(f);return}
  if(t.dataset.pc){const[ii,ai,fl,pr]=t.dataset.pc.split('|'),c=(S.pdfi[ii]=S.pdfi[ii]||{erk:'',arten:[]});if(!ai)c[pr]=t.value;else{const a=c.arten.find(x=>x.id===ai);if(a){if(!fl){a[pr]=pr==='dcol'?Math.max(0,Math.min(99,Math.trunc(+t.value)||0)):t.value;if(pr==='typ'){if(t.value==='csv')a.felder.forEach(f=>{if(f.agg==='erste')f.agg='summe'});persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}}else{const f=a.felder.find(x=>x.id===fl);if(f&&pr==='tag')t.value=f.tag=tagCanon(f.ziel[0],t.value,f);else if(f&&pr==='ziel'){const w=f.ziel==='ausgabe',z=t.value==='ausgabe';f.ziel=t.value;/* Abbuchungen stehen in CSVs negativ, Ausgaben werden positiv erfasst */if(a.typ==='csv'&&w!==z&&f.vz===(z?'orig':'neg'))f.vz=z?'neg':'orig';persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}else if(f)f[pr]=(pr==='zeile'||pr==='pos')?(Math.trunc(+String(t.value).replace(',','.'))||0):t.value}}}persist();if(PDFS.length)reanalyze();return}
@@ -665,7 +688,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.dt)OPENM=t.open?ym:null},true);
 document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('[data-drop]'))e.preventDefault()});
 document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest('[data-drop]');if(z){e.preventDefault();handlePdfs([...e.dataTransfer.files].filter(f=>/\.(pdf|csv)$/i.test(f.name)),z.dataset.drop)}});
-document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.ed&&(e.key==='Enter'||e.key==='Escape')){ED=null;render()}});
+document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.lb!==undefined&&(e.key==='Enter'||e.key==='Escape')){if(e.key==='Enter')lbEdit(t);else ED=null;const y=scrollY;render();scrollTo(0,y);return}if(t.dataset&&t.dataset.ed&&(e.key==='Enter'||e.key==='Escape')){ED=null;render()}});
 // ---- Sicherungsordner (File System Access API, Chrome/Edge). Sonst normaler Download. ----
 var FSOK=typeof window.showDirectoryPicker==='function',FSH=null,FSP='',FST='',FSE='',FSC=null,FSTM=null,FSBUSY=false;
 const FSN={d:'finanzlogbuch-daten.json',k:'finanzlogbuch-konfig.json'};
