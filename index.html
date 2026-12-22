@@ -744,9 +744,12 @@ function pdfMeta(e){const r=e.res;if(e.error)return e.error;if(!r)return e.statu
  if(!r.inst)return 'Institut nicht erkannt';if(!r.art)return r.inst.name+' · Dokumentart nicht erkannt';
  return [r.inst.name,r.art.name||'Ohne Name',r.monat||'Monat nicht erkannt',r.werte.length+(r.werte.length===1?' Wert':' Werte'),r.miss.length?r.miss.length+' nicht gefunden':'',e.dup&&e.force?(maskChanged(e)?'wird ersetzt':'wird trotzdem übernommen'):''].filter(Boolean).join(' · ')}
 const pfBtn=(k,h,c)=>`<button class="fo${c||''}" data-a="fo" data-k="${esc(k)}" aria-expanded="${PFO.has(k)}">${h}</button>`;
+/* Hinweis unter „Maske geändert“, auch zugeklappt sichtbar: ohne Bestätigung bleiben die alten Werte stehen */
+function maskAll(M){const o=M.filter(e=>!e.force).length;
+ return `<p class="m" style="margin:0 0 8px 20px">${o?`${o===1?'Eine Datei wird':o+' Dateien werden'} nicht übernommen, bis du das Ersetzen bestätigst. Bisher gelten dort die Werte der alten Maske.`:'Die Werte der alten Maske werden beim Übernehmen ersetzt.'} <button class="tb" data-a="pfr">${o?(M.length>1?'Alle ersetzen':'Ersetzen'):'Doch nicht'}</button></p>`}
 function pdfFiles(L){
  return PG.map(([g,t,w])=>{const M=L.filter(e=>pdfGrp(e)===g);if(!M.length)return '';const k='g:'+g;
-  return `<div class="fg">${pfBtn(k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Datei':'Dateien'}</span>`)}${PFO.has(k)?M.map(pdfFile).join(''):''}</div>`}).join('')}
+  return `<div class="fg">${pfBtn(k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Datei':'Dateien'}</span>`)}${g==='maske'?maskAll(M):''}${PFO.has(k)?M.map(pdfFile).join(''):''}</div>`}).join('')}
 function pdfFile(e){
  const r=e.res;let b='';
  if(r){if(!r.inst)b='<p class="m">Institut nicht erkannt. Lege unten beim passenden Institut Erkennungstexte an.</p>';
@@ -885,6 +888,7 @@ document.addEventListener('click',async e=>{
   DIRTY=true;tab='erfassen';render();say(`${n} Feld(er) übernommen${miss?', '+miss+' Feld(er) ohne passendes Depot oder Konto in diesem Monat':''}. Bitte prüfen und speichern.`);return}
  if(a==='psa'||a==='psy'){if(a==='psa'&&+t.dataset.nd){SAC=true;const y=scrollY;render();scrollTo(0,y);return}const r=saveAllPdf(),y=scrollY;PMSG=(`${r.ms.length} Monat(e) gespeichert (${r.ms.join(', ')}), ${r.n} Feld(er) übernommen${r.miss?', '+r.miss+' ohne passendes Depot oder Konto':''}${r.skip?'. '+r.skip+' Dokument(e) ohne Monat ausgelassen':''}.`);render();scrollTo(0,y);return}
  if(a==='psc'){SAC=false;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='pfr'){const M=PDFS.filter(e=>(e.ctx||'d')==='d'&&pdfGrp(e)==='maske'),v=M.some(e=>!e.force);M.forEach(e=>{e.force=v});const y=scrollY;render();scrollTo(0,y);return}
  if(a==='pfo'){const e=PDFS.find(x=>x.id===t.dataset.id);if(e){e.force=!e.force;const y=scrollY;render();scrollTo(0,y)}return}
  if(a==='jst'){const[ii,ai,fi2]=t.dataset.p.split('|'),A=((S.pdfi[ii]||{}).arten||[]).find(x=>x.id===ai),f=A&&A.felder.find(x=>x.id===fi2);if(!f)return;t.disabled=true;t.textContent='Testet…';await jsTest(A,f);const y=scrollY;render();scrollTo(0,y);return}
  if(a==='px'){SAC=false;PDFS=PDFS.filter(x=>x.id!==t.dataset.id);const y=scrollY;render();scrollTo(0,y);return}
