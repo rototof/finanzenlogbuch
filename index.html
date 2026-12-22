@@ -397,6 +397,8 @@ function maskMsg(e){return `Bereits importiert (${e.dup.monat}), aber die Einles
 function dropOld(d){if(!d||!d.x||d.liste)return;const own=d.monat===ym,M=own?D:S.monate[d.monat];if(!M)return;const i=(M.importe||[]).findIndex(y=>y===d.x||(d.x.hash&&y.hash===d.x.hash));if(i<0)return;M.importe.splice(i,1);
  (d.x.werte||[]).forEach(w=>{const F=TZ[w.ziel];if(!F)return;const k=M[F].findIndex(p=>tk(p.name)===tk(w.tag)&&p.betrag!=null);if(k<0)return;const r=Math.round((num(M[F][k].betrag)-w.v)*100)/100;if(Math.abs(r)<0.005)M[F].splice(k,1);else M[F][k].betrag=r});
  (d.x.werte||[]).forEach(w=>TZ[w.ziel]||eachTarget(M,w,(x,z)=>{if(x[z]==null)return;const r=Math.round((num(x[z])-w.v)*100)/100;if(Math.abs(r)<0.005)x[z]=null;else if(w.ziel!=='stand')x[z]=r}));if(!own)persist()}
+/* Eingelesene Dateien erneut gegen die gespeicherten Monate prüfen, z. B. nach dem Löschen eines Monats */
+function redup(){PDFS.forEach(e=>{e.dup=null});PDFS.forEach(e=>{if(!e.hash||!e.res)return;e.dup=findDup(e);if(!e.dup)e.force=false;e.status=e.dup?(maskChanged(e)?'Maske geändert':'Duplikat'):'fertig'})}
 function pdfOk(e){return !!(e.res&&e.res.art&&(!e.dup||e.force))}
 function dupMsg(e){const d=e.dup;if(maskChanged(e))return maskMsg(e);return d.liste?`Doppelt: Dasselbe Dokument ist schon in dieser Liste („${d.name}“).`:`Bereits importiert: ${d.monat}${d.name!==e.name?' als „'+d.name+'“':''}.`}
 const ZL={ein:'Depot-Eingänge',aus:'Depot-Ausgänge',wert:'Gesamtwert',stand:'Kontostand',einnahme:'Einnahme',ausgabe:'Ausgabe'};
@@ -565,7 +567,7 @@ function commitContent(n,mode,how){
  S.monate=mode==='merge'?{...S.monate,...n.monate}:n.monate;S.renten=mode==='merge'?{...S.renten,...n.renten}:n.renten;
  Object.keys(S.monate).sort().forEach(m=>S.monate[m].institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color}));
  if(how==='derive')deriveFromLatest();
- persist();ym=defMonth();D=draftFor(ym);IMP=null;SUB='dk';render();
+ persist();ym=defMonth();D=draftFor(ym);redup();IMP=null;SUB='dk';render();
  sayS('d',`Import erfolgreich: ${Object.keys(S.monate).length} Monate.`+(st?` Abgleich nach Namen: ${st.ok} zugeordnet, ${st.miss} nicht zugeordnet.`:'')+(how==='derive'?' Konfiguration aus den Inhalten abgeleitet.':''))}
 function importSec(s,txt,mode){
  mode=mode||$('#md-'+s).value;let o,n;
@@ -657,7 +659,7 @@ document.addEventListener('click',async e=>{
  if(a==='si'){importSec(t.dataset.s,$('#js-'+t.dataset.s).value);return}
  if(a==='sdz'){CONF=t.dataset.s;render();return}
  if(a==='sdc'){CONF=null;render();return}
- if(a==='sdy'){const s=t.dataset.s;CONF=null;if(s==='d'){if(!S.konfig)deriveFromLatest();S.monate={};S.renten={}}else{const d=DEF();S.rente=d.rente;S.regeln=[];S.pdfi={};S.farben={};S.vorlage=d.vorlage;S.konfig=false}persist();ym=defMonth();D=draftFor(ym);AO=null;RY=new Date().getFullYear();render();sayS(s,'Gelöscht.');return}
+ if(a==='sdy'){const s=t.dataset.s;CONF=null;if(s==='d'){if(!S.konfig)deriveFromLatest();S.monate={};S.renten={};PDFS=[];SAC=false;PMSG='';/* sonst gelten die Dateien der Liste weiter als Duplikate */}else{const d=DEF();S.rente=d.rente;S.regeln=[];S.pdfi={};S.farben={};S.vorlage=d.vorlage;S.konfig=false}persist();ym=defMonth();D=draftFor(ym);AO=null;RY=new Date().getFullYear();render();sayS(s,'Gelöscht.');return}
  if(a==='paa'||a==='pdx'||a==='pfa'||a==='pfx'){const c=(S.pdfi[t.dataset.ii]=S.pdfi[t.dataset.ii]||{erk:'',arten:[]}),ar=c.arten.find(x=>x.id===t.dataset.ai);
   if(a==='paa'){const n=uid();PFO.add('a:'+n);c.arten.push({id:n,name:'',erk:'',monat:'',typ:'pdf',dcol:0,felder:[]})}
   if(a==='pdx')c.arten=c.arten.filter(x=>x.id!==t.dataset.ai);
@@ -695,7 +697,7 @@ document.addEventListener('click',async e=>{
   if(a==='ri')D.institute.splice(i,1);
   const y=scrollY;render();scrollTo(0,y);return}
  if(t.id==='sv'){D.vor={};D.institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});S.monate[ym]=JSON.parse(JSON.stringify(D));syncFromMonth();persist();const y=scrollY;render();scrollTo(0,y);say('Gespeichert.')}
- if(t.id==='rm'){if(S.monate[ym]){delete S.monate[ym];persist();D=draftFor(ym);render();say('Monat gelöscht.')}}
+ if(t.id==='rm'){if(S.monate[ym]){delete S.monate[ym];persist();D=draftFor(ym);redup();render();say('Monat gelöscht.')}}
  if(t.id==='ex'){try{await dlSave('finanzlogbuch-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,2));say('Datei bereit.')}catch(x){say('Speichern abgebrochen.',1)}}
  if(t.id==='cp'){try{await navigator.clipboard.writeText($('#js').value);say('Kopiert.')}catch(x){$('#js').select();say('Text markiert. Kopiere ihn mit Strg+C.',1)}}
  if(t.id==='im')doImport($('#js').value)});
@@ -703,7 +705,7 @@ document.addEventListener('change',e=>{
  const t=e.target;
  if(t.matches&&t.matches('.eu input')){if(/[+*\/()]|.-/.test(t.value)){const r=calcExpr(t.value);if(!isFinite(r)){t.setAttribute('aria-invalid','true');return}t.removeAttribute('aria-invalid');t.value=t.closest('.eu').dataset.u==='€'?fmt(Math.round(r*100)/100):fi(+r.toFixed(4))}else t.removeAttribute('aria-invalid')}
  if(t.closest&&t.closest('.eu[data-u="€"]')&&!t.dataset.r){const n=nv(t.value);t.value=n==null?'':fmt(Math.round(n*100)/100);t.dispatchEvent(new Event('input',{bubbles:true}))}
- if(t.dataset.lb!==undefined){lbEdit(t);setTimeout(()=>{if(tab==='labels'){const y=scrollY;render();scrollTo(0,y)}},150);return}
+ if(t.dataset.lb!==undefined){lbEdit(t);setTimeout(()=>{if(tab==='labels'&&!ED){const y=scrollY;render();scrollTo(0,y)}},150);return}
  if(t.dataset.f==='en'||t.dataset.f==='an'){const c=t.dataset.f[0],x=D[PF[t.dataset.f]][+t.dataset.j],v=tagCanon(c,t.value,x);if(v!==t.value){t.value=v;t.dispatchEvent(new Event('input',{bubbles:true}))}return}
  if(t.dataset.s&&t.type==='file'&&t.files[0]){const s=t.dataset.s,f=t.files[0];if(f.size>5e6)return sayS(s,'Datei zu groß.',1);const r=new FileReader();r.onload=()=>{$('#js-'+s).value=String(r.result);importSec(s,String(r.result))};r.readAsText(f);return}
  if(t.dataset.pc){const[ii,ai,fl,pr]=t.dataset.pc.split('|'),c=(S.pdfi[ii]=S.pdfi[ii]||{erk:'',arten:[]});if(!ai)c[pr]=t.value;else{const a=c.arten.find(x=>x.id===ai);if(a){if(!fl){a[pr]=pr==='dcol'?Math.max(0,Math.min(99,Math.trunc(+t.value)||0)):t.value;if(pr==='typ'){a.felder.forEach(f=>{if(t.value==='csv'){if(f.ziel==='stand')f.agg='neu';else if(f.agg==='erste')f.agg='summe'}else if(f.agg==='neu')f.agg='letzte'});persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}}else{const f=a.felder.find(x=>x.id===fl);if(f&&pr==='tag')t.value=f.tag=tagCanon(f.ziel[0],t.value,f);else if(f&&pr==='ziel'){const w=f.ziel==='ausgabe',z=t.value==='ausgabe',s0=f.ziel==='stand',s1=t.value==='stand';f.ziel=t.value;if(s0!==s1){const I=instList().find(x=>x.id===ii),l=I?(s1?I.konten:I.depots):[];f.depot=l[0]?l[0].id:'';if(s1)f.vz='orig';if(a.typ==='csv')f.agg=s1?'neu':'summe'}/* Abbuchungen stehen in CSVs negativ, Ausgaben werden positiv erfasst */if(a.typ==='csv'&&w!==z&&f.vz===(z?'orig':'neg'))f.vz=z?'neg':'orig';persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}else if(f)f[pr]=(pr==='zeile'||pr==='pos')?(Math.trunc(+String(t.value).replace(',','.'))||0):t.value}}}persist();const ca=c.arten.find(x=>x.id===ai);if(ca)cfgHeads(ii,ca);if(PDFS.length)reanalyze();return}
