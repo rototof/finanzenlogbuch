@@ -146,18 +146,28 @@ var CD=null;
 function rmBtn(a,i,j,w){const key=a+'|'+i+'|'+(j==null?'':j);
  if(CD===key)return `<span class="cf">${w} entfernen? <button class="tb dy" data-a="${a}" data-i="${i}"${j==null?'':` data-j="${j}"`}>Ja</button><button class="tb" data-a="cn">Abbrechen</button></span>`;
  return `<button class="rm" data-a="rq" data-q="${key}" aria-label="${w} entfernen" title="${w} entfernen">${TR}</button>`}
-/* Geschätzter Gesamtwert für den offenen Monat: ab dem letzten eingetragenen Gesamtwert (sonst ab der ersten Bewegung) alle Ein- und Ausgänge,
-   verzinst mit S.rente.depotWert % p. a. Bewegungen gelten zum Monatsende. Nur ein Vorschlag (placeholder), er wird nicht gespeichert und nicht mitgerechnet. */
+/* Geschätzter Gesamtwert für den offenen Monat. Bewegungen gelten zum Monatsende. Nur ein Vorschlag (placeholder), er wird nicht gespeichert und nicht mitgerechnet.
+   Zwischen zwei eingetragenen Werten: gleichmäßige Wertentwicklung, die mit allen Bewegungen genau beim späteren Wert ankommt.
+   Sonst: ab dem letzten eingetragenen Wert (ohne einen solchen ab der ersten Bewegung) mit S.rente.depotWert % p. a. */
 function depEst(id){
- let v=null,last=null,basis=null;const q=1+num(S.rente.depotWert)/100;
- for(const k of [...Object.keys(S.monate).filter(k=>k<ym).sort(),ym]){let ein=0,aus=0,w=null;
-  (k===ym?D:S.monate[k]).institute.forEach(i=>i.depots.forEach(d=>{if(d.id===id){ein+=num(d.ein);aus+=num(d.aus);if(d.wert!=null)w=num(d.wert)}}));
-  if(k<ym&&w!=null){v=w;last=k;basis={k,w};continue}
-  if(v==null){if(!ein&&!aus)continue;v=0;last=k;basis={k}}
-  v=v*Math.pow(Math.max(0,q),(mi(k)-mi(last))/12)+ein-aus;last=k}
- return v==null?null:{v:Math.max(0,Math.round(v*100)/100),basis}}
-function estTip(e){const p=nf({maximumFractionDigits:2}).format(num(S.rente.depotWert))+' % Wertsteigerung pro Jahr';
- return e?`Geschätzt, nicht eingetragen: ${eur(e.v)}\n${e.basis.w!=null?`Ausgehend von ${eur(e.basis.w)} (${e.basis.k}) mit allen Ein- und Ausgängen seither`:`Aus allen Ein- und Ausgängen seit ${e.basis.k}`} und ${p} (einstellbar unter Daten, Konten).`:''}
+ const P=[...new Set([...Object.keys(S.monate),ym])].sort().map(k=>{const o={k,net:0,w:null};(k===ym?D:S.monate[k]).institute.forEach(i=>i.depots.forEach(d=>{if(d.id===id){o.net+=num(d.ein)-num(d.aus);if(d.wert!=null)o.w=num(d.wert);if(num(d.ein)||num(d.aus))o.f=1}}));return o});
+ const at=P.findIndex(x=>x.k===ym),known=x=>x.w!=null&&x.k!==ym;
+ let i0=-1;for(let i=0;i<at;i++)if(known(P[i]))i0=i;
+ const i1=P.findIndex((x,i)=>i>at&&known(x)),r2=v=>Math.max(0,Math.round(v*100)/100);
+ // Wert in Monat P[b], ausgehend von v in Monat P[a], mit Faktor g pro Monat
+ const roll=(v,a,b,g)=>{for(let i=a+1;i<=b;i++)v=v*Math.pow(g,mi(P[i].k)-mi(P[i-1].k))+P[i].net;return v};
+ if(i0>=0&&i1>=0){
+  const A=P[i0],B=P[i1],bis={k:A.k,w:A.w,k1:B.k,w1:B.w};let lo=.5,hi=2;
+  if(roll(A.w,i0,i1,lo)<B.w&&roll(A.w,i0,i1,hi)>B.w){
+   for(let n=0;n<60;n++){const g=(lo+hi)/2;if(roll(A.w,i0,i1,g)<B.w)lo=g;else hi=g}
+   const v=roll(A.w,i0,at,lo);if(v>=0)return{v:r2(v),basis:bis}}
+  // keine passende Rendite (z. B. Startwert 0): Rest gleichmäßig über die Monate verteilen
+  const rest=B.w-roll(A.w,i0,i1,1);return{v:r2(roll(A.w,i0,at,1)+rest*(mi(ym)-mi(A.k))/(mi(B.k)-mi(A.k))),basis:bis}}
+ const g=Math.pow(Math.max(0,1+num(S.rente.depotWert)/100),1/12);
+ if(i0>=0)return{v:r2(roll(P[i0].w,i0,at,g)),basis:{k:P[i0].k,w:P[i0].w}};
+ const f=P.findIndex((x,i)=>i<=at&&x.f);return f<0?null:{v:r2(roll(P[f].net,f,at,g)),basis:{k:P[f].k}}}
+function estTip(e){if(!e)return '';const b=e.basis,p=nf({maximumFractionDigits:2}).format(num(S.rente.depotWert))+' % Wertsteigerung pro Jahr (einstellbar unter Daten, Konten).';
+ return `Geschätzt, nicht eingetragen: ${eur(e.v)}\n`+(b.k1?`Gleichmäßige Entwicklung von ${eur(b.w)} (${b.k}) bis ${eur(b.w1)} (${b.k1}), alle Ein- und Ausgänge eingerechnet.`:(b.w!=null?`Ausgehend von ${eur(b.w)} (${b.k}) mit allen Ein- und Ausgängen seither`:`Aus allen Ein- und Ausgängen seit ${b.k}`)+' und '+p)}
 /* Gewinn eines Depots bis zum offenen Monat: Gesamtwert abzüglich aller bisher erfassten Eingänge, zuzüglich aller Ausgänge.
    Bewegungen vor dem ersten erfassten Monat kennt die App nicht, deshalb nennt der Tooltip den Beginn. */
 function depGewinn(id){
@@ -703,7 +713,7 @@ function impCard(){
  if(!IMP)return '';const mc=Object.keys(IMP.n.monate).length,b=(a,t,p)=>`<button class="btn${p?'':' o'}" data-a="${a}">${t}</button>`;
  const p=IMP.kind==='none'?'In dieser Umgebung gibt es noch keine Konfiguration (Institute, Konten und Depots). Sie kann aus den Inhaltsdaten abgeleitet werden: Übernommen werden die Struktur des neuesten Monats und die Farben.':`Die vorhandene Konfiguration passt nicht zu den Inhaltsdaten: ${IMP.ci.miss} von ${IMP.ci.tot} Instituten, Konten und Depots des neuesten Monats gibt es in der Konfiguration nicht. Du kannst sie über gleiche Namen zuordnen.`;
  return `<section class="card" style="border-top:3px solid var(--ac)"><div class="hd"><b>Import: ${mc} Monat(e) warten auf deine Auswahl</b></div><p style="margin:0 0 10px">${p}</p>${IMP.kind==='none'?b('ia','Konfiguration ableiten',1)+b('ib','Ohne Konfiguration importieren'):b('in','Nach Namen abgleichen',1)+b('ib','Ohne Abgleich importieren')+b('ia','Konfiguration neu ableiten (ersetzt die bestehende Struktur)')}${b('ic','Abbrechen')}</section>`}
-function annCard(){return `<section class="card" style="margin-top:16px"><div class="hd"><b>Schätzung der Depotwerte</b></div><p class="m" style="margin:0 0 10px">Fehlt der Gesamtwert eines Depots, schlägt die Monatserfassung einen geschätzten Wert in Grau vor. Er beruht auf dem letzten eingetragenen Gesamtwert und allen Ein- und Ausgängen seither, ohne eingetragenen Wert auf allen Ein- und Ausgängen. Der Vorschlag wird nicht gespeichert.</p><div class="g2" style="padding-bottom:8px">${fld('data-r="depotWert"','Angenommene Wertsteigerung p. a.','%',S.rente.depotWert)}</div></section>`}
+function annCard(){return `<section class="card" style="margin-top:16px"><div class="hd"><b>Schätzung der Depotwerte</b></div><p class="m" style="margin:0 0 10px">Fehlt der Gesamtwert eines Depots, schlägt die Monatserfassung einen geschätzten Wert in Grau vor. Zwischen zwei eingetragenen Gesamtwerten verbindet er beide gleichmäßig. Danach beruht er auf dem letzten eingetragenen Gesamtwert, ohne einen solchen auf allen Ein- und Ausgängen, jeweils mit der Wertsteigerung unten. Ein- und Ausgänge sind immer eingerechnet. Der Vorschlag wird nicht gespeichert.</p><div class="g2" style="padding-bottom:8px">${fld('data-r="depotWert"','Angenommene Wertsteigerung p. a.','%',S.rente.depotWert)}</div></section>`}
 function vKonten(){
  if(!S.konfig){const has=Object.keys(S.monate).length>0;return `<section class="card"><div class="hd"><b>Konten verwalten</b></div><p style="margin:0 0 10px">Es gibt noch keine Konfiguration der Institute, Konten und Depots.${has?' Du kannst sie aus deinem neuesten Monat ableiten.':''}</p>${has?'<button class="btn" data-a="kd">Aus den Monatsdaten ableiten</button>':''}<button class="btn${has?' o':''}" data-a="ks">Institute selbst anlegen</button></section>`}
  const V=S.vorlage||[];
