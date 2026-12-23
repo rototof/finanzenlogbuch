@@ -181,7 +181,8 @@ function rmBtn(a,i,j,w){const key=a+'|'+i+'|'+(j==null?'':j);
  return `<button class="rm" data-a="rq" data-q="${key}" aria-label="${w} entfernen" title="${w} entfernen">${TR}</button>`}
 /* Gesamtwerte eines Depots über alle Monate von M, fehlende geschätzt: [{k,v,est,basis}], v=null ohne jede Grundlage. Bewegungen gelten zum Monatsende.
    Zwischen zwei eingetragenen Werten: gleichmäßige Wertentwicklung, die mit allen Bewegungen genau beim späteren Wert ankommt.
-   Sonst: ab dem letzten eingetragenen Wert (ohne einen solchen ab der ersten Bewegung) mit S.rente.depotWert % p. a. skip: Monat, dessen Eintrag nicht zählt. */
+   Vor dem ersten eingetragenen Wert ebenso, beginnend mit der ersten Bewegung.
+   Sonst: ab dem letzten eingetragenen Wert (ohne jeden eingetragenen Wert ab der ersten Bewegung) mit S.rente.depotWert % p. a. skip: Monat, dessen Eintrag nicht zählt. */
 function depFill(M,id,skip){
  const P=Object.keys(M).sort().map(k=>{const o={k,net:0,w:null};M[k].institute.forEach(i=>i.depots.forEach(d=>{if(d.id===id){o.net+=num(d.ein)-num(d.aus);if(d.wert!=null&&k!==skip)o.w=num(d.wert);if(num(d.ein)||num(d.aus))o.f=1}}));o.m=mi(k);return o});
  const r2=v=>Math.max(0,Math.round(v*100)/100),g0=Math.pow(Math.max(0,1+num(S.rente.depotWert)/100),1/12);
@@ -189,10 +190,12 @@ function depFill(M,id,skip){
  const roll=(v,a,b,g)=>{const o=[];for(let i=a+1;i<=b;i++)o.push(v=v*Math.pow(g,P[i].m-P[i-1].m)+P[i].net);return o},end=(v,a,b,g)=>roll(v,a,b,g).pop();
  const out=P.map(x=>({k:x.k,v:x.w,est:x.w==null})),set=(i,v,basis)=>{out[i].v=r2(v);out[i].basis=basis},N=P.length;
  let a=P.findIndex(x=>x.w!=null);
- const f=P.findIndex(x=>x.f);if(f>=0&&(a<0||f<a)){const bs={k:P[f].k};[P[f].net,...roll(P[f].net,f,(a<0?N:a)-1,g0)].forEach((v,i)=>set(f+i,v,bs))}
- while(a>=0){const A=P[a];let b=a+1;while(b<N&&P[b].w==null)b++;
+ const f=P.findIndex(x=>x.f);if(f>=0&&a<0){const bs={k:P[f].k};[P[f].net,...roll(P[f].net,f,N-1,g0)].forEach((v,i)=>set(f+i,v,bs))}
+ // Vor dem ersten eingetragenen Wert: Das Depot beginnt mit der ersten Bewegung und kommt genau bei diesem Wert an.
+ const start=f>=0&&f<a;if(start){set(f,P[f].net,{k:P[f].k,k1:P[a].k,w1:P[a].w});a=f}
+ while(a>=0){const A=a===f&&start?{...P[a],w:P[a].net}:P[a];let b=a+1;while(b<N&&P[b].w==null)b++;
   if(b>=N){roll(A.w,a,N-1,g0).forEach((v,i)=>set(a+1+i,v,{k:A.k,w:A.w}));break}
-  if(b>a+1){const B=P[b],bs={k:A.k,w:A.w,k1:B.k,w1:B.w};let lo=.5,hi=2,V=null;
+  if(b>a+1){const B=P[b],bs={k:A.k,...(P[a].w==null?{}:{w:A.w}),k1:B.k,w1:B.w};let lo=.5,hi=2,V=null;
    if(end(A.w,a,b,lo)<B.w&&end(A.w,a,b,hi)>B.w){for(let n=0;n<60;n++){const g=(lo+hi)/2;if(end(A.w,a,b,g)<B.w)lo=g;else hi=g}V=roll(A.w,a,b-1,lo);if(V.some(v=>v<0))V=null}
    // keine passende Rendite (z. B. Startwert 0): Rest gleichmäßig über die Monate verteilen
    if(!V){const rest=B.w-end(A.w,a,b,1);V=roll(A.w,a,b-1,1).map((v,i)=>v+rest*(P[a+1+i].m-A.m)/(B.m-A.m))}
@@ -202,7 +205,7 @@ function depFill(M,id,skip){
 /* Vorschlag (placeholder) für den offenen Monat */
 function depEst(id){const x=depFill({...S.monate,[ym]:D},id,ym).find(x=>x.k===ym);return x&&x.v!=null?{v:x.v,basis:x.basis}:null}
 function estTip(e){if(!e)return '';const b=e.basis,p=nf({maximumFractionDigits:2}).format(num(S.rente.depotWert))+' % Wertsteigerung pro Jahr (einstellbar unter Daten, Konten).';
- return `Geschätzt, nicht eingetragen: ${eur(e.v)}\n`+(b.k1?`Gleichmäßige Entwicklung von ${eur(b.w)} (${b.k}) bis ${eur(b.w1)} (${b.k1}), alle Ein- und Ausgänge eingerechnet.`:(b.w!=null?`Ausgehend von ${eur(b.w)} (${b.k}) mit allen Ein- und Ausgängen seither`:`Aus allen Ein- und Ausgängen seit ${b.k}`)+' und '+p)}
+ return `Geschätzt, nicht eingetragen: ${eur(e.v)}\n`+(b.k1&&b.w==null?`Gleichmäßige Entwicklung ab der ersten Bewegung (${b.k}) bis ${eur(b.w1)} (${b.k1}), alle Ein- und Ausgänge eingerechnet.`:b.k1?`Gleichmäßige Entwicklung von ${eur(b.w)} (${b.k}) bis ${eur(b.w1)} (${b.k1}), alle Ein- und Ausgänge eingerechnet.`:(b.w!=null?`Ausgehend von ${eur(b.w)} (${b.k}) mit allen Ein- und Ausgängen seither`:`Aus allen Ein- und Ausgängen seit ${b.k}`)+' und '+p)}
 /* Gewinn eines Depots bis zum offenen Monat: Gesamtwert abzüglich aller bisher erfassten Eingänge, zuzüglich aller Ausgänge.
    Bewegungen vor dem ersten erfassten Monat kennt die App nicht, deshalb nennt der Tooltip den Beginn. */
 function depGewinn(id){
@@ -786,9 +789,12 @@ function pdfMeta(e){const r=e.res;if(e.error)return e.error;if(!r)return e.statu
  if(!r.inst)return 'Institut nicht erkannt';if(!r.art)return r.inst.name+' · Dokumentart nicht erkannt';
  return [r.inst.name,r.art.name||'Ohne Name',r.monat?'':'Monat nicht erkannt',r.werte.length+(r.werte.length===1?' Wert':' Werte'),r.miss.length?r.miss.length+' nicht gefunden':'',e.dup&&e.force?(maskChanged(e)?'wird ersetzt':'wird trotzdem übernommen'):''].filter(Boolean).join(' · ')}
 const pfBtn=(k,h,c)=>`<button class="fo${c||''}" data-a="fo" data-k="${esc(k)}" aria-expanded="${PFO.has(k)}">${h}</button>`;
+/* Hinweis unter „Maske geändert“, auch zugeklappt sichtbar: ohne Bestätigung bleiben die alten Werte stehen */
+function maskAll(M){const o=M.filter(e=>!e.force).length;
+ return `<p class="m" style="margin:0 0 8px 20px">${o?`${o===1?'Eine Datei wird':o+' Dateien werden'} nicht übernommen, bis du das Ersetzen bestätigst. Bisher gelten dort die Werte der alten Maske.`:'Die Werte der alten Maske werden beim Übernehmen ersetzt.'} <button class="tb" data-a="pfr">${o?(M.length>1?'Alle ersetzen':'Ersetzen'):'Doch nicht'}</button></p>`}
 function pdfFiles(L){
  return PG.map(([g,t,w])=>{const M=L.filter(e=>pdfGrp(e)===g);if(!M.length)return '';const k='g:'+g;
-  return `<div class="fg">${pfBtn(k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Datei':'Dateien'}</span>`)}${PFO.has(k)?M.map(pdfFile).join(''):''}</div>`}).join('')}
+  return `<div class="fg">${pfBtn(k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Datei':'Dateien'}</span>`)}${g==='maske'?maskAll(M):''}${PFO.has(k)?M.map(pdfFile).join(''):''}</div>`}).join('')}
 function pdfFile(e){
  const r=e.res;let b='';
  if(r){if(!r.inst)b='<p class="m">Institut nicht erkannt. Lege unten beim passenden Institut Erkennungstexte an.</p>';
@@ -835,7 +841,7 @@ function impCard(){
  if(!IMP)return '';const mc=Object.keys(IMP.n.monate).length,b=(a,t,p)=>`<button class="btn${p?'':' o'}" data-a="${a}">${t}</button>`;
  const p=IMP.kind==='none'?'In dieser Umgebung gibt es noch keine Konfiguration (Institute, Konten und Depots). Sie kann aus den Inhaltsdaten abgeleitet werden: Übernommen werden die Struktur des neuesten Monats und die Farben.':`Die vorhandene Konfiguration passt nicht zu den Inhaltsdaten: ${IMP.ci.miss} von ${IMP.ci.tot} Instituten, Konten und Depots des neuesten Monats gibt es in der Konfiguration nicht. Du kannst sie über gleiche Namen zuordnen.`;
  return `<section class="card" style="border-top:3px solid var(--ac)"><div class="hd"><b>Import: ${mc} Monat(e) warten auf deine Auswahl</b></div><p style="margin:0 0 10px">${p}</p>${IMP.kind==='none'?b('ia','Konfiguration ableiten',1)+b('ib','Ohne Konfiguration importieren'):b('in','Nach Namen abgleichen',1)+b('ib','Ohne Abgleich importieren')+b('ia','Konfiguration neu ableiten (ersetzt die bestehende Struktur)')}${b('ic','Abbrechen')}</section>`}
-function annCard(){return `<section class="card" style="margin-top:16px"><div class="hd"><b>Schätzung der Depotwerte</b></div><p class="m" style="margin:0 0 10px">Fehlt der Gesamtwert eines Depots, schlägt die Monatserfassung einen geschätzten Wert in Grau vor. Zwischen zwei eingetragenen Gesamtwerten verbindet er beide gleichmäßig. Danach beruht er auf dem letzten eingetragenen Gesamtwert, ohne einen solchen auf allen Ein- und Ausgängen, jeweils mit der Wertsteigerung unten. Ein- und Ausgänge sind immer eingerechnet. Der Vorschlag wird nicht gespeichert.</p><div class="g2" style="padding-bottom:8px">${fld('data-r="depotWert"','Angenommene Wertsteigerung p. a.','%',S.rente.depotWert)}</div></section>`}
+function annCard(){return `<section class="card" style="margin-top:16px"><div class="hd"><b>Schätzung der Depotwerte</b></div><p class="m" style="margin:0 0 10px">Fehlt der Gesamtwert eines Depots, schlägt die Monatserfassung einen geschätzten Wert in Grau vor. Zwischen zwei eingetragenen Gesamtwerten verbindet er beide gleichmäßig, vor dem ersten führt er von der ersten Bewegung dorthin. Danach beruht er auf dem letzten eingetragenen Gesamtwert, ohne einen solchen auf allen Ein- und Ausgängen, jeweils mit der Wertsteigerung unten. Ein- und Ausgänge sind immer eingerechnet. Der Vorschlag wird nicht gespeichert.</p><div class="g2" style="padding-bottom:8px">${fld('data-r="depotWert"','Angenommene Wertsteigerung p. a.','%',S.rente.depotWert)}</div></section>`}
 function vKonten(){
  if(!S.konfig){const has=Object.keys(S.monate).length>0;return `<section class="card"><div class="hd"><b>Konten verwalten</b></div><p style="margin:0 0 10px">Es gibt noch keine Konfiguration der Institute, Konten und Depots.${has?' Du kannst sie aus deinem neuesten Monat ableiten.':''}</p>${has?'<button class="btn" data-a="kd">Aus den Monatsdaten ableiten</button>':''}<button class="btn${has?' o':''}" data-a="ks">Institute selbst anlegen</button></section>`}
  const V=S.vorlage||[];
@@ -931,6 +937,7 @@ document.addEventListener('click',async e=>{
   DIRTY=true;tab='erfassen';render();say(`${n} Feld(er) übernommen${miss?', '+miss+' Feld(er) ohne passendes Depot oder Konto in diesem Monat':''}. Bitte prüfen und speichern.`);return}
  if(a==='psa'||a==='psy'){if(a==='psa'&&+t.dataset.nd){SAC=true;const y=scrollY;render();scrollTo(0,y);return}const r=saveAllPdf(),y=scrollY;PMSG=(`${r.ms.length} Monat(e) gespeichert (${r.ms.join(', ')}), ${r.n} Feld(er) übernommen${r.miss?', '+r.miss+' ohne passendes Depot oder Konto':''}${r.skip?'. '+r.skip+' Dokument(e) ohne Monat ausgelassen':''}.`);render();scrollTo(0,y);return}
  if(a==='psc'){SAC=false;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='pfr'){const M=PDFS.filter(e=>(e.ctx||'d')==='d'&&pdfGrp(e)==='maske'),v=M.some(e=>!e.force);M.forEach(e=>{e.force=v});const y=scrollY;render();scrollTo(0,y);return}
  if(a==='pfo'){const e=PDFS.find(x=>x.id===t.dataset.id);if(e){e.force=!e.force;const y=scrollY;render();scrollTo(0,y)}return}
  if(a==='jst'){const[ii,ai,fi2]=t.dataset.p.split('|'),A=((S.pdfi[ii]||{}).arten||[]).find(x=>x.id===ai),f=A&&A.felder.find(x=>x.id===fi2);if(!f)return;t.disabled=true;t.textContent='Testet…';await jsTest(A,f);const y=scrollY;render();scrollTo(0,y);return}
  if(a==='px'){SAC=false;PDFS=PDFS.filter(x=>x.id!==t.dataset.id);const y=scrollY;render();scrollTo(0,y);return}
