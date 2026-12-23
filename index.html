@@ -47,6 +47,8 @@ input.lb{min-width:170px;margin:0}.lbq{white-space:normal;min-width:200px;color:
 .ctt{position:absolute;top:0;pointer-events:none;background:var(--sf);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #0003;padding:8px 10px;font-size:.82rem;white-space:nowrap;z-index:2}.ctt div{display:flex;gap:6px;align-items:center}.ctt i{width:12px;border-top:3px solid}.ctt b{font-variant-numeric:tabular-nums}.ctt span{color:var(--mute)}.ctt .hi{display:block;margin-top:2px}.ch.go svg{cursor:pointer}.lead{margin:0 0 4px;font-size:1.02rem}.kp em{font-style:normal;display:block;font-size:.82rem;color:var(--mute)}
 .ml{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}.ml:hover,.ml:focus-visible{color:var(--ac);text-decoration-color:currentColor}.fi .ih>.ml{flex:none;font-size:.85rem;color:var(--mute);padding:6px 0}.fi .ih>.ml:hover{color:var(--ac)}button.chip{background:none;font-family:inherit;line-height:inherit;cursor:pointer}button.chip:hover{border-color:var(--ac);color:var(--ink)}
 #jb:not(:empty){position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--sf);border-top:1px solid var(--line);box-shadow:0 -4px 14px #0002;padding:12px 16px calc(4px + env(safe-area-inset-bottom,0px))}#jb>div{max-width:728px;margin:0 auto}#jb p{margin:0 0 8px}
+.qs{position:absolute;right:22px;top:0;width:28px;height:42px;padding:6px;border:0;background:none;color:var(--mute);cursor:pointer;border-radius:6px;line-height:0;z-index:1}.qs:hover,.qs:focus-visible{color:var(--ac)}.qs svg{width:16px;height:16px;margin:0 auto}.eu[data-u].hq:not([data-u=""]) input{padding-right:50px}
+.qt{position:relative;max-height:60vh;overflow:auto;margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font:.8rem/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.qt mark{background:var(--ac);color:var(--sf);border-radius:3px;padding:0 2px}
 </style></head><body><main>
 <h1>Finanzlogbuch</h1>
 <p class="s">Einmal im Monat erfassen, der Rest wird berechnet. Deine Daten bleiben in diesem Browser und lassen sich als JSON sichern.</p>
@@ -223,15 +225,15 @@ function gwParts(id){
 function gwHtml(id){const g=gwParts(id);return `<div class="gwl">Gewinn<output class="gw" data-gw="${esc(id)}" tabindex="0" title="${esc(g.tip)}"><span${g.c}>${g.t}</span></output></div>`}
 function vForm(){
  const pv=prevData(ym),pm={};if(pv)pv.institute.forEach(i=>i.konten.concat(i.depots).forEach(x=>pm[x.id]=x));
- const inp=(a,l,v,ph)=>`<label>${l}<span class="eu" data-u="€"><input ${a} inputmode="decimal" value="${esc(fmt(v))}" placeholder="${esc(fmt(ph))}"></span></label>`;
+ const inp=(a,l,v,ph,q)=>`<label>${l}<span class="eu${q?' hq':''}" data-u="€"><input ${a} inputmode="decimal" value="${esc(fmt(v))}" placeholder="${esc(fmt(ph))}">${q||''}</span></label>`;
  const nm=(key,a,v,l)=>`<div class="nc"><div class="nl">${ED===key?`<input ${a} data-ed="1" class="nm" value="${esc(v)}" aria-label="Name">`:`<span class="t">${esc(v)}</span>`}<span class="ty">(${l})</span>${ED===key?'':`<button class="pen" data-a="ed" data-k="${key}" aria-label="Umbenennen" title="Umbenennen">✎</button>`}</div></div>`;
  let h=`<div class="ms"><div class="mside l">${monthInd(-12,-1)}</div><div class="mnav"><button class="nb" data-a="mp" aria-label="Vorheriger Monat" title="Vorheriger Monat">‹</button><input type="month" id="ym" aria-label="Monat" value="${esc(ym)}"><button class="nb" data-a="mn" aria-label="Nächster Monat" title="Nächster Monat">›</button></div><div class="mside r">${monthInd(1,12)}</div></div><p class="m" style="text-align:center;margin:0 0 12px">${D.fertig?'✓ erfasst':'noch nicht als erfasst markiert'}</p><p class="s" style="margin-top:6px">Stände zum Monatsende. Graue Kontostände zeigen den letzten erfassten Monat, graue Depotwerte sind geschätzt. Neue Institute, Konten und Depots erscheinen automatisch in den Folgemonaten, entfernte nicht mehr. Frühere Monate bleiben unverändert.</p><!--FORM-->`;
  h+=`<section class="card"><div class="hd"><b>Einnahmen</b><button class="tb" data-a="eo" style="margin-left:auto" title="Auf die Regeltransaktionen zurücksetzen">Zurücksetzen</button></div>${tagDl('e')}${postRows('e')}<div class="ft" style="margin-bottom:12px"><button class="tb" data-a="en">+ Einnahme hinzufügen</button></div>${ausCard()}</section>`;
  h+=pdfMonthCard();
  D.institute.forEach((i,x)=>{
   h+=`<section class="card" style="border-top:3px solid ${esc(ic(i))}"><div class="hd">${ED==='i'+x?`<input class="nm" data-ed="1" data-f="iname" data-i="${x}" value="${esc(i.name)}" aria-label="Name des Instituts"><span class="ty">(Institut)</span><input type="color" class="sw" data-f="icolor" data-i="${x}" value="${esc(ic(i))}" aria-label="Farbe des Instituts" title="Farbe ändern">`:`<span class="nt" style="color:${esc(ic(i))}">${esc(i.name)}</span><span class="ty">(Institut)</span><button class="pen" data-a="ed" data-k="i${x}" aria-label="Institut umbenennen" title="Umbenennen">✎</button>`}${rmBtn('ri',x,null,'Institut')}</div>`;
-  i.konten.forEach((k,j)=>{const a=`data-i="${x}" data-t="k" data-j="${j}"`,q=pm[k.id];h+=`<div class="it"><div class="ih">${nm('k'+x+'-'+j,a+' data-f="name"',k.name,'Konto')}${rmBtn('rk',x,j,'Konto')}</div>${inp(a+' data-f="wert"'+srcTip(k.id,'stand',k.wert),'Stand',k.wert,q&&q.wert!=null?q.wert:'')}</div>`});
-  i.depots.forEach((d,j)=>{const a=`data-i="${x}" data-t="d" data-j="${j}"`,q=pm[d.id];h+=`<div class="it"><div class="ih">${nm('d'+x+'-'+j,a+' data-f="name"',d.name,'Depot')}${rmBtn('rd',x,j,'Depot')}</div><div class="g4">${(e=>inp(a+` data-f="wert" data-est="${esc(d.id)}"`+(d.wert==null&&e?` title="${esc(estTip(e))}"`:srcTip(d.id,'wert',d.wert)),'Gesamtwert inkl. Cash',d.wert,e?e.v:''))(depEst(d.id))}${gwHtml(d.id)}${inp(a+' data-f="ein"'+(D.vor&&D.vor['d:'+d.id+':ein']?' class="pf"':'')+srcTip(d.id,'ein',d.ein),'Depot-Eingänge',d.ein)}${inp(a+' data-f="aus"'+srcTip(d.id,'aus',d.aus),'Depot-Ausgänge',d.aus)}</div></div>`});
+  i.konten.forEach((k,j)=>{const a=`data-i="${x}" data-t="k" data-j="${j}"`,q=pm[k.id];h+=`<div class="it"><div class="ih">${nm('k'+x+'-'+j,a+' data-f="name"',k.name,'Konto')}${rmBtn('rk',x,j,'Konto')}</div>${inp(a+' data-f="wert"'+srcTip(k.id,'stand',k.wert),'Stand',k.wert,q&&q.wert!=null?q.wert:'',qBtn('stand',k.id))}</div>`});
+  i.depots.forEach((d,j)=>{const a=`data-i="${x}" data-t="d" data-j="${j}"`,q=pm[d.id];h+=`<div class="it"><div class="ih">${nm('d'+x+'-'+j,a+' data-f="name"',d.name,'Depot')}${rmBtn('rd',x,j,'Depot')}</div><div class="g4">${(e=>inp(a+` data-f="wert" data-est="${esc(d.id)}"`+(d.wert==null&&e?` title="${esc(estTip(e))}"`:srcTip(d.id,'wert',d.wert)),'Gesamtwert inkl. Cash',d.wert,e?e.v:'',qBtn('wert',d.id)))(depEst(d.id))}${gwHtml(d.id)}${inp(a+' data-f="ein"'+(D.vor&&D.vor['d:'+d.id+':ein']?' class="pf"':'')+srcTip(d.id,'ein',d.ein),'Depot-Eingänge',d.ein,'',qBtn('ein',d.id))}${inp(a+' data-f="aus"'+srcTip(d.id,'aus',d.aus),'Depot-Ausgänge',d.aus,'',qBtn('aus',d.id))}</div></div>`});
   h+=`<div class="ft"><details class="mn"><summary>Hinzufügen</summary><div class="mi"><button class="tb" data-a="ak" data-i="${x}">Konto</button><button class="tb" data-a="ad" data-i="${x}">Depot</button></div></details></div></section>`});
  h+=`<p class="m">Eingänge und Ausgänge jeweils als positive Zahl. Eingänge: z. B. Sparplanausführungen. Ausgänge: z. B. ausgezahlte Dividenden, Verkäufe und Auszahlungen.</p>`;
  h+=`<button class="tb" data-a="ai">+ Institut hinzufügen</button><button class="btn" id="sv">Monat speichern</button><button class="btn o" data-a="fm">${D.fertig?'Markierung „erfasst“ entfernen':'Speichern und als erfasst markieren'}</button><button class="btn o" id="rm">Monat löschen</button><span class="msg" id="msg" role="status"></span>`;
@@ -240,7 +242,7 @@ const PC=['#3b5bdb','#b5532b','#2f8f4e','#8a4fb3','#c2870f','#0e6e6e','#c2416b',
 /* Bezeichnung-Betrag-Zeilen für Einnahmen ('e') und Ausgaben ('a') */
 function postRows(c){
  const F=c==='e'?'einnahmen':'ausgaben',w=c==='e'?'Einnahme':'Posten';
- return D[F].map((a,j)=>{const pf=D.vor&&D.vor[c+':'+a.id]?' class="pf"':'';return `<div class="ar"><input${pf} data-f="${c}n" data-j="${j}" list="tl-${c}" maxlength="40" autocomplete="off" value="${esc(a.name)}" placeholder="Bezeichnung" aria-label="Bezeichnung"><span class="eu" data-u="€"><input${pf} data-f="${c}b" data-j="${j}"${srcTip(a.name,c==='e'?'einnahme':'ausgabe',a.betrag)} inputmode="decimal" value="${esc(fmt(a.betrag))}" placeholder="Betrag" aria-label="Betrag"></span><button class="rm" data-a="${c}r" data-j="${j}" aria-label="${w} entfernen" title="${w} entfernen">${TR}</button></div>`}).join('')}
+ return D[F].map((a,j)=>{const pf=D.vor&&D.vor[c+':'+a.id]?' class="pf"':'',z=c==='e'?'einnahme':'ausgabe',q=qBtn(z,a.name);return `<div class="ar"><input${pf} data-f="${c}n" data-j="${j}" list="tl-${c}" maxlength="40" autocomplete="off" value="${esc(a.name)}" placeholder="Bezeichnung" aria-label="Bezeichnung"><span class="eu${q?' hq':''}" data-u="€"><input${pf} data-f="${c}b" data-j="${j}"${srcTip(a.name,z,a.betrag)} inputmode="decimal" value="${esc(fmt(a.betrag))}" placeholder="Betrag" aria-label="Betrag">${q}</span><button class="rm" data-a="${c}r" data-j="${j}" aria-label="${w} entfernen" title="${w} entfernen">${TR}</button></div>`}).join('')}
 function ausCard(){
  return `<div class="it"><div class="hd"><b>Ausgaben</b><button class="tb" data-a="ao" style="margin-left:auto" title="Auf die Regeltransaktionen zurücksetzen">Zurücksetzen</button></div><p class="m" style="margin:0 0 10px">Einzelposten mit Bezeichnung, z. B. „Flüge Korea“. Sie schlüsseln die berechneten Ausgaben nur auf und ändern sie nicht. Das Diagramm zeigt zusätzlich, wie viel du gespart hast.</p>${tagDl('a')}${postRows('a')}<div class="ft"><button class="tb" data-a="an">+ Posten hinzufügen</button></div><div id="pie"></div></div>`}
 function pie(r){pieInto($('#pie'),r);pieInto($('#pie2'),r)}
@@ -585,7 +587,7 @@ function importSec(s,txt,mode){
 function secHtml(s){
  const T={d:['Inhaltsdaten','Monate, Konten- und Depotstände, Einnahmen, Ausgaben-Posten und Renteninformationen.'],k:['Konfiguration','Regeltransaktionen, PDF-Arten, Planungsannahmen und die Struktur der Institute.']}[s];
  const data=secData(s);
- return `<section class="card"><div class="hd"><b>${T[0]}</b></div><p class="m" style="margin:0 0 10px">${T[1]}</p><textarea id="js-${s}" spellcheck="false" aria-label="JSON ${T[0]}">${esc(JSON.stringify(data,null,2))}</textarea><div style="margin-top:10px"><button class="btn" data-a="sx" data-s="${s}">Als Datei speichern</button><button class="btn o" data-a="sc" data-s="${s}">Kopieren</button><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">Datei wählen</span><input type="file" id="fl-${s}" data-s="${s}" accept=".json,application/json" hidden></label></div><label style="max-width:300px">Beim Import<select id="md-${s}"><option value="replace">Bestehende Daten ersetzen</option><option value="merge">Mit vorhandenen zusammenführen</option></select></label><div style="margin-top:10px"><button class="btn" data-a="si" data-s="${s}">Aus Textfeld importieren</button></div><div class="msg" id="msg-${s}" role="status"></div><div class="ft">${CONF===s?`<p style="margin:0 0 10px"><b>Wirklich alles löschen?</b> ${s==='d'?'Alle Monate und Renteninformationen':'Alle Regeltransaktionen, PDF-Arten und Planungsannahmen'} werden entfernt. Das lässt sich nicht rückgängig machen. Sichere vorher eine JSON-Datei.</p><button class="btn dg" data-a="sdy" data-s="${s}">Ja, löschen</button><button class="btn o" data-a="sdc">Abbrechen</button>`:`<button class="btn o dgo" data-a="sdz" data-s="${s}">${T[0]} löschen</button>`}</div></section>`}
+ return `<section class="card"><div class="hd"><b>${T[0]}</b></div><p class="m" style="margin:0 0 10px">${T[1]}</p><textarea id="js-${s}" spellcheck="false" aria-label="JSON ${T[0]}">${esc(JSON.stringify(data,null,2))}</textarea><div style="margin-top:10px"><button class="btn" data-a="sx" data-s="${s}">Als Datei speichern</button><button class="btn o" data-a="sc" data-s="${s}">Kopieren</button><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">Datei wählen</span><input type="file" id="fl-${s}" data-s="${s}" accept=".json,application/json" hidden></label></div><label style="max-width:300px">Beim Import<select id="md-${s}"><option value="replace">Bestehende Daten ersetzen</option><option value="merge">Mit vorhandenen zusammenführen</option></select></label><div style="margin-top:10px"><button class="btn" data-a="si" data-s="${s}">Aus Textfeld importieren</button></div><div class="msg" id="msg-${s}" role="status"></div><div class="ft">${CONF===s?`<p style="margin:0 0 10px"><b>Wirklich alles löschen?</b> ${s==='d'?'Alle Monate und Renteninformationen':'Alle Regeltransaktionen, PDF-Arten und Planungsannahmen'} werden entfernt. Das lässt sich nicht rückgängig machen. Sichere vorher eine JSON-Datei.${s==='d'&&QM.size?' Die Quelltexte bleiben, du löschst sie unter „Quelltexte“.':''}</p><button class="btn dg" data-a="sdy" data-s="${s}">Ja, löschen</button><button class="btn o" data-a="sdc">Abbrechen</button>`:`<button class="btn o dgo" data-a="sdz" data-s="${s}">${T[0]} löschen</button>`}</div></section>`}
 function vDaten(){return `<p class="s">Inhaltsdaten und Konfiguration sind getrennte Dateien mit eigener Lösch-Option. Die Konfiguration enthält auch die Struktur der Institute, damit Regeln und PDF-Arten nach dem Löschen der Inhalte erhalten bleiben.</p>${secHtml('d')}${secHtml('k')}${vPdf()}`}
 var PRG=null,SAC=false,PMSG='';
 function saveAllHtml(grp){
@@ -756,7 +758,7 @@ function reanalyze(){clearTimeout(RA);RA=setTimeout(async()=>{if(PRG){RAP=true;r
   neu.push(e)}
  if(g!==RAG)return;if(PRG){RAP=true;return}
  if(PDFS!==old||old.length!==n)return reanalyze(); // Liste inzwischen geändert
- PDFS=neu;
+ PDFS=neu;await qRefresh(neu);if(g!==RAG)return;
  if(tab==='labels')return; // hängt nicht an den Dateien, eine offene Eingabe bliebe sonst nicht erhalten
  const y=scrollY;render();scrollTo(0,y)},150)}
 function isCsv(f){return /\.csv$/i.test(f.name)||/csv/i.test(f.type||'')}
@@ -776,13 +778,13 @@ async function readFiles(es,ctx){
    if(isCsv(e.f)){const subs=await csvEntries(e,doc,ctx),k=PDFS.indexOf(e);if(subs.length&&k>=0)PDFS.splice(k,1,...subs);continue}
    if(!doc.text.replace(/--- Seite \d+ ---|\s/g,'').length)throw Error('Kein Textlayer gefunden. Gescannte PDFs werden nicht unterstützt.');
    doc.pages.forEach(p=>p.lines.forEach(l=>{delete l.items}));
-   const subs=await pdfEntries(e,doc,ctx);if(subs.length){const k=PDFS.indexOf(e);if(k>=0)PDFS.splice(k,1,...subs);continue}
+   const subs=await pdfEntries(e,doc,ctx);if(subs.length){const k=PDFS.indexOf(e);if(k>=0)PDFS.splice(k,1,...subs);await qSave(e.name,doc,subs,true);continue}
    e.hash=await pdfHash(doc.text);e.dup=findDup(e);e.status=e.dup?(maskChanged(e)?'Maske geändert':'Duplikat'):'fertig';
-   e.use=ctx==='m'&&!e.dup&&!!(e.res.art&&e.res.monat===ym)
+   e.use=ctx==='m'&&!e.dup&&!!(e.res.art&&e.res.monat===ym);await qSave(e.name,doc,[e],true)
   }catch(err){e.status='Fehler';e.error=err.message}
   finally{delete e.f;PRG.done++;document.querySelectorAll('.prg').forEach(x=>{x.textContent=prgText()})}}
  if(PRG.done<PRG.n)return;
- PRG=null;PW.splice(0).forEach(w=>w.destroy());if(RAP){RAP=false;reanalyze()}
+ PRG=null;fsQueue();PW.splice(0).forEach(w=>w.destroy());if(RAP){RAP=false;reanalyze()}
  if(tab!=='labels'){const y=scrollY;render();scrollTo(0,y)}}
 /* Eingelesene Dateien nach Ergebnis gruppiert. PFO merkt sich aufgeklappte Gruppen ('g:…') und Dateien ('f:Name'). */
 const PFO=new Set();
@@ -817,6 +819,227 @@ function vPdf(){
  const ms=Object.keys(S.monate).sort();let chips='';
  if(ms.length){let[y,m]=ms[0].split('-').map(Number);const end=ms[ms.length-1];for(let k=0;k<240;k++){const key=y+'-'+String(m).padStart(2,'0'),im=(S.monate[key]&&S.monate[key].importe)||[];chips+=`<button class="chip${im.length?' ok':''}" data-a="go" data-m="${key}" title="${esc(im.length?im.map(x=>x.name).join(', '):S.monate[key]?'Keine PDFs importiert':'Monat nicht erfasst')}">${key} · ${im.length?im.length+' PDF':S.monate[key]?'–':'fehlt'}</button>`;if(key>=end)break;m++;if(m>12){m=1;y++}}}
  return `<h2>PDF-/CSV-Import</h2><p class="s">PDF-Dokumente (mit Textlayer) und CSV-Exporte, zum Beispiel Depot- und Kontoauszüge, werden lokal im Browser gelesen und nicht hochgeladen. Institut und Dokumentart werden über Erkennungstexte bestimmt, danach gilt das Mapping der Dokumentart. Eine CSV mit Buchungen aus mehreren Monaten wird nach Monaten aufgeteilt. Gescannte PDFs funktionieren nicht.</p><section class="card" data-drop="d"><div class="hd"><b>Dokumente einlesen</b></div><div class="dz"><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF-/CSV-Dateien wählen</span><input type="file" id="pf" accept="application/pdf,.pdf,text/csv,.csv" multiple hidden></label><span class="m">Beliebig viele PDF- und CSV-Dateien auf einmal wählen oder hierher ziehen.</span></div>${PRG?`<p class="m prg" role="status" style="margin:0">${prgText()}</p>`:''}</section><section class="card"><div class="hd"><b>Importübersicht</b></div>${PMSG?`<p class="m" role="status" style="margin:0 0 8px;color:var(--ac)">${mTxt(PMSG)}</p>`:''}${chips?`<div class="chips">${chips}</div><p class="m" style="margin:8px 0 0">Hervorgehoben sind Monate mit importierten PDFs. Gezählt werden gespeicherte Monate. Ein Klick öffnet den Monat.</p>`:'<p class="m" style="margin:0">Noch keine Monate gespeichert.</p>'}</section>${Object.keys(grp).length?`<section class="card"><div class="hd"><b>Übernehmen</b></div>${((ms,h)=>{if(ms.length<2)return h;const n=ms.reduce((a,m)=>{const d=mergeDocs(grp[m]);return a+d.notes.length+d.dups.length},0),o=SAC||PFO.has('g:monate');return `<div class="fg" style="margin-bottom:12px">${pfBtn('g:monate',`<b>Monate einzeln übernehmen</b><span class="ty">${ms.length} Monate${n?` · ${n} Hinweis${n===1?'':'e'}`:''}</span>`)}${o?`<div class="fb">${h}</div>`:''}</div>`})(Object.keys(grp),Object.keys(grp).sort().map(m=>`<div style="margin-bottom:12px"><div class="ih" style="margin-bottom:4px"><span>${m?'Monat '+mLink(m):'Monat nicht erkannt, es gilt '+mLink(ym)} · ${grp[m].length} Dokument(e)</span><button class="btn" style="margin:0" data-a="pg2" data-m="${esc(m)}">In Monatserfassung übernehmen</button></div>${(md=>md.notes.map(n=>`<p class="m" style="margin:0 0 4px">${mTxt(n)}</p>`).join('')+md.dups.map(n=>`<p class="neg m" style="margin:0 0 4px">${mTxt(n)}</p>`).join(''))(mergeDocs(grp[m]))}</div>`).join(''))}${saveAllHtml(grp)}<p class="m">Ob ein Wert den bestehenden ersetzt oder aufaddiert wird, steht am Feld der Dokumentart. Ohne eigene Einstellung werden Eingänge, Ausgänge, Einnahmen und Ausgaben zu anderen Importen addiert, Gesamtwert und Kontostand ersetzt. Beim Aufaddieren zählt derselbe Wert aus derselben Datei nur einmal.</p></section>`:''}${L.length?`<section class="card"><div class="hd"><b>Eingelesene Dateien</b><span class="ty" style="margin-left:auto">${L.length}</span></div>${pdfFiles(L)}</section>`:''}<h2>PDF-Arten je Institut</h2>${pdfCfg()}`}
+/* Quelltexte: Der Text jedes eingelesenen PDFs wird anonymisiert in IndexedDB gespeichert (eigene Datenbank, localStorage wäre bei Hunderten Dateien zu klein).
+   Das Original bleibt nur im Arbeitsspeicher, die Werte werden weiter daraus ermittelt.
+   anon() ersetzt Treffer erst durch einzelne Zeichen aus dem privaten Unicode-Bereich, damit spätere Regeln sie nicht noch einmal finden, und am Ende durch Platzhalter wie [IBAN 1]. */
+const QPH=/(\[(?:IBAN|KONTO|NUMMER|KARTE|NAME|ADRESSE|E-MAIL|TELEFON|ENTFERNT)(?: \d+)?\])/;
+const QFN='Achim Adrian Albert Alexander Alexandra Alfred Ali Alina Alois Amelie Ana Andrea Andreas Angela Angelika Anika Anita Anja Anke Anna Anne Annette Annika Anton Antonia Armin Arne Astrid Axel Barbara Bastian Beate Ben Benjamin Bernd Bernhard Bettina Birgit Birgitta Björn Brigitte Britta Bruno Carina Carla Carmen Carola Carolin Carsten Caroline Cem Charlotte Christa Christian Christiane Christina Christine Christof Christoph Christopher Clara Claudia Clemens Cornelia Dagmar Daniel Daniela David Dennis Detlef Diana Dieter Dietmar Dirk Dominik Doris Dorothea Eberhard Edith Elena Elfriede Elias Elisabeth Elke Ella Ellen Emil Emilia Emma Eric Erik Erika Erwin Esther Eva Fabian Fatma Felix Ferdinand Finn Florian Frank Franz Franziska Frederik Friedrich Fritz Gabi Gabriele Georg Gerald Gerda Gerhard Gerd Gisela Gordian Gregor Gudrun Guido Günter Günther Hannah Hanna Hannes Hans Harald Hartmut Heidi Heike Heiko Heinrich Heinz Helga Helmut Hendrik Henrik Herbert Hermann Holger Horst Hubert Ina Ines Inge Ingeborg Ingo Ingrid Irene Iris Isabel Isabell Isabella Jakob Jan Jana Janina Jannik Jasmin Jens Jennifer Jessica Joachim Jochen Johann Johanna Johannes Jonas Jonathan Jörg Josef Josefine Judith Julia Julian Juliane Jürgen Jutta Kai Karin Karina Karl Karla Karsten Katharina Kathrin Katja Katrin Kerstin Kevin Kirsten Klaus Konrad Kristin Kristina Kurt Lara Larissa Lars Laura Lea Lena Leon Leonard Leonie Lina Linda Lisa Lothar Louis Louisa Luca Lucas Lukas Luisa Lutz Lydia Maik Manfred Manuel Manuela Marc Marcel Marco Marcus Maren Margarete Margit Maria Marianne Marie Marina Mario Marion Markus Marlene Marta Martha Martin Martina Mathias Mathilda Matthias Max Maximilian Mehmet Melanie Mia Michael Michaela Miriam Mohammed Mona Monika Moritz Mustafa Nadine Nadja Natalie Nico Nicola Nicole Nikolaus Nils Nina Norbert Olaf Oliver Olga Oskar Otto Patricia Patrick Paul Paula Pauline Peter Petra Philipp Pia Rainer Ralf Ralph Ramona Raphael Rebecca Regina Reiner Reinhard Renate René Ricarda Richard Rita Robert Robin Roland Rolf Roman Ronald Rosemarie Rudolf Rüdiger Ruth Sabine Sabrina Samuel Sandra Sara Sarah Sascha Sebastian Siegfried Sigrid Silke Silvia Simon Simone Sina Sofia Sofie Sonja Sophia Sophie Stefan Stefanie Steffen Stephan Stephanie Susanne Svenja Sven Sylvia Tanja Tatjana Theo Theresa Thomas Thorsten Tim Timo Tina Tobias Tom Torsten Udo Ulf Ulrich Ulrike Ursula Ute Uwe Valentin Vanessa Vera Verena Veronika Victoria Viktor Viktoria Volker Walter Waltraud Werner Wilhelm Wolfgang Yannick Yusuf Yvonne'.split(' ');
+/* Firmen und typische Wörter aus Auszügen: kein Personenname */
+const QCO=/(?:^|[^\p{L}])(?:GmbH|AG|SE|KG|KGaA|OHG|UG|eG|e\.\s?V|mbH|PLC|Inc|Ltd|Corp|S\.?A|N\.?V|LLC|Co|Bank|Fonds?|Funds?|ETF|UCITS|Holding|Group|Stiftung)(?=$|[^\p{L}])/iu;
+const QST=/^(?:Depot|Konto|Giro|Verrechnung|Referenz|Kunde|Kundin|Inhaber|Auftrag|Empf|Beg[üu]nst|Auszug|Abrechn|Seite|Datum|Service|Ihre?[rnms]?$|Unsere?|Rechnung|Wertpapier|Steuer|Jahres|Monats|Quartal|Renten|Deutsche|Postfach|Niederlass|Filiale|Tel|Fax|Mobil|Fonds|Versicher|Sparkasse|Volksbank|Bund|Information|Betreff|[ÜU]berweisung|Gutschrift|Lastschrift|Dauerauftrag|Verwendung|Buchung|Valuta|Betrag|Summe|Saldo|Gesamt|Stand|Kurs|St[üu]ck|Anteil|Nummer|Nr|IBAN|BIC|SEPA|EUR|USD|ISIN|WKN|Handels|Zahl|Ertr[aä]g|Dividend|Zins|Verkauf|Kauf|Sparplan|Portfolio|Vorname|Nachname|Name|Geburt|Anschrift|Adresse|Stra(?:ß|ss)e|Ort|Land|Vertrag|Mandat|Beratung|Berater|Januar|Februar|M[äa]rz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Sehr|Geehrte|Mit|Der|Die|Das|Den|Dem|Und|F[üu]r|Von$|Vom|Per|Am|Im|In|Zum|Zur|Bei|Bitte|Wir|Sie|Herrn?|Frau|Familie|Eheleute)/iu;
+const QTI=/^(?:Herrn?|Frau|Familie|Eheleute|Firma|Dr\.?|Prof\.?|med\.?|Dipl\.?-?\S*)$/i;
+const QW="[A-ZÄÖÜ][\\p{L}'’-]*\\.?",QVN='(?:von|van|de|der|den|zu|zur|vom|und|u\\.|&)';
+const QISIN=/^[A-Z]{2}[A-Z0-9]{9}\d$/;
+function ibanOk(s){const t=s.slice(4)+s.slice(0,4);let r=0;for(const c of t){const v=parseInt(c,36);if(isNaN(v))return false;r=(r*(v>9?100:10)+v)%97}return r===1}
+function luhn(s){let n=0;[...s].reverse().forEach((c,i)=>{let d=+c;if(i%2){d*=2;if(d>9)d-=9}n+=d});return n%10===0}
+/* 8 Ziffern, die ein Datum sind (20240131, 31012024) */
+const isYmd=s=>/^(?:(?:19|20)\d\d(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])|(?:0[1-9]|[12]\d|3[01])(?:0[1-9]|1[0-2])(?:19|20)\d\d)$/.test(s);
+const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\\/-]/g,'\\$&');
+/* Eigener Begriff als Suchmuster: Groß/klein, Umlaute (ä/ae), Leerraum und Trennzeichen zwischen Ziffern sind egal. */
+function termRe(t){
+ const s=t.trim().toLowerCase();if(s.replace(/[^\p{L}\p{N}]/gu,'').length<2)return null;
+ const U={'ä':'(?:ä|ae)','ö':'(?:ö|oe)','ü':'(?:ü|ue)','ß':'(?:ß|ss)'},p=s.split(/\s+/).map(w=>w.split(/(ae|oe|ue|ss|[äöüß])/).map(x=>U[x]||U[{ae:'ä',oe:'ö',ue:'ü',ss:'ß'}[x]]||reEsc(x).replace(/\d(?=\d)/g,'$&[ .\\/-]?')).join('')).join('[\\s,_-]+');
+ return new RegExp(`(?<![\\p{L}\\p{N}])${p}(?![\\p{L}\\p{N}])`,'giu')}
+function qTerms(){try{return (localStorage.getItem('fin2anon')||'').split(/[\n;,]/).map(x=>x.trim()).filter(Boolean)}catch(e){return[]}}
+/* Nur die eigenen Begriffe ersetzen, vorhandene Platzhalter bleiben */
+function anonTerms(text,terms){const R=terms.slice().sort((a,b)=>b.length-a.length).map(termRe).filter(Boolean);if(!R.length)return text;
+ return text.split(QPH).map((x,i)=>i%2?x:R.reduce((s,r)=>s.split(QPH).map((y,j)=>j%2?y:y.replace(r,m=>'[ENTFERNT]'+(m.includes('\n')?'\n':''))).join(''),x)).join('')}
+/* Wörter eines Personennamens am Anfang von s, bis zum ersten Wort, das nicht dazugehört */
+function nameAt(s){
+ const o=[];for(const w of s.split(/ +/)){if(o.length>=6)break;const c=w.replace(/,$/,'');if(!c)break;if(QTI.test(c)||(o.length&&new RegExp('^'+QVN+'$','iu').test(c))){o.push(w);continue}
+  if(!new RegExp('^'+QW+'$','u').test(c)||QST.test(c))break;o.push(w)}
+ while(o.length&&new RegExp('^'+QVN+'$','iu').test(o[o.length-1]))o.pop();
+ return o}
+const nameCore=o=>o.map(w=>w.replace(/,$/,'')).filter(w=>!QTI.test(w)&&!new RegExp('^'+QVN+'$','iu').test(w));
+/* out: nimmt die im Text gefundenen Namen und Nummern auf, damit sie auch im Dateinamen verschwinden */
+function anon(text,terms,out){
+ const tok=[],ix=new Map(),T=(kind,v)=>{const k=kind+'|'+String(v).replace(/[\s,_-]+/g,' ').toLowerCase();let i=ix.get(k);if(i==null){i=tok.length;if(i>=6000)return '[ENTFERNT]';const n=tok.filter(x=>x.kind===kind).length+1;tok.push({kind,n});ix.set(k,i)}return String.fromCharCode(0xE000+i)};
+ const nl=(m,t)=>t+(m.includes('\n')?'\n':''),ids=new Set(),names=new Set(),seg=l=>[...l.matchAll(/\S+(?: \S+)*/g)].map(m=>m[0]);
+ let s=String(text).replace(/[\uE000-\uF8FF]/g,'•');
+ s=s.replace(/[\w.+%-]+@[\w-]+(?:\.[\w-]+)+/g,m=>T('E-MAIL',m));
+ // IBAN: DE in üblicher Schreibweise immer, sonst nur mit gültiger Prüfziffer
+ const idk=v=>v.replace(/[^0-9a-z]/gi,'').toUpperCase();
+ s=s.replace(/(?<![A-Za-z0-9])DE\d{2}(?:\d{18}|(?: {1,3}\d{4}){4} {1,3}\d{2})(?!\d)/gi,m=>T('IBAN',idk(m)));
+ s=s.replace(/(?<![A-Za-z0-9])[A-Z]{2}(?:\s{0,2}\d){2}(?:\s{0,2}[A-Z0-9]){11,30}/g,m=>{
+  for(let n=m.length;n>=15;n--){const p=m.slice(0,n),c=idk(p);if(c.length<15)break;if(/\s$/.test(p)||/[A-Z0-9]/.test(m[n]||'')&&/[A-Z0-9]/.test(p.slice(-1)))continue;if(ibanOk(c))return nl(p,T('IBAN',c))+m.slice(n)}return m});
+ s=s.replace(/(IBAN[:\s]{0,4})([A-Z]{2}[ ]?[\dXx*]{2}(?: ?[\dA-ZXx*]{2,4}){2,8})(?![\dA-Za-z*])/g,(m,a,v)=>a+T('IBAN',idk(v)));
+ // Rentenversicherungsnummer, Kartennummern
+ s=s.replace(/(?<![\p{L}\d.,])\d{2} ?\d{6} ?[A-Z] ?\d{3}(?![\p{L}\d])/gu,m=>T('NUMMER',idk(m)));
+ s=s.replace(/(?<![\p{L}\d.,*])[\dXx*]{4}(?:[ -]?[\dXx*]{4}){2}[ -]?[\dXx*]{3,4}(?![\p{L}\d*]|[.,]\d)/gu,m=>{const c=m.replace(/[ -]/g,'');return !/\d/.test(c)||(/^\d+$/.test(c)&&!luhn(c))?m:T('KARTE',c)});
+ s=s.replace(/((?:Telefon|Telefax|Tel\b|Fax\b|Mobil(?:telefon)?\b|Hotline)[.:\s-]{0,4})(\(?[+0][\d ()\/.-]{5,}\d)/gi,(m,a,v)=>a+T('TELEFON',idk(v)));
+ s=s.replace(/(?<![\d\p{L}])(?:\+|00)[1-9]\d(?:[ ()\/-]{0,2}\d){6,12}(?![\d]|[.,]\d)/gu,m=>T('TELEFON',idk(m)));
+ // Nummern hinter einer Beschriftung, notfalls in derselben oder der nächsten Zeile
+ const LB=/(?<!\p{L})(?:(?:Depot|Konto|Unterkonto|Verrechnungskonto|Referenzkonto|Stammkonto|Kunden|Kto|Kd|Personen|Karten|Kreditkarten|Steuer|Versicherungs|Versicherten|Sozialversicherungs|Rentenversicherungs|Vertrags|Mitglieds|Teilnehmer|Mandats|Policen?|Portfolio|Benutzer)[ .-]{0,2}(?:identifikations)?(?:nummern?|nr\.?(?!\p{L})|no\.?(?!\p{L})|id(?!\p{L})|kennung|referenz)|IdNr\.?|Identifikationsnummer|Gläubiger-?ID|(?:Verrechnungs|Referenz|Abwicklungs|Giro|Tagesgeld|Gegen)?konto|Kto\.?|Depot)(?!\p{L})/giu;
+ const ID=/(?<![\p{L}\d.,])(?:[A-Z]{1,4}-?)?\d[\dA-Z*]*(?:[\/-][\dA-Z*]+)*(?![\p{L}\d*]|[.,]\d|\.\d)/gu,dg=v=>v.replace(/\D/g,'').length,
+  bad=v=>QISIN.test(v)||isYmd(v)||/^(?:19|20)\d\d(?:[\/-]\d{1,4})*$/.test(v)||/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(v);
+ const take=v=>{if(dg(v)>=6)ids.add(v.replace(/\D/g,''));return T('KONTO',idk(v))};
+ let L=s.split('\n');
+ const longIds=(l,from)=>l.slice(0,from)+l.slice(from).replace(ID,v=>dg(v)<6||bad(v)?v:take(v));
+ for(let i=0;i<L.length;i++){let pos=0;
+  for(;;){LB.lastIndex=pos;const m=LB.exec(L[i]);if(!m)break;const e=pos=m.index+m[0].length,x=/nummer|nr|no\.|id$|kennung|referenz/i.test(m[0]);
+   const g=/^[:.#\s]{0,8}(?:lautend auf )?/.exec(L[i].slice(e))[0].length,rest=L[i].slice(e+g);let v=null;
+   const a=/^(?:[A-Z]{1,4}[- ]?)?\d[\dA-Z*]*(?:(?: ?\/ ?|-)[\dA-Z*]+)*/.exec(rest);
+   if(a&&!/^[.,]\d/.test(rest.slice(a[0].length))&&!/^\p{L}/u.test(rest.slice(a[0].length))&&!bad(a[0])){v=a[0];
+    if(/^\d{1,4}$/.test(v)){const q=/^\d{1,4}(?: \d{2,4}){1,5}(?![\d.,]|\p{L})/u.exec(rest);if(q&&dg(q[0])>=6)v=q[0]} // in Gruppen geschrieben
+    if(dg(v)<(x?3:6))v=null}
+   if(v)L[i]=L[i].slice(0,e+g)+take(v)+rest.slice(v.length);
+   else if(x){const n=longIds(L[i],e);if(n!==L[i])L[i]=n;else if(L[i+1]!=null)L[i+1]=longIds(L[i+1],0)}}}
+ s=L.join('\n');
+ [...ids].sort((a,b)=>b.length-a.length).forEach(d=>{s=s.replace(new RegExp('(?<![\\d.,])'+[...d].join('[ ./-]?')+'(?!\\d|[.,]\\d)','g'),m=>T('KONTO',idk(m)))});
+ s=s.replace(/(?<![\p{L}\d.,])[A-Z]{0,4}\d{8,}(?!\d|[.,]\d| ?(?:EUR|USD|€|Stück|Stk))/gu,m=>QISIN.test(m)||isYmd(m)?m:T('NUMMER',m));
+ // Personen und Anschriften. Erst Namen sammeln, dann überall im Dokument ersetzen.
+ const learn=o=>nameCore(o).forEach(w=>{const c=w.replace(/\.$/,'');if(c.length>=2&&w.slice(-1)!=='.')names.add(c)});
+ const seg1=q=>{const o=nameAt(q),c=nameCore(o);return o.join(' ').length>=q.length&&!QCO.test(q)&&(c.length>=2||(c.length&&QTI.test(o[0])))?o:null};
+ L=s.split('\n');
+ const STR=/(?<![\p{L}\d])(?:(?!Handels|Ausführungs)[A-ZÄÖÜ][\p{L}-]*(?:stra(?:ß|ss)e|str\.?|weg|platz|allee|gasse|ring|damm|ufer|steig|chaussee|STRASSE|STRAßE|STR\.?|WEG|PLATZ|ALLEE|GASSE|RING|DAMM)|(?:[A-ZÄÖÜ][\p{L}-]+\.? ){1,2}(?:Stra(?:ß|ss)e|STRASSE|Str\.|STR\.|Weg|Platz|Allee|Ring|Damm|Ufer|Gasse))\s{1,2}\d{1,4}(?: ?[a-zA-Z](?!\p{L}))?(?: ?[-\/] ?\d{1,4}[a-z]?)?(?![\d\p{L}]|[.,]\d| ?(?:%|€|EUR|Stück|St\.))/gu;
+ const PLZ=/(?<![\p{L}\d.,-])(?:D-|DE-)?\d{5} {1,2}(?!(?:Stück|Stk|Anteile?|Aktien?|Euro|Punkte|Tage|Monate|Jahre|Uhr)(?!\p{L}))[A-ZÄÖÜ][\p{L}.-]*[\p{Ll}Ä-Ü][\p{L}.\/-]*(?: (?:am|an|im|in|ob|bei|vor|der|den|dem|a\.|d\.|[A-ZÄÖÜ(][\p{L}.\/()-]*)){0,4}/gu;
+ const PLZU=/^(?:D-|DE-)?\d{5} {1,2}(?!(?:EUR|USD|CHF|GBP|STK|ST)(?!\p{L}))[A-ZÄÖÜ][A-ZÄÖÜß .\/()-]{2,}$/u,plz=m=>QCO.test(m)||QST.test(m.replace(/^\S+ +/,''))?m:T('ADRESSE',m); // „12500 Vanguard Funds“ ist eine Stückzahl
+ L.forEach((l,i)=>{const sg=seg(l);
+  sg.forEach(q=>{
+   if(/^(?:Herrn?|Frau|Familie|Eheleute|Frau und Herrn?|Herrn? und Frau)$/i.test(q)&&L[i+1]!=null){const o=nameAt(seg(L[i+1])[0]||'');if(nameCore(o).length)learn(o)}
+   // Anschriftenfeld: Zeile mit PLZ und Ort, darüber Straße, darüber Namen
+   if(!/^(?:D-|DE-)?\d{5} /.test(q)||!(q.search(PLZ)===0||PLZU.test(q)))return;
+   let j=i-1,hit=false;while(j>=0&&!L[j].trim()&&i-j<3)j--;if(j<0)return;
+   L[j]=L[j].replace(/\S+(?: \S+)*/g,x=>{if(!/^(?:[A-ZÄÖÜ][\p{L}.'-]+)(?: [\p{L}.'-]+){0,4} \d{1,4} ?[a-zA-Z]?(?: ?[-\/] ?\d{1,4} ?[a-zA-Z]?)?$/u.test(x)||/^(?:Seite|Blatt|Nr|Auszug|Ausgabe)/i.test(x))return x;hit=true;return T('ADRESSE',x)});
+   if(!hit)return;for(let n=0;n<4&&--j>=0;n++){const f=seg(L[j]).map(seg1).filter(Boolean);f.forEach(learn);if(!f.length&&!/^\s*(?:Herrn?|Frau|Firma|Familie|Eheleute)?\s*$/i.test(L[j])&&n)break}});
+  // Anrede und Beschriftungen wie „Kontoinhaber“
+  for(const m of l.matchAll(/(?<!\p{L})(?:Herrn?|Frau|Familie|Eheleute|HERRN?|FRAU)(?: und (?:Herrn?|Frau))? {1,3}(?=[A-ZÄÖÜ])/gu)){const o=nameAt(l.slice(m.index+m[0].length).split(/ {2,}/)[0]);learn(o)}
+  for(const m of l.matchAll(/(?<!\p{L})((?:Konto|Depot|Karten)?inhaber(?:in|s)?|Auftraggeber(?:in|s)?|(?:Zahlungs)?empfänger(?:in|s)?|Begünstigte[rn]?|Zahlungspflichtige[rn]?|Versicherte(?: Person|r|n)?|Kund(?:e|in)|Vorname|Nachname|Geburtsname|Ansprechpartner(?:in)?|(?:Kunden)?berater(?:in)?)(?!\p{L})(\s*:?)\s*/giu)){
+   const q=l.slice(m.index+m[0].length).split(/ {2,}/)[0],o=nameAt(q),c=nameCore(o);
+   if(c.length&&!QCO.test(q)&&(c.length>1||/:/.test(m[2])||/name/i.test(m[1])))learn(o);
+   else if(!c.length&&/inhaber|versichert/i.test(m[1])&&L[i+1]!=null)seg(L[i+1]).map(seg1).filter(Boolean).forEach(learn)}});
+ s=L.join('\n').replace(PLZ,plz).split('\n').map(l=>l.replace(/\S+(?: \S+)*/g,q=>PLZU.test(q)?plz(q):q)).join('\n').replace(STR,m=>T('ADRESSE',m)).replace(/(?<!\p{L})Postfach(?: \d{2,3}){1,4}(?!\d|[.,]\d)/gu,m=>T('ADRESSE',m));
+ if(out)out.push(...[...names].filter(n=>n.length>2),...ids);
+ if(names.size){const w=[...new Set([...names].flatMap(n=>[n,n.toUpperCase(),n[0].toUpperCase()+n.slice(1).toLowerCase()]))].sort((a,b)=>b.length-a.length).map(reEsc).join('|');
+  s=s.replace(new RegExp(`(?<!\\p{L})(?:${w})(?:(?:, ?| {1,2}|_|-| (?:von|van|de|der|zu) )(?:${w}))*(?!\\p{L})`,'gu'),m=>T('NAME',m))}
+ // Häufige Vornamen mit Nachnamen, z. B. in Buchungstexten. Firmen bleiben stehen.
+ const F=QFN.flatMap(n=>[n,n.toUpperCase()]).join('|');
+ s=s.replace(new RegExp(`(?<!\\p{L})(?:${F})(?:[- ](?:${F}))*(?!\\p{L})(?: (?:von|van|de|der|zu|[A-ZÄÖÜ]\\.))*(?: [A-ZÄÖÜ][\\p{L}'’-]+){1,2}`,'gu'),(m,p,all)=>{
+  if(QCO.test(m+all.slice(p+m.length,p+m.length+22).split(/\n| {2}/)[0]))return m;const o=nameAt(m);return o.length>1?T('NAME',o.join(' '))+m.slice(o.join(' ').length):m});
+ s=s.replace(new RegExp(`(?<!\\p{L})[A-ZÄÖÜ][\\p{L}'’-]+, ?(?:${F})(?!\\p{L})`,'gu'),m=>QST.test(m)?m:T('NAME',m));
+ s=s.replace(/[\uE000-\uF8FF]/g,c=>{const x=tok[c.charCodeAt(0)-0xE000];return x?`[${x.kind} ${x.n}]`:c});
+ return anonTerms(s,terms||[])}
+/* Speicher: meta {id,name,inst,art,aid,ts,n,e:[{m,h,w:[{ziel,depot|tag,v}],miss}]} und text {id,t}. id = Fingerabdruck des Originaltexts,
+   h = Fingerabdruck wie in importe[].hash. Darüber findet ein übernommener Wert sein Dokument, auch bei Importen von früher, sobald das PDF erneut eingelesen wird. */
+let QDB=null,QM=new Map(),QH=new Map(),QERR='';
+var QV=null,QT=null,QDEL=null,QMSG='',QBAD=false; // QV: geöffnetes Dokument, QT: sein Text, QDEL: offene Löschfrage
+function qdb(){return QDB=QDB||new Promise((ok,no)=>{const r=indexedDB.open('finanzlogbuch-texte',1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'});r.result.createObjectStore('text',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>{QDB=null;no(r.error)}})}
+async function qtx(mode,fn){const db=await qdb();return new Promise((ok,no)=>{const tx=db.transaction(['meta','text'],mode),q=fn(tx.objectStore('meta'),tx.objectStore('text'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=tx.onabort=()=>no(tx.error||Error('Speichern der Quelltexte fehlgeschlagen.'))})}
+function qIndex(){QH=new Map();QM.forEach(m=>{QH.set(m.id,m.id);m.e.forEach(x=>{if(x.h)QH.set(x.h,m.id)})})}
+async function qInit(){try{const L=await qtx('readonly',a=>a.getAll());L.forEach(m=>{if(!QM.has(m.id))QM.set(m.id,m)});qIndex()}catch(e){QERR=e.message||String(e)}
+ if(QM.size&&(tab==='erfassen'||(tab==='daten'&&SUB==='quell'))&&!DIRTY&&!ED)render()}
+/* Für den Sicherungsordner: 'fin2q' = ungesichert, 'fin2qx' = gelöschte Dokumente, die beim Abgleich mit dem Ordner nicht zurückkommen sollen */
+const qGone=()=>{try{return JSON.parse(localStorage.getItem('fin2qx')||'[]')}catch(e){return[]}};
+function qDirty(gone){try{localStorage.setItem('fin2q','1');if(gone)localStorage.setItem('fin2qx',JSON.stringify(gone.slice(-5000)))}catch(e){}if(!PRG)fsQueue()}
+const qVal=w=>TZ[w.ziel]?{ziel:w.ziel,tag:w.tag,v:w.v}:{ziel:w.ziel,depot:w.depot,v:w.v};
+/* Ein eingelesenes PDF speichern. es: seine Einträge (einer je Monat). neu=false: nur das Ergebnis der Auswertung aktualisieren. */
+async function qSave(name,doc,es,neu){
+ try{
+  if(!neu&&!QM.has(doc.qid))return;
+  const id=doc.qid=doc.qid||await pdfHash(doc.text),T=qTerms(),r=es[0].res||{},old=QM.get(id);
+  const L=[],full=anon(doc.text,T,L),m={id,name:anonTerms(anon(name,T),L).slice(0,160),inst:r.inst?r.inst.name:'',art:r.art?r.art.name||'Ohne Name':'',aid:r.art?r.art.id:'',ts:neu?Date.now():old.ts,n:doc.pages.length,
+   e:es.map(e=>({m:(e.res&&e.res.monat)||'',h:e.hash||'',w:e.res?e.res.werte.map(qVal):[],miss:e.res?e.res.miss.map(x=>anon(x,T).slice(0,200)):[]}))};
+  if(!neu&&JSON.stringify(old)===JSON.stringify(m))return;
+  const t=neu?full.slice(0,2e6):null;
+  await qtx('readwrite',(a,b)=>{a.put(m);if(t!=null)b.put({id,t})});
+  QM.set(id,m);qIndex();QERR='';if(QT&&QT.id===id&&t!=null)QT.t=t;
+  const g=qGone();qDirty(g.includes(id)?g.filter(x=>x!==id):null)
+ }catch(e){QERR='Der Quelltext konnte nicht gespeichert werden: '+(e.message||e)}}
+/* Nach geänderter Import-Konfiguration: Ergebnisse der eingelesenen PDFs nachziehen */
+async function qRefresh(L){const D2=new Map();L.forEach(e=>{if(e.doc&&!e.doc.csv&&e.doc.qid)D2.set(e.doc,(D2.get(e.doc)||[]).concat(e))});for(const[d,es]of D2)await qSave(es[0].file||es[0].name,d,es,false)}
+/* Gespeicherter Monat eines Imports: Fingerabdruck → {monat, Import} */
+function qTaken(){const o=new Map();Object.keys(S.monate).sort().forEach(k=>(S.monate[k].importe||[]).forEach(x=>{if(x.hash)o.set(x.hash,{k,x})}));return o}
+const QG=[['unbekannt','Nicht erkannt',1],['luecke','Unvollständig',1],['offen','Nicht übernommen',1],['ok','Übernommen']];
+function qGrp(m,tk2){if(!m.inst||!m.art)return 'unbekannt';
+ if(m.e.some(e=>!e.m||e.miss.length||!e.w.length))return 'luecke';
+ return m.e.every(e=>tk2.has(e.h))?'ok':'offen'}
+/* Importe aus PDFs, zu denen kein Quelltext gespeichert ist (vor dieser Funktion eingelesen oder gelöscht) */
+function qMissing(){const o=[];Object.keys(S.monate).sort().forEach(k=>(S.monate[k].importe||[]).forEach(x=>{if(!/\.csv(?: · \d{4}-\d{2})?$/i.test(x.name)&&!QH.has(x.hash))o.push({k,x})}));return o}
+/* Quellen eines Feldes im offenen Monat: [{id,name,v}] */
+function qSrc(z,dp){const k=z+'|'+(TZ[z]?tk(dp):dp),o=[];(D.importe||[]).forEach(x=>{const id=QH.get(x.hash);if(id)(x.werte||[]).forEach(w=>{if(wKey(w)===k)o.push({id,name:x.name,v:w.v})})});return o}
+const QI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/></svg>';
+/* Knopf im Betragsfeld, öffnet den Quelltext */
+function qBtn(z,dp){return qSrc(z,dp).length?`<button type="button" class="qs" data-a="qs" data-z="${z}" data-k="${esc(dp)}" aria-label="Quelltext anzeigen" title="Quelltext anzeigen">${QI}</button>`:''}
+/* Fundstellen eines Werts: Zahlen gleichen Betrags, sonst (Summen) die Zeilen mit dem Suchtext der Einlesemaske. Ergebnis [[von,bis]] */
+function qFind(t,w,aid){
+ const c=Math.round(Math.abs(w.v)*100),o=[],num2=s=>{const e=/\.\d{1,2}$/.test(s)&&!/,\d{1,2}$/.test(s);return parseFloat(e?s.replace(/,/g,''):s.replace(/\./g,'').replace(',','.'))};
+ for(const m of t.matchAll(/(?<![\d.,])\d[\d.,]*[.,]\d{2,}(?![\d]|[.,]\d)/g))if(Math.round(num2(m[0])*100)===c)o.push([m.index,m.index+m[0].length]);
+ if(o.length)return{o};
+ let a=null;for(const i in S.pdfi)a=a||S.pdfi[i].arten.find(x=>x.id===aid);
+ const F=((a&&a.felder)||[]).filter(f=>f.mod!=='js'&&f.suche&&f.ziel===w.ziel&&(TZ[w.ziel]?tk(fieldTag(a,f))===tk(w.tag):f.depot===w.depot));let p=0,nx=false;
+ t.split('\n').forEach(l=>{const h=F.filter(f=>l.toLowerCase().includes(f.suche.toLowerCase()));if((h.length||nx)&&l)o.push([p,p+l.length]);nx=h.some(f=>f.zeile===1);p+=l.length+1});
+ return{o,sum:true}}
+function qMark(t,R){let h='',p=0;R.slice().sort((a,b)=>a[0]-b[0]).forEach(([a,b])=>{if(a<p)return;h+=esc(t.slice(p,a))+'<mark>'+esc(t.slice(a,b))+'</mark>';p=b});return h+esc(t.slice(p))}
+async function qOpen(id,x){QV={...(x||{}),id};QT=null;QDEL=null;tab='daten';SUB='quell';
+ try{const r=await qtx('readonly',(a,b)=>b.get(id));QT={id,t:r?r.t:''}}catch(e){QT={id,t:''};QERR=e.message||String(e)}
+ render();const p=$('#qt'),m=p&&p.querySelector('mark');if(m)p.scrollTop=m.offsetTop-p.clientHeight/3;const y=$('#qd');if(y)y.scrollIntoView({block:'start'})}
+function qView(){
+ const m=QV&&QM.get(QV.id);if(!m)return '';
+ const tk2=qTaken(),t=QT&&QT.id===m.id?QT.t:'',f=QV.v!=null?qFind(t,QV,m.aid):null,src=QV.src||[];
+ const rows=m.e.flatMap((e,i)=>{const h=tk2.get(e.h);return(e.w.length?e.w:[null]).map((w,j)=>`<tr><td>${e.m?mLink(e.m):'ohne Monat'}</td><td style="text-align:left">${w?esc(wLabel(w)):'Keine Werte gefunden'}</td><td>${w?`<button class="ml" data-a="qw" data-e="${i}" data-w="${j}" title="Im Text zeigen">${eur(w.v)}</button>`:''}</td><td>${h?'übernommen':'nicht übernommen'}</td></tr>`)}).join('');
+ const miss=[...new Set(m.e.flatMap(e=>e.miss))];
+ return `<section class="card" id="qd" style="border-top:3px solid var(--ac)"><div class="hd"><b class="pn" title="${esc(m.name)}">${esc(m.name)}</b><button class="tb" data-a="qc" style="margin-left:auto">Schließen</button></div>${QV.back?`<button class="btn o" data-a="qb">Zurück zu ${esc(mLong(ym))}</button>`:''}${src.length>1?`<p class="m" style="margin:0 0 6px">Dieser Wert stammt aus ${src.length} Stellen:</p><div class="chips" style="margin-bottom:10px">${src.map((q,i)=>`<button class="chip${i===QV.i?' ok':''}" data-a="qi" data-n="${i}">${esc(q.name)} · ${eur(q.v)}</button>`).join('')}</div>`:''}<p class="m" style="margin:0 0 6px">${esc([m.inst||'Institut nicht erkannt',m.art||'Dokumentart nicht erkannt',m.n+(m.n===1?' Seite':' Seiten'),'eingelesen am '+new Date(m.ts).toLocaleDateString('de-DE')].join(' · '))}</p>${m.inst&&m.art?`<div class="tw"><table><tr><th>Monat</th><th style="text-align:left">Feld</th><th>Wert</th><th>Stand</th></tr>${rows}</table></div>`:''}${miss.length?`<p class="neg m">Nicht gefunden: ${miss.map(esc).join(', ')}</p>`:''}${f?`<p class="m" role="status" style="margin:8px 0 4px">${f.o.length?(f.sum?`${eur(QV.v)} steht so nicht im Text, vermutlich eine Summe. Markiert sind die Zeilen mit dem Suchtext der Dokumentart.`:`${eur(QV.v)} ist im Text markiert${f.o.length>1?` (${f.o.length} Stellen)`:''}.`):`${eur(QV.v)} steht so nicht im Text, zum Beispiel weil der Wert eine Summe oder das Ergebnis von eigenem JavaScript ist.`}</p>`:''}<pre class="qt" id="qt" tabindex="0" aria-label="Quelltext">${QT?qMark(t,f?f.o:[]):'Lädt…'}</pre><button class="tb" data-a="qk">Text kopieren</button>${QDEL===m.id?`<span class="cf">Quelltext löschen? <button class="tb dy" data-a="qxy">Ja</button><button class="tb" data-a="qxn">Abbrechen</button></span>`:`<button class="tb" data-a="qx" data-id="${m.id}">Quelltext löschen</button>`}</section>`}
+function vQuell(){
+ const tk2=qTaken(),all=[...QM.values()].sort((a,b)=>(a.e[0].m||'9').localeCompare(b.e[0].m||'9')||a.name.localeCompare(b.name)),g={};all.forEach(m=>{const k=qGrp(m,tk2);(g[k]=g[k]||[]).push(m)});
+ const mi2=qMissing(),bad=all.length-(g.ok||[]).length,ms=[...new Set(mi2.map(x=>x.k))];
+ return `<p class="s">Der Text jedes eingelesenen PDFs wird hier anonymisiert gespeichert. So kommst du von einem Wert zurück zum Dokument und siehst, wo beim Einlesen etwas fehlt.</p>${QERR?`<p class="neg">${esc(QERR)}</p>`:''}${qView()}
+<section class="card"><div class="hd"><b>Eigene Begriffe unkenntlich machen</b></div><p class="m" style="margin:0 0 8px">IBAN, Konto-, Depot- und Kundennummern, Anschriften, Telefonnummern, E-Mail-Adressen und die meisten Namen ersetzt die App von selbst. Ganz sicher ist das nicht. Trage deshalb hier ein, was nie im Text stehen darf: deinen Vor- und Nachnamen, Straße, Ort, Namen von Angehörigen. Ein Begriff pro Zeile. Die Liste bleibt in diesem Browser und steht in keiner Datei.</p><textarea id="qa" spellcheck="false" aria-label="Eigene Begriffe" style="min-height:96px">${esc(qTerms().join('\n'))}</textarea><div style="margin-top:10px"><button class="btn" data-a="qa">Begriffe speichern und anwenden</button></div><p class="m" style="margin:0 0 8px">Gilt auch für schon gespeicherte Texte. Rückgängig geht nur, indem du das PDF neu einliest.</p></section>
+<section class="card"><div class="hd"><b>Gespeicherte Quelltexte</b><span class="ty" style="margin-left:auto">${all.length}</span></div>${QMSG?`<p class="msg" role="status" style="margin:0 0 8px;color:${QBAD?'var(--neg)':'var(--ac)'}">${esc(QMSG)}</p>`:''}${all.length?QG.map(([k,t,w])=>{const M=g[k];if(!M)return '';const o=PFO.has('q:'+k);return `<div class="fg">${pfBtn('q:'+k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Dokument':'Dokumente'}</span>`)}${o?M.map(m=>`<div class="fi"><button class="fo fn" data-a="qo" data-id="${m.id}"${QV&&QV.id===m.id?' aria-current="true"':''}><span class="pn" title="${esc(m.name)}">${esc(m.name)}</span><span class="pn m">${esc([m.art||m.inst||'nicht erkannt',[...new Set(m.e.map(e=>e.m).filter(Boolean))].filter((x,i,a)=>!i||i===a.length-1).join(' bis ')||'ohne Monat'].join(' · '))}</span></button></div>`).join(''):''}</div>`}).join(''):'<p class="m">Noch keine. Lies PDFs unter „PDF/CSV-Import“ ein, dann erscheinen sie hier.</p>'}${mi2.length?`<p class="m" style="margin:12px 0 6px"><b>Ohne Quelltext:</b> Zu ${mi2.length} früheren Import${mi2.length===1?'':'en'} fehlt der Text. Lies die PDFs einfach noch einmal ein. Sie werden als Duplikat erkannt, die Werte ändern sich nicht, und der Text wird ergänzt.</p><div class="chips" style="margin-bottom:10px">${ms.map(k=>`<button class="chip" data-a="go" data-m="${k}">${k} · ${mi2.filter(x=>x.k===k).length}</button>`).join('')}</div>`:''}</section>
+<section class="card"><div class="hd"><b>Für die Analyse mit KI</b></div><p class="m" style="margin:0 0 10px">Eine Textdatei mit den anonymisierten Dokumenten, den gefundenen und fehlenden Werten und den Einlesemasken. Beträge und Institute bleiben lesbar. Schau vor dem Weitergeben kurz hinein, ob noch etwas Persönliches darin steht.</p>${all.length?`${bad?`<button class="btn" data-a="qe" data-n="bad">Auffällige speichern (${bad})</button>`:''}<button class="btn${bad?' o':''}" data-a="qe" data-n="all">Alle speichern (${all.length})</button>`:'<p class="m">Noch keine Quelltexte gespeichert.</p>'}</section>
+<section class="card"><div class="hd"><b>Sicherung</b></div><p class="m" style="margin:0 0 10px">Die Quelltexte sind nicht Teil der Inhaltsdaten. Mit verbundenem Sicherungsordner landen sie dort automatisch in ${FSN.q}.</p>${all.length?'<button class="btn o" data-a="qj">Als Datei speichern</button>':''}<label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">Datei laden</span><input type="file" id="qf" accept=".json,application/json" hidden></label>${all.length?`<div class="ft">${QDEL==='*'?`<p style="margin:0 0 10px"><b>Alle Quelltexte löschen?</b> Monate und Werte bleiben erhalten.</p><button class="btn dg" data-a="qxy">Ja, löschen</button><button class="btn o" data-a="qxn">Abbrechen</button>`:'<button class="btn o dgo" data-a="qx" data-id="*">Quelltexte löschen</button>'}</div>`:''}</section>`}
+async function qTexts(ids){const L=await qtx('readonly',(a,b)=>b.getAll());const m=new Map(L.map(x=>[x.id,x.t]));return ids.map(i=>m.get(i)||'')}
+/* Datei für die Analyse. Auch Namen von Labels, Depots und Masken laufen durch anon(). Fingerabdrücke stehen nicht darin, weil sich damit Vermutungen über das Original prüfen ließen. */
+async function qExport(nur){
+ const tk2=qTaken(),T=qTerms(),a=s=>anon(s,T),L=[...QM.values()].filter(m=>nur!=='bad'||qGrp(m,tk2)!=='ok').sort((x,y)=>(x.e[0].m||'9').localeCompare(y.e[0].m||'9')||x.name.localeCompare(y.name)),X=await qTexts(L.map(m=>m.id)),v=w=>`${a(wLabel(w))}: ${eur(w.v)}`,o=[];
+ o.push('# Finanzlogbuch: Quelltexte für die Analyse','','Texte eingelesener PDFs, lokal extrahiert und anonymisiert. Platzhalter wie [IBAN 1] oder [NAME 2] ersetzen persönliche Angaben, gleiche Nummern stehen nur innerhalb eines Dokuments für dieselbe Angabe.','Die App ermittelt Werte über Einlesemasken (Dokumentarten). „Gefunden“ ist das Ergebnis des letzten Einlesens, „Übernommen“ steht im gespeicherten Monat.','',`Dokumente: ${L.length}${nur==='bad'?' (nur auffällige)':''}`,'');
+ const mi2=qMissing();if(mi2.length)o.push('## Importe ohne Quelltext','',...mi2.map(x=>`- ${x.k}: ${a(x.x.name)}`),'');
+ o.push('## Einlesemasken','');const used=new Set(L.map(m=>m.aid));
+ instList().forEach(i=>{const c=S.pdfi[i.id];if(!c)return;c.arten.filter(x=>x.typ!=='csv'&&(nur!=='bad'||used.has(x.id)||L.some(m=>!m.art))).forEach(x=>{o.push(`### ${a(i.name)} · ${a(x.name||'Ohne Name')}`,'',`- Erkennung Institut: ${a(c.erk)}`,`- Erkennung Dokumentart: ${a(x.erk)}`,...(x.monat?[`- Monat aus Datum nach: ${a(x.monat)}`]:[]),...(x.mehr?['- Mehrere Monate pro Datei']:[]));
+  x.felder.forEach(f=>o.push(`- Feld ${ZL[f.ziel]} · ${a(TZ[f.ziel]?fieldTag(x,f):depName(f.depot))}: `+(f.mod==='js'?'eigenes JavaScript\n\n```js\n'+a(f.js)+'\n```\n':`Suchtext „${a(f.suche)}“, ${f.zeile?'nächste Zeile':'dieselbe Zeile'}, ${f.pos===-1?'letzte Zahl':f.pos+'. Zahl'}, bei mehreren Treffern: ${f.agg}`)));o.push('')})});
+ L.forEach((m,i)=>{o.push(`## Dokument ${i+1}: ${a(m.name)}`,'',`- Status: ${QG.find(x=>x[0]===qGrp(m,tk2))[1]}`,`- Institut: ${a(m.inst)||'nicht erkannt'}`,`- Dokumentart: ${a(m.art)||'nicht erkannt'}`);
+  if(m.art)m.e.forEach(e=>{const h=tk2.get(e.h);o.push(`- ${e.m||'Monat nicht erkannt'}`,`  - Gefunden: ${e.w.map(v).join('; ')||'nichts'}`,...(e.miss.length?[`  - Nicht gefunden: ${e.miss.map(a).join('; ')}`]:[]),`  - Übernommen: ${h?`in ${h.k}: ${(h.x.werte||[]).map(v).join('; ')||'keine Werte'}`:'nein'}`)});
+  o.push('','~~~text',anonTerms(X[i],T),'~~~','')});
+ return o.join('\n')}
+async function qJson(){const L=[...QM.values()],X=await qTexts(L.map(m=>m.id));return JSON.stringify({version:1,kind:'quelltexte',texte:L.map((m,i)=>({...m,t:X[i]}))})}
+/* Datei oder Ordnerstand dazuladen. Vorhandene und (ohne alle) gelöschte Dokumente bleiben, wie sie sind. */
+async function qMerge(txt,alle){
+ const o=JSON.parse(txt);if(!o||o.kind!=='quelltexte'||!Array.isArray(o.texte))throw Error('Diese Datei enthält keine Quelltexte.');
+ const hx=s=>/^[0-9a-f]{8,64}$/.test(s)?s:'',st=(s,n)=>String(s==null?'':s).slice(0,n),g=new Set(alle?[]:qGone()),T=qTerms(),neu=[];
+ o.texte.slice(0,20000).forEach(m=>{if(!m||!hx(m.id)||QM.has(m.id)||g.has(m.id)||typeof m.t!=='string')return;
+  const e=arr(m.e).map(x=>{x=x||{};return{m:/^\d{4}-(0[1-9]|1[0-2])$/.test(x.m)?x.m:'',h:hx(x.h),miss:arr(x.miss).map(y=>st(y,200)),w:arr(x.w).filter(w=>w&&Object.prototype.hasOwnProperty.call(ZL,w.ziel)&&typeof w.v==='number'&&isFinite(w.v)).map(w=>TZ[w.ziel]?{ziel:w.ziel,tag:ns(w.tag),v:w.v}:{ziel:w.ziel,depot:st(w.depot,60),v:w.v})}});
+  neu.push([{id:m.id,name:anonTerms(st(m.name,160),T),inst:st(m.inst,60),art:st(m.art,60),aid:st(m.aid,40),ts:+m.ts||0,n:Math.trunc(+m.n)||1,e:e.length?e:[{m:'',h:'',w:[],miss:[]}]},anonTerms(m.t.slice(0,2e6),T)])});
+ if(neu.length){await qtx('readwrite',(a,b)=>{neu.forEach(([m,t])=>{a.put(m);b.put({id:m.id,t})})});neu.forEach(([m])=>QM.set(m.id,m));qIndex()}
+ if(alle){const w=new Set(neu.map(x=>x[0].id));qDirty(qGone().filter(x=>!w.has(x)))}
+ return neu.length}
+/* Eigene Begriffe auf alle gespeicherten Texte anwenden. Ergebnis: Zahl der geänderten Dokumente */
+async function qApply(){
+ const T=qTerms(),ids=[...QM.keys()],X=await qTexts(ids),ch=[];
+ ids.forEach((id,i)=>{const m=QM.get(id),t=anonTerms(X[i],T),q={...m,name:anonTerms(m.name,T),e:m.e.map(e=>({...e,miss:e.miss.map(y=>anonTerms(y,T))}))};if(t!==X[i]||JSON.stringify(q)!==JSON.stringify(m))ch.push([q,t])});
+ if(ch.length){await qtx('readwrite',(a,b)=>{ch.forEach(([m,t])=>{a.put(m);b.put({id:m.id,t})})});ch.forEach(([m,t])=>{QM.set(m.id,m);if(QT&&QT.id===m.id)QT.t=t});qDirty()}
+ return ch.length}
+async function qFolder(){ // Teil von fsSave
+ let o;try{o=localStorage.getItem('fin2q')}catch(e){}if(!o||PRG)return;
+ const t=await fsRead(FSN.q);if(t!=null){try{await qMerge(t)}catch(e){throw Error(FSN.q+' im Ordner ist nicht lesbar und wurde nicht überschrieben.')}}
+ localStorage.removeItem('fin2q');
+ try{await fsWrite(FSH,FSN.q,await qJson())}catch(e){localStorage.setItem('fin2q','1');throw e}
+ if(!localStorage.getItem('fin2q'))localStorage.removeItem('fin2qx')}
+async function qAction(t){
+ const a=t.dataset.a,re=()=>{const y=scrollY;render();scrollTo(0,y)};if(a!=='qk'){QMSG='';QBAD=false}
+ try{
+  if(a==='qs'){const z=t.dataset.z,k=t.dataset.k,src=qSrc(z,k);if(src.length)await qOpen(src[0].id,{src,i:0,ziel:z,...(TZ[z]?{tag:k}:{depot:k}),v:src[0].v,back:true,y:scrollY});return}
+  if(a==='qi'){const i=+t.dataset.n,q=QV.src[i];await qOpen(q.id,{...QV,i,v:q.v});return}
+  if(a==='qw'){const w=QM.get(QV.id).e[+t.dataset.e].w[+t.dataset.w];await qOpen(QV.id,{back:QV.back,y:QV.y,...w});return}
+  if(a==='qo'){await qOpen(t.dataset.id);return}
+  if(a==='qb'){const y=QV.y||0;QV=QT=null;tab='erfassen';render();scrollTo(0,y);return}
+  if(a==='qc'){QV=QT=null;re();return}
+  if(a==='qk'){try{await navigator.clipboard.writeText(QT.t);t.textContent='Kopiert'}catch(x){getSelection().selectAllChildren($('#qt'));t.textContent='Markiert, kopiere mit Strg+C'}return}
+  if(a==='qx'){QDEL=t.dataset.id;re();return}
+  if(a==='qxn'){QDEL=null;re();return}
+  if(a==='qxy'){const ids=QDEL==='*'?[...QM.keys()]:[QDEL];QDEL=null;await qtx('readwrite',(x,b)=>{ids.forEach(i=>{x.delete(i);b.delete(i)})});ids.forEach(i=>QM.delete(i));qIndex();QV=QT=null;qDirty([...new Set(qGone().concat(ids))]);QMSG=ids.length>1?ids.length+' Quelltexte gelöscht.':'Quelltext gelöscht.';re();return}
+  if(a==='qa'){localStorage.setItem('fin2anon',$('#qa').value);const n=await qApply();QMSG=`Begriffe gespeichert, ${n} ${n===1?'Dokument':'Dokumente'} angepasst.`;re();return}
+  if(a==='qe'){await dlSave('finanzlogbuch-quelltexte-ki-'+new Date().toISOString().slice(0,10)+'.md',await qExport(t.dataset.n),'text/markdown');QMSG='Datei bereit.';re();return}
+  if(a==='qj'){await dlSave('finanzlogbuch-quelltexte-'+new Date().toISOString().slice(0,10)+'.json',await qJson());QMSG='Datei bereit.';re()}
+ }catch(e){QMSG='Das hat nicht geklappt: '+(e.message||e);QBAD=true;re()}}
 var SD=false,IMP=null,SUB='konten';
 function structIds(){const s={i:new Set(),k:new Set(),d:new Set()};(S.vorlage||[]).forEach(i=>{s.i.add(i.id);i.konten.forEach(k=>s.k.add(k.id));i.depots.forEach(d=>s.d.add(d.id))});return s}
 function cfgCheck(last){const s=structIds();let miss=0,tot=0;(last.institute||[]).forEach(i=>{tot++;if(!s.i.has(i.id))miss++;i.konten.forEach(k=>{tot++;if(!s.k.has(k.id))miss++});i.depots.forEach(d=>{tot++;if(!s.d.has(d.id))miss++})});return{miss,tot}}
@@ -854,9 +1077,9 @@ function vKonten(){
  const row=(key,attr,v,ty,rm)=>`<div class="ih kr"><div class="nc"><div class="nl">${ED===key?`<input class="nm" data-ed="1" ${attr} value="${esc(v)}" aria-label="Name"><span class="ty">(${ty})</span>`:`<span class="t">${esc(v)}</span><span class="ty">(${ty})</span><button class="pen" data-a="ed" data-k="${key}" aria-label="Umbenennen" title="Umbenennen">✎</button>`}</div></div>${rm}</div>`;
  return `<p class="s">Hier legst du Institute, Konten und Depots an. Neue Monate starten mit dieser Struktur, bereits gespeicherte Monate bleiben unverändert. Du kannst Institute, Konten und Depots auch direkt in der Monatserfassung anlegen. Die Struktur wird mit der Konfiguration gespeichert.</p>`+(V.length?'':'<p class="m">Noch keine Institute angelegt.</p>')+V.map((I,x)=>`<section class="card" style="border-top:3px solid ${esc(ic(I))}"><div class="hd">${ED==='vi'+x?`<input class="nm" data-ed="1" data-vn="${x}||i" value="${esc(I.name)}" aria-label="Name des Instituts"><span class="ty">(Institut)</span><input type="color" class="sw" data-vc="${x}" value="${esc(ic(I))}" aria-label="Farbe des Instituts" title="Farbe ändern">`:`<span class="nt" style="color:${esc(ic(I))}">${esc(I.name)}</span><span class="ty">(Institut)</span><button class="pen" data-a="ed" data-k="vi${x}" aria-label="Institut umbenennen" title="Umbenennen">✎</button>`}${rmBtn('vri',x,null,'Institut')}</div>${I.konten.map((k,j)=>row('vk'+x+'-'+j,`data-vn="${x}|${j}|k"`,k.name,'Konto',rmBtn('vrk',x,j,'Konto'))).join('')}${I.depots.map((d,j)=>row('vd'+x+'-'+j,`data-vn="${x}|${j}|d"`,d.name,'Depot',rmBtn('vrd',x,j,'Depot'))).join('')}<div class="ft"><details class="mn"><summary>Hinzufügen</summary><div class="mi"><button class="tb" data-a="vak" data-i="${x}">Konto</button><button class="tb" data-a="vad" data-i="${x}">Depot</button></div></details></div></section>`).join('')+'<button class="tb" data-a="vai">+ Institut hinzufügen</button>'}
 function vDaten(){
- const T=[['konten','Konten'],['pdf','PDF/CSV-Import'],['dk','Inhalt und Konfig']];
+ const T=[['konten','Konten'],['pdf','PDF/CSV-Import'],['quell','Quelltexte'],['dk','Inhalt und Konfig']];
  const nav=`<div class="sub" role="tablist">${T.map(([k,l])=>`<button role="tab" data-sub="${k}" aria-selected="${k===SUB}">${l}</button>`).join('')}</div>`;
- return nav+(SUB==='konten'?vKonten()+annCard():SUB==='pdf'?vPdf():fsCard()+impCard()+'<p class="s">Inhaltsdaten und Konfiguration sind getrennte Dateien mit eigener Lösch-Option. Die Konfiguration enthält auch die Struktur der Institute, Konten und Depots.</p>'+secHtml('d')+secHtml('k'))}
+ return nav+(SUB==='konten'?vKonten()+annCard():SUB==='pdf'?vPdf():SUB==='quell'?vQuell():fsCard()+impCard()+'<p class="s">Inhaltsdaten und Konfiguration sind getrennte Dateien mit eigener Lösch-Option. Die Konfiguration enthält auch die Struktur der Institute, Konten und Depots.</p>'+secHtml('d')+secHtml('k'))}
 function vRegeln(){
  const sec=(typ,title)=>{const L=S.regeln.filter(r=>r.typ===typ);return `<section class="card"><div class="hd"><b>${title}</b></div>${L.length?'':'<p class="m" style="margin:0 0 8px">Noch keine Einträge.</p>'}${L.map(r=>{const a=`data-rg="${esc(r.id)}"`;return `<div class="it"><div class="ih"><input ${a} data-rf="name" value="${esc(r.name)}"${typ==='aus'?' list="tl-a" autocomplete="off"':''} maxlength="40" placeholder="Bezeichnung" aria-label="Bezeichnung"><button class="rm" data-a="rr" data-id="${esc(r.id)}" aria-label="Eintrag entfernen" title="Eintrag entfernen">${TR}</button></div><div class="g2">${fld(a+' data-rf="betrag"','Betrag pro Monat','€',r.betrag)}${typ==='ein'?`<label>Label (leer = Bezeichnung)<input ${a} data-rf="feld" list="tl-e" maxlength="40" autocomplete="off" value="${esc(r.feld)}"></label>`:typ==='spar'?`<label>Depot<select ${a} data-rf="depot">${(()=>{const o=depOpts();return (o.some(x=>x.id===r.depot)?'':'<option value="">Depot wählen</option>')+o.map(x=>`<option value="${esc(x.id)}"${x.id===r.depot?' selected':''}>${esc(x.l)}</option>`).join('')})()}</select></label>`:''}<label>Wenn ein Import dasselbe Feld füllt<select ${a} data-rf="add"><option value="">Ersetzen (es gilt der Import)</option><option value="1"${r.add?' selected':''}>Aufaddieren</option></select></label><label>Startmonat<input type="month" ${a} data-rf="start" value="${esc(r.start)}"></label><label>Endmonat (optional)<input type="month" ${a} data-rf="ende" value="${esc(r.ende||'')}"></label></div></div>`}).join('')}<div class="ft"><button class="tb" data-a="rn" data-t="${typ}">+ ${typ==='ein'?'Einnahme':typ==='aus'?'Ausgabe':'Sparplan'} hinzufügen</button></div></section>`};
  return '<p class="s">Wiederkehrende Beträge füllen einen neu angelegten Monat vor. Mehrere Einnahmen mit demselben Label werden addiert. Bereits gespeicherte Monate bleiben unverändert. Sparpläne tragen ihren Betrag als Depot-Eingang ins gewählte Depot ein. Füllt später ein Import dasselbe Feld, ersetzt er den Betrag der Regel oder wird dazugezählt, das legst du je Regel fest. Steht das Feld im Import selbst auf „Ersetzen“ oder „auch zu eigenen Einträgen“, gilt das.</p>'+tagDl('e')+tagDl('a')+sec('ein','Wiederkehrende Einnahmen')+sec('aus','Wiederkehrende Ausgaben')+sec('spar','Sparpläne')}
@@ -902,9 +1125,10 @@ function doImport(txt){
  S=n;persist();ym=defMonth();D=draftFor(ym);render();say(`Import erfolgreich: ${Object.keys(S.monate).length} Monate geladen.`)}
 document.addEventListener('click',async e=>{
  const t=e.target.closest('button,span.btn');if(!t)return;
- if(t.dataset.sub){SUB=t.dataset.sub;CONF=null;CD=null;ED=null;render();return}
- if(t.dataset.tab){tab=t.dataset.tab;CONF=false;CD=null;ED=null;LBM=null;if(tab==='erfassen'&&!DIRTY&&!S.monate[ym])D=draftFor(ym);render();return}
+ if(t.dataset.sub){SUB=t.dataset.sub;QV=QT=QDEL=null;QMSG='';CONF=null;CD=null;ED=null;render();return}
+ if(t.dataset.tab){tab=t.dataset.tab;QV=QT=QDEL=null;QMSG='';CONF=false;CD=null;ED=null;LBM=null;if(tab==='erfassen'&&!DIRTY&&!S.monate[ym])D=draftFor(ym);render();return}
  const a=t.dataset.a,i=+t.dataset.i,j=+t.dataset.j;
+ if(a&&a[0]==='q'){await qAction(t);return}
  if(a&&a.slice(0,2)==='fs'){await fsAction(a);return}
  if(a==='eo'){D.einnahmen=ruleEin(ym);D.vor=D.vor||{};for(const k of Object.keys(D.vor))if(k[0]==='e')delete D.vor[k];D.einnahmen.forEach(x=>{D.vor['e:'+x.id]=1});DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='kd'){deriveFromLatest();persist();render();return}
@@ -985,6 +1209,7 @@ document.addEventListener('change',e=>{
  if(t.dataset.pc){const[ii,ai,fl,pr]=t.dataset.pc.split('|'),c=(S.pdfi[ii]=S.pdfi[ii]||{erk:'',arten:[]});if(!ai)c[pr]=t.value;else{const a=c.arten.find(x=>x.id===ai);if(a){if(!fl&&pr==='mehr'){a.mehr=t.value==='1';persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}
   if(!fl){a[pr]=pr==='dcol'?Math.max(0,Math.min(99,Math.trunc(+t.value)||0)):t.value;if(pr==='typ'){a.felder.forEach(f=>{if(t.value==='csv'){if(f.ziel==='stand')f.agg='neu';else if(f.agg==='erste')f.agg='summe'}else if(f.agg==='neu')f.agg='letzte'});persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}}else{const f=a.felder.find(x=>x.id===fl);if(f&&pr==='tag')t.value=f.tag=tagCanon(f.ziel[0],t.value,f);else if(f&&pr==='ziel'){const w=f.ziel==='ausgabe',z=t.value==='ausgabe',s0=f.ziel==='stand',s1=t.value==='stand';if(!ADD(f.ziel)||!ADD(t.value))f.add='';f.ziel=t.value;if(s0!==s1){const I=instList().find(x=>x.id===ii),l=I?(s1?I.konten:I.depots):[];f.depot=l[0]?l[0].id:'';if(s1)f.vz='orig';if(a.typ==='csv')f.agg=s1?'neu':'summe'}/* Abbuchungen stehen in CSVs negativ, Ausgaben werden positiv erfasst */if(a.typ==='csv'&&w!==z&&f.vz===(z?'orig':'neg'))f.vz=z?'neg':'orig';persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}else if(f&&pr==='mod'){f.mod=t.value==='js'?'js':'';persist();const y=scrollY;render();scrollTo(0,y);if(PDFS.length)reanalyze();return}else if(f)f[pr]=(pr==='zeile'||pr==='pos')?(Math.trunc(+String(t.value).replace(',','.'))||0):t.value}}}persist();const ca=c.arten.find(x=>x.id===ai);if(ca)cfgHeads(ii,ca);if(PDFS.length)reanalyze();return}
  if(t.dataset.pu){const e=PDFS.find(x=>x.id===t.dataset.pu);if(e){e.use=t.checked;if(e.dup)e.force=t.checked;const y=scrollY;render();scrollTo(0,y)}return}
+ if(t.id==='qf'&&t.files[0]){const f=t.files[0];t.value='';(async()=>{try{const n=await qMerge(await f.text(),true);QMSG=`${n} ${n===1?'Quelltext':'Quelltexte'} geladen.`;QBAD=false}catch(x){QMSG='Laden fehlgeschlagen: '+x.message;QBAD=true}render()})();return}
  if(t.id==='pfm'&&t.files.length){handlePdfs([...t.files],'m');t.value='';return}
  if(t.id==='pf'&&t.files.length){handlePdfs([...t.files],'d');t.value='';return}
  if(t.dataset.pt){const[id,k]=t.dataset.pt.split(':'),e=PDFS.find(x=>x.id===id);if(e&&e.res)e.res.depots[+k].target=t.value;return}
@@ -1012,14 +1237,14 @@ document.addEventListener('drop',e=>{const z=e.target.closest&&e.target.closest(
 document.addEventListener('keydown',e=>{const t=e.target;if(t.dataset&&t.dataset.lb!==undefined&&(e.key==='Enter'||e.key==='Escape')){if(e.key==='Enter')lbEdit(t);else ED=null;const y=scrollY;render();scrollTo(0,y);return}if(t.dataset&&t.dataset.ed&&(e.key==='Enter'||e.key==='Escape')){ED=null;render()}});
 // ---- Sicherungsordner (File System Access API, Chrome/Edge). Sonst normaler Download. ----
 var FSOK=typeof window.showDirectoryPicker==='function',FSH=null,FSP='',FST='',FSE='',FSC=null,FSTM=null,FSBUSY=false;
-const FSN={d:'finanzlogbuch-daten.json',k:'finanzlogbuch-konfig.json'};
+const FSN={d:'finanzlogbuch-daten.json',k:'finanzlogbuch-konfig.json',q:'finanzlogbuch-quelltexte.json'};
 function secData(s){return s==='d'?{version:2,kind:'daten',monate:S.monate,renten:S.renten}:{version:2,kind:'konfig',rente:S.rente,regeln:S.regeln,pdfi:S.pdfi,vorlage:S.vorlage,farben:S.farben}}
 function secText(s){return JSON.stringify(secData(s),null,2)}
 // Vergleicht nach norm(), damit ein älteres Dateiformat nicht als abweichender Inhalt gilt.
 function secSame(s,t){if(t===secText(s))return true;try{const f=x=>{const n=norm(JSON.parse(x));return JSON.stringify(s==='d'?[n.monate,n.renten]:[n.rente,n.regeln,n.pdfi,n.vorlage,n.farben])};return f(t)===f(secText(s))}catch(e){return false}}
-async function dlSave(name,text){
+async function dlSave(name,text,typ){
  if(dl)return dl.save({filename:name,data:text});
- const u=URL.createObjectURL(new Blob([text],{type:'application/json'})),a=document.createElement('a');
+ const u=URL.createObjectURL(new Blob([text],{type:typ||'application/json'})),a=document.createElement('a');
  a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),2000)}
 function idb(){return new Promise((ok,no)=>{const r=indexedDB.open('finanzlogbuch',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function kv(k,v,del){const db=await idb();return new Promise((ok,no)=>{const tx=db.transaction('kv',v===undefined&&!del?'readonly':'readwrite'),st=tx.objectStore('kv');let q=del?st.delete(k):v===undefined?st.get(k):st.put(v,k);tx.oncomplete=()=>ok(q.result);tx.onerror=()=>no(tx.error)})}
@@ -1034,6 +1259,7 @@ async function fsSave(){
  if(!FSH||FSP!=='granted'||FSC||FSBUSY||IMP)return;FSBUSY=true;
  try{const day=new Date().toISOString().slice(0,10),v=await FSH.getDirectoryHandle('verlauf',{create:true});
   for(const s of ['d','k']){const t=secText(s);await fsWrite(FSH,FSN[s],t);await fsWrite(v,FSN[s].replace('.json','-'+day+'.json'),t)}
+  await qFolder();
   FST=new Date().toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});FSE=''}
  catch(e){FSE=e.message||String(e);if(e.name==='NotAllowedError'||e.name==='SecurityError')FSP='prompt'}
  FSBUSY=false;fsBar()}
@@ -1048,11 +1274,12 @@ async function fsLoad(){
  FSC=null;
  if(k!=null)importSec('k',k,'replace');
  if(d!=null)importSec('d',d,'replace');
+ const q=await fsRead(FSN.q);if(q!=null)await qMerge(q,true);
  await fsSave()}
 async function fsAction(a){
  FSE='';
  try{
-  if(a==='fsp'){FSH=await window.showDirectoryPicker({id:'finanzlogbuch',mode:'readwrite'});FSP='granted';await kv('dir',FSH);await fsCheck()}
+  if(a==='fsp'){FSH=await window.showDirectoryPicker({id:'finanzlogbuch',mode:'readwrite'});FSP='granted';await kv('dir',FSH);if(QM.size)qDirty();await fsCheck()}
   if(a==='fsg'&&FSH){FSP=await FSH.requestPermission({mode:'readwrite'});if(FSP==='granted')await fsCheck()}
   if(a==='fss'){FSC=null;await fsSave()}
   if(a==='fsl')await fsLoad();
@@ -1073,8 +1300,8 @@ function fsBar(){
  const c=$('#fs-st');if(c)c.innerHTML=st.t+(FSE?` <b class="neg">Fehler: ${esc(FSE)}</b>`:'')}
 function fsCard(){
  const st=fsState(),more=FSH&&FSP==='granted'&&!FSC?'<button class="btn o" data-a="fss">Jetzt sichern</button><button class="btn o" data-a="fsl">Aus Ordner laden</button><button class="btn o" data-a="fsp">Anderen Ordner wählen</button><button class="btn o" data-a="fsx">Verbindung trennen</button>':FSH?'<button class="btn o" data-a="fsx">Verbindung trennen</button>':'';
- return `<section class="card"><div class="hd"><b>Sicherungsordner</b></div><p class="m" id="fs-st" style="margin:0 0 10px">${st.t}${FSE?` <b class="neg">Fehler: ${esc(FSE)}</b>`:''}</p><div>${st.b}${more}</div><p class="m" style="margin:0 0 8px">Gespeichert werden ${FSN.d} und ${FSN.k}, dazu eine Tageskopie im Unterordner „verlauf“. Die Daten verlassen deinen Rechner nicht.</p></section>`}
+ return `<section class="card"><div class="hd"><b>Sicherungsordner</b></div><p class="m" id="fs-st" style="margin:0 0 10px">${st.t}${FSE?` <b class="neg">Fehler: ${esc(FSE)}</b>`:''}</p><div>${st.b}${more}</div><p class="m" style="margin:0 0 8px">Gespeichert werden ${FSN.d} und ${FSN.k}, dazu eine Tageskopie im Unterordner „verlauf“. Anonymisierte Quelltexte landen in ${FSN.q}, ohne Tageskopie. Die Daten verlassen deinen Rechner nicht.</p></section>`}
 render();
-fsInit();
+qInit().then(fsInit);
 (async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){dl=null}})();
 </script></body></html>
