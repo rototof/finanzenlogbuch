@@ -464,13 +464,13 @@ function vPdf(){
  return `<p class="s">PDF-Depotauszüge mit Textlayer werden lokal im Browser gelesen und nicht hochgeladen. Gescannte PDFs funktionieren nicht.</p><section class="card"><div class="hd"><b>Depotauszüge importieren</b></div><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF-Dateien wählen</span><input type="file" id="pf" accept="application/pdf,.pdf" multiple hidden></label><p class="m" style="margin:0 0 8px">Registrierte Parser: ${PARSERS.length?PARSERS.map(p=>esc(p.name)).join(', '):'noch keine'}</p></section>${PDFS.map(e=>`<section class="card"><div class="hd"><b>${esc(e.name)}</b><span class="ty" style="margin-left:8px">${esc(e.status)}${e.doc?' · '+e.doc.pages.length+' Seiten':''}</span><button class="rm" data-a="px" data-id="${e.id}" aria-label="Entfernen" title="Entfernen">${TR}</button></div>${e.error?`<p class="neg m">${esc(e.error)}</p>`:''}${e.doc?(e.res?pdfRes(e):'<p class="m">Kein passender Parser. Der extrahierte Text steht unten und kann zum Entwickeln eines Parsers genutzt werden.</p>'):''}${e.doc?`<details class="mn"><summary>Extrahierter Text</summary><textarea readonly spellcheck="false" aria-label="Extrahierter Text">${esc(e.doc.text)}</textarea><button class="tb" data-a="pc" data-id="${e.id}">Text kopieren</button></details>`:''}</section>`).join('')}`}
 const nrxs=/(-?)(\d{1,3}(?:\.\d{3})+|\d+),(\d{2,})(-?)/g;
 function numsIn(s){return [...String(s).matchAll(nrxs)].map(m=>{const v=parseFloat(m[2].replace(/\./g,'')+'.'+m[3]);return (m[1]||m[4])?-v:v})}
-/* ok(k): nur diese Zeilen durchsuchen, sonst alle */
+/* ok(k): nur diese Zeilen durchsuchen, sonst alle. Ergebnis {v,q} oder null, q = Fundstellen (Zeile:Zahl von hinten), siehe mergeDocs */
 function runField(f,L,ok){
  const q=f.suche.toLowerCase();if(!q)return null;const vals=[];
- L.forEach((t,k)=>{if(ok&&!ok(k))return;const p=t.toLowerCase().indexOf(q);if(p<0)return;const ns2=numsIn(f.zeile===1?(L[k+1]||''):t.slice(p+q.length));if(!ns2.length)return;const v=f.pos===-1?ns2[ns2.length-1]:ns2[f.pos-1];if(v!=null)vals.push(v)});
+ L.forEach((t,k)=>{if(ok&&!ok(k))return;const p=t.toLowerCase().indexOf(q);if(p<0)return;const ns2=numsIn(f.zeile===1?(L[k+1]||''):t.slice(p+q.length));if(!ns2.length)return;const v=f.pos===-1?ns2[ns2.length-1]:ns2[f.pos-1];if(v!=null)vals.push({v,q:(f.zeile===1?k+1:k)+':'+(f.pos===-1?1:ns2.length-f.pos+1)})});
  if(!vals.length)return null;
- const v=f.agg==='summe'?vals.reduce((a,b)=>a+b,0):f.agg==='letzte'?vals[vals.length-1]:vals[0];
- return f.vz==='abs'?Math.abs(v):f.vz==='neg'?-v:v}
+ const h=f.agg==='summe'?vals:[f.agg==='letzte'?vals[vals.length-1]:vals[0]],v=h.reduce((a,b)=>a+b.v,0);
+ return{v:f.vz==='abs'?Math.abs(v):f.vz==='neg'?-v:v,q:h.map(x=>x.q).join()}}
 function runDatum(a,L){const q=(a.monat||'').toLowerCase();for(const t of L){if(q&&!t.toLowerCase().includes(q))continue;const m=t.match(/(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0')}return null}
 function instList(){const ks=Object.keys(S.monate).sort(),m=new Map();(S.konfig?(S.vorlage||[]):ks.length?S.monate[ks[ks.length-1]].institute:[]).concat(D.institute).forEach(i=>{if(!m.has(i.id))m.set(i.id,{id:i.id,name:i.name,color:(S.farben&&S.farben[i.id])||i.color,depots:[],konten:[]});const o=m.get(i.id);i.konten.forEach(k=>{if(!o.konten.some(x=>x.id===k.id))o.konten.push({id:k.id,name:k.name})});i.depots.forEach(d=>{if(!o.depots.some(x=>x.id===d.id))o.depots.push({id:d.id,name:d.name})})});return [...m.values()]}
 /* Eigene Extraktoren (Feld mit mod 'js'): Das JavaScript des Nutzers ist ein Funktionsrumpf mit den Parametern text und monat ('YYYY-MM').
@@ -546,7 +546,7 @@ async function runMehr(a,L,text){
   const o={werte:[],miss:[]},d=all.filter(x=>x.startsWith(k)).pop()||k+'-00';
   for(const f of a.felder){
    if(f.mod==='js'){const x=await jsVal(f,text,k);if(x.v!=null)o.werte.push(fieldVal(a,f,x.v,d));else if(x.err)o.miss.push(jsMiss(a,f,x.err));continue}
-   const v=runField(f,L,i=>!!zd[i][0]&&zd[i][0].startsWith(k));if(v!=null)o.werte.push(fieldVal(a,f,v,d))}
+   const v=runField(f,L,i=>!!zd[i][0]&&zd[i][0].startsWith(k));if(v)o.werte.push(fieldVal(a,f,v.v,d,v.q))}
   if(o.werte.length||o.miss.length)out[k]=o}
  return out}
 async function analyze(doc){
@@ -563,7 +563,7 @@ async function analyze(doc){
  const dt=runDatum(ba,L);r.monat=dt&&dt.slice(0,7);
  for(const f of ba.felder){
   if(f.mod==='js'){const x=await jsVal(f,doc.text,r.monat||ym);if(x.v!=null)r.werte.push(fieldVal(ba,f,x.v,dt));else r.miss.push(jsMiss(ba,f,x.err||'kein Wert'));continue}
-  const v=runField(f,L);if(v==null)r.miss.push(f.suche||'(leer)');else r.werte.push(fieldVal(ba,f,v,dt))}
+  const v=runField(f,L);if(!v)r.miss.push(f.suche||'(leer)');else r.werte.push(fieldVal(ba,f,v.v,dt,v.q))}
  return r}
 async function handlePdfs(files){
  for(const f of files){const e={id:uid(),name:f.name,status:'liest…'};PDFS.unshift(e);render();
@@ -621,8 +621,11 @@ async function pdfHash(text){
  const t=String(text).replace(/\s+/g,' ').trim();
  try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
  catch(_){let h1=0x811c9dc5,h2=0x01000193;for(let i=0;i<t.length;i++){const c=t.charCodeAt(i);h1=Math.imul(h1^c,16777619)>>>0;h2=Math.imul(h2^c,2246822519)>>>0}return h1.toString(16).padStart(8,'0')+h2.toString(16).padStart(8,'0')}}
-/* Frühere Versionen haben Werte einer Dokumentart mit niedrigerer Priorität verworfen. Solche Importe gelten nicht als Duplikat, damit erneutes Einlesen sie nachträgt. */
-function luecke(e,x,M){const a=e.res&&e.res.art;return !!(a&&x.werte&&!x.werte.length&&!x.ers&&x.cfg===cfgHash(a)&&e.res.werte.some(w=>{if(!ADD(w.ziel)||w.rep)return false;let h=!!TZ[w.ziel];if(!h)eachTarget(M,w,()=>{h=true});return h}))}
+/* Frühere Versionen haben Werte einer Dokumentart mit niedrigerer Priorität verworfen. Solche Importe gelten nicht als Duplikat, damit erneutes Einlesen sie nachträgt.
+   Ebenso Importe, bei denen gleich hohe Buchungen derselben Datei nur einmal gezählt wurden (nurEinmal). */
+function nurEinmal(e,x){const n=(L,w)=>L.filter(y=>wKey(y)===wKey(w)&&Math.round(y.v*100)===Math.round(w.v*100)).length,seen=new Set(),L=e.res.werte.filter(w=>{if(!w.q)return true;const s=wKey(w)+'|'+w.q;return !seen.has(s)&&!!seen.add(s)});
+ return L.some(w=>ADD(w.ziel)&&!w.rep&&!w.add&&Math.round(w.v*100)&&n(x.werte,w)===1&&n(L,w)>1)}
+function luecke(e,x,M){const a=e.res&&e.res.art;if(!a||!x.werte||x.ers||x.cfg!==cfgHash(a))return false;return x.werte.length?nurEinmal(e,x):e.res.werte.some(w=>{if(!ADD(w.ziel)||w.rep)return false;let h=!!TZ[w.ziel];if(!h)eachTarget(M,w,()=>{h=true});return h})}
 function findDup(e,L=PDFS){
  const hit=x=>x.hash?x.hash===e.hash:x.name===e.name;
  for(const m of Object.keys(S.monate).sort()){if(m===ym&&D)continue;const x=(S.monate[m].importe||[]).find(hit);if(x){if(luecke(e,x,S.monate[m]))return null;return{monat:m,name:x.name,x}}}
@@ -646,10 +649,11 @@ function pdfOk(e){return !!(e.res&&e.res.art&&(!e.dup||e.force))}
 function dupMsg(e){const d=e.dup;if(maskChanged(e))return maskMsg(e);return d.liste?`Doppelt: Dasselbe Dokument ist schon in dieser Liste („${d.name}“).`:`Bereits importiert: ${d.monat}${d.name!==e.name?' als „'+d.name+'“':''}.`}
 const ZL={ein:'Depot-Eingänge',aus:'Depot-Ausgänge',wert:'Gesamtwert',stand:'Kontostand',einnahme:'Einnahme',ausgabe:'Ausgabe'};
 /* Ein übernommener Wert zielt auf ein Depotfeld {depot,ziel,v}, einen Kontostand (ziel 'stand', depot = Konto-ID) oder einen Posten {tag,ziel,v}.
-   Beim Auswerten tragen die Werte zusätzlich ihr Datum d: Beim Ersetzen gilt der neueste. add:1 = zu allem aufaddieren, rep:1 = Bewegung ersetzen (siehe isPlus). */
+   Beim Auswerten tragen die Werte zusätzlich ihr Datum d: Beim Ersetzen gilt der neueste. add:1 = zu allem aufaddieren, rep:1 = Bewegung ersetzen (siehe isPlus).
+   q = Fundstellen in der Datei (fehlt bei eigenem JavaScript), nur zum Auswerten, wird nicht gespeichert. */
 function eachTarget(M,w,fn){const st=w.ziel==='stand';M.institute.forEach(i=>(st?i.konten:i.depots).forEach(x=>{if(x.id===w.depot)fn(x,st?'wert':w.ziel)}))}
 const fieldTag=(a,f)=>ns(f.tag.trim()||(f.mod==='js'?'':f.suche)||a.name||'Import');
-function fieldVal(a,f,v,d){const o=addTag(f)[0],m=o==='ersetzen'?{rep:1}:o?{add:1}:{};
+function fieldVal(a,f,v,d,q){const o=addTag(f)[0],m={...(q?{q}:{}),...(o==='ersetzen'?{rep:1}:o?{add:1}:{})};
  return TZ[f.ziel]?{tag:tagCanon(f.ziel[0],fieldTag(a,f)),ziel:f.ziel,v,d:d||'',...m}:{depot:f.depot,ziel:f.ziel,v,d:d||'',...m}}
 const wKey=w=>w.ziel+'|'+(TZ[w.ziel]?tk(w.tag):w.depot);
 const wName=w=>TZ[w.ziel]?w.tag:depName(w.depot);
@@ -664,16 +668,16 @@ function depName(id){for(const i of instList()){const d=i.depots.concat(i.konten
 function mergeDocs(list){
  const by={};
  list.forEach(e=>{const r=e.res;if(!r||!r.art)return;const c=S.pdfi[r.inst.id]||{arten:[]},rank=Math.max(0,c.arten.findIndex(x=>x.id===r.art.id));
-  r.werte.forEach(w=>{const k=wKey(w),b=(by[k]=by[k]||{w,g:{},p:[]}),q={v:w.v,name:e.name,e,...(w.add?{add:1}:{})};if(isPlus(w)){b.p.push(q);if(w.add)b.all=true;return}
+  r.werte.forEach(w=>{const k=wKey(w),b=(by[k]=by[k]||{w,g:{},p:[]}),q={v:w.v,q:w.q,name:e.name,e,...(w.add?{add:1}:{})};if(isPlus(w)){b.p.push(q);if(w.add)b.all=true;return}
    // Ersetzen: ein Stand je Datei. Mehrere Felder derselben Datei zählen zusammen, nur beim Kontostand gilt das neueste.
    const x=(b.g[r.art.id]=b.g[r.art.id]||{rank,art:r.art.name||'Ohne Name',f:new Map()}),o=x.f.get(e),d=w.d||'';if(w.ziel==='wert'&&!w.rep)x.sum=true;
    if(!o)x.f.set(e,{v:w.v,d,src:[q]});else if(w.ziel!=='stand'){o.v+=w.v;o.src.push(q);if(d>o.d)o.d=d}else if(d>=o.d){o.v=w.v;o.d=d;o.src=[q]}})});
  const agg={},notes=[],dups=[],src={},fn=e=>(e.file||e.name).trim().toLowerCase();
  for(const k in by){const l=wLabel(by[k].w);agg[k]=0;src[k]=[];
-  // Alle Beiträge addieren, aber derselbe Wert aus derselben Datei (z. B. über zwei Felder der Maske) zählt nur einmal.
+  // Alle Beiträge addieren, auch gleiche Werte aus derselben Datei (zwei gleich hohe Buchungen). Nur wenn zwei Felder der Maske dieselbe Stelle treffen, zählt sie einmal.
   const plus=all=>{const seen=new Set(),nm={};
-   all.forEach(x=>{const c=Math.round(x.v*100);if(seen.has(x.e.id+'|'+c)){notes.push(`${l}: ${eur(x.v)} aus „${x.name}“ zählt nur einmal (gleicher Wert, gleiche Datei).`);return}
-    seen.add(x.e.id+'|'+c);agg[k]+=x.v;src[k].push(x);const q=fn(x.e)+'|'+c;(nm[q]=nm[q]||[]).push(x)});
+   all.forEach(x=>{const c=Math.round(x.v*100),s=x.q&&x.e.id+'|'+c+'|'+x.q;if(s&&seen.has(s)){notes.push(`${l}: ${eur(x.v)} aus „${x.name}“ zählt nur einmal (zwei Felder der Maske treffen dieselbe Stelle).`);return}
+    if(s)seen.add(s);agg[k]+=x.v;src[k].push(x);const q=fn(x.e)+'|'+c,o=nm[q]=nm[q]||[];if(!o.some(y=>y.e===x.e))o.push(x)});
    for(const q in nm)if(nm[q].length>1)dups.push(`${l}: ${nm[q].length}× derselbe Wert ${eur(nm[q][0].v)} aus Dateien mit demselben Namen (${nm[q][0].name}). Möglicherweise Duplikate.`)};
   // Ersetzen: die Dokumentart mit der höchsten Priorität, darin die neueste Datei (beim Gesamtwert ohne eigene Einstellung die Summe)
   const c=Object.values(by[k].g).sort((a,b)=>a.rank-b.rank);
@@ -762,13 +766,15 @@ function cellMonth(c){const s=String(c||'');let m=s.match(/(\d{4})-(\d{1,2})-(\d
 function rowMonth(a,row){if(a.dcol)return cellMonth(row[a.dcol-1]);for(const c of row){const m=cellMonth(c);if(m)return m}return null}
 /* Sortierbares Datum der Zeile, bei ISO-Zeitstempeln mit Uhrzeit */
 function rowDate(a,row){for(const c of a.dcol?[row[a.dcol-1]]:row){if(!cellMonth(c))continue;const t=String(c),i=t.match(/\d{4}-\d{2}-\d{2}(?:[T ][\d:.]+)?/);if(i)return i[0].replace(' ','T');const m=t.match(/(\d{1,2})[.\/]/);return cellMonth(c)+'-'+(m?m[1].padStart(2,'0'):'00')}return ''}
-function csvVal(f,row){if(f.pos===-1){for(let k=row.length-1;k>=0;k--){if(cellMonth(row[k]))continue;const v=cellNum(row[k]);if(!isNaN(v))return v}return NaN}return f.pos>=1?cellNum(row[f.pos-1]):NaN}
+/* Index der Zelle mit dem Betrag, -1 = keine */
+function csvCol(f,row){let k=f.pos-1;if(f.pos===-1)for(k=row.length-1;k>=0&&(cellMonth(row[k])||isNaN(cellNum(row[k])));k--);return k>=0?k:-1}
+function csvVal(f,row){return cellNum(row[csvCol(f,row)])}
 function runCsv(a,rows){
  const out={},ds=rows.map(r=>rowDate(a,r)).filter(Boolean),desc=ds.length>1&&ds[0]>ds[ds.length-1]; // desc: neueste Buchung steht oben
- rows.forEach(row=>{const m=rowMonth(a,row);if(!m)return;const o=(out[m]=out[m]||{werte:[],miss:[],rows:[],hits:{},d:''});o.rows.push(row.join(';'));const rd=rowDate(a,row);if(rd>o.d)o.d=rd;const lt=(row.join(' ')+'\n'+(row.raw||'')).toLowerCase();
-  a.felder.forEach(f=>{if(f.mod==='js')return;const q=(f.suche||'').toLowerCase();if(q&&!lt.includes(q))return;const v=csvVal(f,row);if(isNaN(v))return;(o.hits[f.id]=o.hits[f.id]||[]).push({v,d:rowDate(a,row)})})});
- for(const m in out){const o=out[m];a.felder.forEach(f=>{if(f.mod==='js')return;const hs=o.hits[f.id],vals=hs&&hs.map(h=>h.v),top=hs&&hs.reduce((x,h)=>h.d>x.d||(h.d===x.d&&!desc)?h:x);if(!vals||!vals.length){if(f.agg!=='summe')o.miss.push(f.suche||('Spalte '+f.pos));return}
-  let v=f.agg==='summe'?vals.reduce((x,y)=>x+y,0):f.agg==='neu'?top.v:f.agg==='letzte'?vals[vals.length-1]:vals[0];v=f.vz==='abs'?Math.abs(v):f.vz==='neg'?-v:v;o.werte.push(fieldVal(a,f,v,top.d))});delete o.hits}
+ rows.forEach((row,ri)=>{const m=rowMonth(a,row);if(!m)return;const o=(out[m]=out[m]||{werte:[],miss:[],rows:[],hits:{},d:''});o.rows.push(row.join(';'));const rd=rowDate(a,row);if(rd>o.d)o.d=rd;const lt=(row.join(' ')+'\n'+(row.raw||'')).toLowerCase();
+  a.felder.forEach(f=>{if(f.mod==='js')return;const q=(f.suche||'').toLowerCase();if(q&&!lt.includes(q))return;const v=csvVal(f,row);if(isNaN(v))return;(o.hits[f.id]=o.hits[f.id]||[]).push({v,d:rowDate(a,row),q:ri+':'+csvCol(f,row)})})});
+ for(const m in out){const o=out[m];a.felder.forEach(f=>{if(f.mod==='js')return;const hs=o.hits[f.id],top=hs&&hs.reduce((x,h)=>h.d>x.d||(h.d===x.d&&!desc)?h:x);if(!hs){if(f.agg!=='summe')o.miss.push(f.suche||('Spalte '+f.pos));return}
+  const g=f.agg==='summe'?hs:[f.agg==='neu'?top:f.agg==='letzte'?hs[hs.length-1]:hs[0]];let v=g.reduce((x,h)=>x+h.v,0);v=f.vz==='abs'?Math.abs(v):f.vz==='neg'?-v:v;o.werte.push(fieldVal(a,f,v,top.d,g.map(h=>h.q).join()))});delete o.hits}
  return out}
 function csvCols(doc){const h=doc.rows.find(r=>r.length>1)||[];return h.map((c,k)=>(k+1)+': '+(c||'–')).join(' · ')}
 /* Wertet eine CSV aus. Ergebnis: ein Eintrag pro Monat; ohne Monate bleibt e selbst (mit Hinweis) stehen und [] kommt zurück. */
