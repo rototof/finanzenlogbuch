@@ -48,7 +48,7 @@ input.lb{min-width:170px;margin:0}.lbq{white-space:normal;min-width:200px;color:
 .ml{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-align:inherit;cursor:pointer;white-space:nowrap;text-decoration:underline;text-decoration-color:var(--mute);text-underline-offset:3px}.ml:hover,.ml:focus-visible{color:var(--ac);text-decoration-color:currentColor}.fi .ih>.ml{flex:none;font-size:.85rem;color:var(--mute);padding:6px 0}.fi .ih>.ml:hover{color:var(--ac)}button.chip{background:none;font-family:inherit;line-height:inherit;cursor:pointer}button.chip:hover{border-color:var(--ac);color:var(--ink)}
 #jb:not(:empty){position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--sf);border-top:1px solid var(--line);box-shadow:0 -4px 14px #0002;padding:12px 16px calc(4px + env(safe-area-inset-bottom,0px))}#jb>div{max-width:728px;margin:0 auto}#jb p{margin:0 0 8px}
 .qs{position:absolute;right:22px;top:0;width:28px;height:42px;padding:6px;border:0;background:none;color:var(--mute);cursor:pointer;border-radius:6px;line-height:0;z-index:1}.qs:hover,.qs:focus-visible{color:var(--ac)}.qs svg{width:16px;height:16px;margin:0 auto}.eu[data-u].hq:not([data-u=""]) input{padding-right:50px}
-.qt{margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font:.8rem/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.qt mark{background:var(--ac);color:var(--sf);border-radius:3px;padding:0 2px}
+.qt{margin:6px 0;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font:.8rem/1.5 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere}.qt mark{background:#ffd95a;color:#15212b;border-radius:3px;padding:1px 2px;box-decoration-break:clone;-webkit-box-decoration-break:clone}.qt mark.cur{background:#ff9d2e;outline:2px solid #ff9d2e}.qpn{display:flex;align-items:center;gap:6px;padding:8px 12px 8px 16px;border-bottom:1px solid var(--line);font-size:.85rem}.qpn>span:first-child{flex:1;min-width:0}.qpn .ty{font-variant-numeric:tabular-nums}
 .qp:empty{display:none}.qp{position:fixed;top:0;right:0;bottom:0;width:clamp(400px,40vw,560px);z-index:4;display:flex;flex-direction:column;background:var(--sf);border-left:1px solid var(--line);box-shadow:-4px 0 14px #0002}.qph{display:flex;align-items:center;gap:8px;padding:12px 12px 8px 16px;border-bottom:1px solid var(--line)}.qph h2{flex:1;min-width:0;margin:0;font-size:1.05rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;outline:0}.qp td:nth-child(2){white-space:normal}.qp th,.qp td{padding:6px 5px}.qpb{position:relative;flex:1;min-height:0;overflow:auto;padding:12px 16px 24px}
 @media (min-width:1080px){body.qo{padding-right:clamp(400px,40vw,560px)}}@media (max-width:640px){.qp{top:auto;left:0;width:auto;height:70vh;height:70dvh;border-left:0;border-top:1px solid var(--line);border-radius:12px 12px 0 0;box-shadow:0 -4px 14px #0003}body.qo{padding-bottom:70vh}}
 .tip{position:fixed;z-index:6;max-width:min(420px,calc(100vw - 16px));max-height:45vh;overflow:auto;background:var(--sf);color:var(--ink);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #0003;padding:10px 12px;font-size:.85rem}.tip p{margin:0 0 4px}.tip p:last-child{margin:0}.tip .ml{white-space:normal;overflow-wrap:anywhere;padding:3px 0}.tip .ml:not(:hover):not(:focus-visible){color:var(--ink)}
@@ -479,12 +479,21 @@ function instList(){const ks=Object.keys(S.monate).sort(),m=new Map();(S.konfig?
 const JSTO=2000,JSLONG=new Set();let JSF=null,JSN=0,JSQ=Promise.resolve();
 function jsWorker(){
  const AF=Object.getPrototypeOf(async function(){}).constructor,post=self.postMessage.bind(self),fns=new Map();
+ // Welche Zeilen bestimmen das Ergebnis? Blöcke weglassen und neu rechnen: Ändert sich nichts, sind sie unwichtig, sonst weiter halbieren.
+ // Ergebnis z: [erste, letzte Zeile, 1 = ohne sie gar kein Ergebnis]. grob: Zeit abgelaufen, die Blöcke enthalten auch unwichtige Zeilen.
+ const spur=async(run,text)=>{const v=await run(text);if(v==null)return{v:null};
+  const L=text.split('\n'),z=[],q=[[0,L.length,0]],end=Date.now()+1300;let grob=false;
+  while(q.length){const[a,b,n]=q.shift();if(b-a<2){z.push([a,b-1,n]);continue}if(Date.now()>end){grob=true;z.push([a,b-1,n]);continue}
+   const m=(a+b)>>1;for(const[c,d]of[[a,m],[m,b]]){const w=await run(L.slice(0,c).concat(L.slice(d)).join('\n'));if(w!==v)q.push([c,d,w==null?1:0])}}
+  return{v,z:z.sort((x,y)=>x[0]-y[0]),grob}};
  self.onmessage=async e=>{const{id,js,text,monat}=e.data;let o;
+  const nm=v=>{const n=typeof v==='number'?v:typeof v==='string'?cellNum(v):NaN;return Number.isFinite(n)?Math.round(n*100)/100:null};
   try{let f=fns.get(js);if(!f){f=new AF('text','monat','zahl','"use strict";\n'+js+'\n');fns.set(js,f)}
+   if(e.data.spur){post({id,...await spur(async t=>{try{return nm(await f(t,monat,cellNum))}catch(x){return null}},text)});return}
    const v=await f(text,monat,cellNum);
    if(v===null)o={v:null};
    else if(v===undefined)o={err:'nichts zurückgegeben (fehlt „return“?)'};
-   else{const n=typeof v==='number'?v:typeof v==='string'?cellNum(v):NaN;o=Number.isFinite(n)?{v:Math.round(n*100)/100}:{err:'keine Zahl zurückgegeben: '+String(typeof v==='object'?JSON.stringify(v):v).slice(0,60)}}
+   else{const n=nm(v);o=n!=null?{v:n}:{err:'keine Zahl zurückgegeben: '+String(typeof v==='object'?JSON.stringify(v):v).slice(0,60)}}
   }catch(x){o={err:String(x&&x.message||x).slice(0,200)}}
   post({id,...o})}}
 function jsHost(src,ms){
@@ -503,13 +512,14 @@ function jsFrame(){return JSF=JSF||new Promise((ok,no)=>{
  f.srcdoc=`<!doctype html><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:"><script>(${jsHost})(${src},${JSTO})<\/script>`;
  document.body.appendChild(f)})}
 /* Ein Aufruf nach dem anderen. Ergebnis {v} (null = bewusst kein Wert) oder {err}. */
-function jsRun(js,text,monat){return JSQ=JSQ.then(async()=>{
+function jsRun(js,text,monat,spur){return JSQ=JSQ.then(async()=>{
  if(!js.trim())return{err:'noch kein Code eingetragen'};
  const L='nach '+JSTO/1000+' Sekunden abgebrochen (Endlosschleife?)';if(JSLONG.has(js))return{err:L};
  let f;try{f=await jsFrame()}catch(x){return{err:x.message}}
  const id=++JSN,o=await new Promise(ok=>{const end=x=>{clearTimeout(tm);removeEventListener('message',on);ok(x)},on=e=>{if(e.source===f.contentWindow&&e.data&&e.data.id===id)end(e.data)},
   tm=setTimeout(()=>{f.remove();JSF=null;end({err:'Das Skript antwortet nicht.'})},JSTO+3000);
-  addEventListener('message',on);f.contentWindow.postMessage({id,js,text,monat},'*')});
+  addEventListener('message',on);f.contentWindow.postMessage({id,js,text,monat,...(spur?{spur:1}:{})},'*')});
+ if(spur)return typeof o.v==='number'&&Array.isArray(o.z)?{v:o.v,grob:!!o.grob,z:o.z.filter(x=>Array.isArray(x)&&Number.isInteger(x[0])&&Number.isInteger(x[1])&&x[0]>=0&&x[1]>=x[0])}:{v:null};
  if(o.long){JSLONG.add(js);return{err:L}} // nicht bei jeder weiteren Datei erneut warten
  return typeof o.v==='number'&&isFinite(o.v)?{v:o.v}:o.v===null?{v:null}:{err:String(o.err||'kein Ergebnis').slice(0,200)}})}
 const jsVal=(f,text,monat)=>jsRun(f.js||'',text,monat);
@@ -996,7 +1006,7 @@ async function qSave(name,doc,es,neu){
   if(!neu&&JSON.stringify(old)===JSON.stringify(m))return;
   const t=neu?full.slice(0,2e6):null;
   await qtx('readwrite',(a,b)=>{a.put(m);if(t!=null)b.put({id,t})});
-  QM.set(id,m);qIndex();QERR='';if(QT&&QT.id===id&&t!=null)QT.t=t;
+  QM.set(id,m);qIndex();QERR='';if(QT&&QT.id===id&&t!=null){QT.t=t;QT.f={o:[],art:'alle',n:0,von:1}}
   const g=qGone();qDirty(g.includes(id)?g.filter(x=>x!==id):null)
  }catch(e){QERR='Der Quelltext konnte nicht gespeichert werden: '+(e.message||e)}}
 /* Nach geänderter Import-Konfiguration: Ergebnisse der eingelesenen PDFs nachziehen */
@@ -1014,38 +1024,76 @@ function qSrc(z,dp){const k=z+'|'+(TZ[z]?tk(dp):dp),o=[];(D.importe||[]).forEach
 const QI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/></svg>';
 /* Knopf im Betragsfeld, öffnet den Quelltext */
 function qBtn(z,dp){return qSrc(z,dp).length?`<button type="button" class="qs" data-a="qs" data-z="${z}" data-k="${esc(dp)}" aria-label="Quelltext anzeigen">${QI}</button>`:''}
-/* Fundstellen eines Werts: Zahlen gleichen Betrags, sonst (Summen) die Zeilen mit dem Suchtext der Einlesemaske. Ergebnis [[von,bis]] */
-function qFind(t,w,M){
- const aid=M.aid;if(M.csv)return qFindCsv(t,w,aid);
- const c=Math.round(Math.abs(w.v)*100),o=[],num2=s=>{const e=/\.\d{1,2}$/.test(s)&&!/,\d{1,2}$/.test(s);return parseFloat(e?s.replace(/,/g,''):s.replace(/\./g,'').replace(',','.'))};
- for(const m of t.matchAll(/(?<![\d.,])\d[\d.,]*[.,]\d{2,}(?![\d]|[.,]\d)/g))if(Math.round(num2(m[0])*100)===c)o.push([m.index,m.index+m[0].length]);
- if(o.length)return{o};
- const a=qMask(aid);
- const F=((a&&a.felder)||[]).filter(f=>f.mod!=='js'&&f.suche&&f.ziel===w.ziel&&(TZ[w.ziel]?tk(fieldTag(a,f))===tk(w.tag):f.depot===w.depot));let p=0,nx=false;
- t.split('\n').forEach(l=>{const h=F.filter(f=>l.toLowerCase().includes(f.suche.toLowerCase()));if((h.length||nx)&&l)o.push([p,p+l.length]);nx=h.some(f=>f.zeile===1);p+=l.length+1});
- return{o,sum:true}}
-/* CSV: Zellen mit genau diesem Wert im Monat w.m, sonst die Zellen, die nach der Einlesemaske dazu zählen */
+/* Fundstellen eines Werts w {ziel,depot|tag,v,m} im Text t. Ergebnis {o:[[von,bis]],art}: 'wert' = der Betrag selbst, 'teile' = Zeilen oder Zellen, aus denen er berechnet ist,
+   grob = Bereiche enthalten auch andere Zeilen. Reihenfolge: Einlesemaske (Suchtext, Spalte oder eigenes JavaScript), sonst gleiche Beträge irgendwo im Text. */
 const qMask=id=>{for(const i in S.pdfi){const a=S.pdfi[i].arten.find(x=>x.id===id);if(a)return a}return null};
-function qFindCsv(t,w,aid){
- const a=qMask(aid),R=parseCsv(t).rows.filter(x=>!w.m||rowMonth(a||{},x)===w.m),c=Math.round(Math.abs(w.v)*100),eq=v=>Math.round(Math.abs(v)*100)===c;
- const F=((a&&a.felder)||[]).filter(f=>f.mod!=='js'&&f.ziel===w.ziel&&(TZ[w.ziel]?tk(fieldTag(a,f))===tk(w.tag):f.depot===w.depot)),z=[];
+const qFields=(a,w)=>((a&&a.felder)||[]).filter(f=>f.ziel===w.ziel&&(TZ[w.ziel]?tk(fieldTag(a,f))===tk(w.tag):f.depot===w.depot));
+const qEq=w=>{const c=Math.round(Math.abs(w.v)*100);return v=>Math.round(Math.abs(v)*100)===c};
+/* Zahlen im PDF-Text mit genau diesem Betrag, ganze: auch ohne Nachkommastellen */
+function qNums(t,w,ganze){
+ const eq=qEq(w),o=[],num2=s=>{s=s.replace(/[ '’]/g,'');const e=/\.\d{1,2}$/.test(s)&&!/,\d{1,2}$/.test(s);return parseFloat(e?s.replace(/,/g,''):s.replace(/\./g,'').replace(',','.'))};
+ for(const x of [/(?<![\d.,])\d[\d.,]*[.,]\d{2,}(?!\d|[.,]\d)/g,/(?<![\d.,])\d{1,3}(?:[ '’]\d{3})+[.,]\d{2}(?!\d|[.,]\d)/g].concat(ganze?/(?<![\d.,\/-])(?:\d{1,3}(?:\.\d{3})+|\d+)(?!\d|[.,\/-]\d)/g:[]))
+  for(const m of t.matchAll(x))if(eq(num2(m[0])))o.push([m.index,m.index+m[0].length]);
+ return o}
+function qLines(t){let p=0;return t.split('\n').map(l=>{const a=p;p+=l.length+1;return[a,a+l.length]})}
+const qIn=(o,R)=>o.filter(x=>R.some(r=>x[0]>=r[0]&&x[1]<=r[1]));
+/* Direkt untereinander liegende ganze Zeilen zu einer Stelle zusammenfassen */
+function qJoin(R){const o=[];R.slice().sort((a,b)=>a[0]-b[0]).forEach(r=>{const l=o[o.length-1];if(l&&r[0]<=l[1]+1)l[1]=Math.max(l[1],r[1]);else o.push(r.slice())});return o}
+function qFindPdf(t,w,a){
+ const L=qLines(t),F=qFields(a,w).filter(f=>f.mod!=='js'&&f.suche),R=[];let nx=false;
+ const mo=l=>{const m=/(\d{1,2})\.(\d{1,2})\.(\d{4})/.exec(l);return m?m[3]+'-'+m[2].padStart(2,'0'):''},ok=l=>!(a&&a.mehr&&w.m)||mo(l)===w.m;
+ L.forEach(([p,q])=>{const l=t.slice(p,q),h=ok(l)?F.filter(f=>l.toLowerCase().includes(f.suche.toLowerCase())):[];if((h.length||nx)&&l)R.push([p,q]);nx=h.some(f=>f.zeile===1)});
+ const n=qNums(t,w),g=qIn(n,R);if(g.length)return{o:g,art:'wert'};if(R.length)return{o:qJoin(R),art:'teile'};
+ const M=a&&a.mehr&&w.m?qIn(n,L.filter(([p,q])=>ok(t.slice(p,q)))):[];return{o:M.length?M:n.length?n:Math.abs(w.v)>=100?qNums(t,w,true):[],art:'wert'}}
+/* CSV: Zellen mit genau diesem Wert im Monat w.m, sonst die Zellen, die nach der Einlesemaske dazu zählen */
+function qFindCsv(t,w,a){
+ const R=parseCsv(t).rows.filter(x=>!w.m||rowMonth(a||{},x)===w.m),eq=qEq(w),F=qFields(a,w).filter(f=>f.mod!=='js'),z=[];
  F.forEach(f=>R.forEach(x=>{const q=(f.suche||'').toLowerCase();if(q&&!(x.join(' ')+'\n'+x.raw).toLowerCase().includes(q))return;const v=csvVal(f,x);if(isNaN(v))return;let j=f.pos-1;if(f.pos===-1)for(j=x.length-1;j>=0&&(cellMonth(x[j])||isNaN(cellNum(x[j])));j--);z.push({at:x.at[j],v})}));
- const g=z.filter(x=>eq(x.v));if(g.length)return{o:g.map(x=>x.at)};if(z.length)return{o:z.map(x=>x.at),sum:true};
- return{o:R.flatMap(x=>x.map((y,j)=>!cellMonth(y)&&eq(cellNum(y))?x.at[j]:null).filter(Boolean))}}
-function qMark(t,R){let h='',p=0;R.slice().sort((a,b)=>a[0]-b[0]).forEach(([a,b])=>{if(a<p)return;h+=esc(t.slice(p,a))+'<mark>'+esc(t.slice(a,b))+'</mark>';p=b});return h+esc(t.slice(p))}
+ const g=z.filter(x=>eq(x.v));if(g.length)return{o:g.map(x=>x.at),art:'wert'};if(z.length)return{o:z.map(x=>x.at),art:'teile'};
+ return{o:qCells(R,eq),art:'wert'}}
+const qCells=(R,eq)=>R.flatMap(x=>x.map((y,j)=>!cellMonth(y)&&eq(cellNum(y))?x.at[j]:null).filter(Boolean));
+/* Eigenes JavaScript: Der Worker ermittelt, welche Zeilen das Ergebnis bestimmen (spur). */
+async function qFindJs(t,w,a,csv,f){
+ const x=await jsRun(f.js||'',t,w.m||ym,true);if(x.v==null||!x.z.length||!qEq(w)(x.v))return null;
+ const L=qLines(t),rg=z=>[(L[z[0]]||[0])[0],(L[Math.min(z[1],L.length-1)]||[0,0])[1]],R=x.z.map(rg);
+ const g=qIn(csv?qCells(parseCsv(t).rows,qEq(w)):qNums(t,w,true),R);if(g.length)return{o:g,art:'wert'};
+ // Zeilen ohne Ziffer (z. B. die Kopfzeile) tragen nichts bei
+ const pk=(A,fn)=>{const B=A.filter(fn);return B.length?B:A},N=pk(pk(x.z,z=>!z[2]),z=>/\d/.test(t.slice(...rg(z))));return{o:qJoin(N.map(rg)).filter(r=>r[1]>r[0]),art:'teile',grob:x.grob}}
+async function qFind(t,w,M){
+ const a=qMask(M.aid),q=M.e.length===1&&M.e[0].m?{...w,m:M.e[0].m}:w;
+ for(const f of qFields(a,q))if(f.mod==='js'){const r=await qFindJs(t,q,a,M.csv,f);if(r&&r.o.length)return r}
+ return M.csv?qFindCsv(t,q,a):qFindPdf(t,q,a)}
+/* Ohne bestimmten Betrag geöffnet: die Stellen aller eingelesenen Werte (des Monats). Lange Summen bleiben weg, sonst wäre fast alles markiert. */
+async function qFindAll(t,m,M){
+ const E=M.e.filter(e=>!m||e.m===m),W=(E.length?E:M.e).flatMap(e=>e.w.map(w=>({...w,m:e.m}))).slice(0,20),o=[];let n=0;
+ for(const w of W){const r=await qFind(t,w,M);if(r.o.length&&(r.art==='wert'||(!r.grob&&r.o.length<=20))){n++;o.push(...r.o)}}
+ return{o:qUniq(o),art:'alle',n,von:W.length}}
+const qUniq=R=>{const o=[];R.slice().sort((a,b)=>a[0]-b[0]||b[1]-a[1]).forEach(r=>{const l=o[o.length-1];if(!l||r[0]>=l[1])o.push(r)});return o};
+function qMark(t,R){let h='',p=0;qUniq(R).forEach(([a,b])=>{h+=esc(t.slice(p,a))+'<mark>'+esc(t.slice(a,b))+'</mark>';p=b});return h+esc(t.slice(p))}
+/* Zur Stelle i springen */
+function qGo(i){const M=$('#qp').querySelectorAll('mark'),p=$('.qpb');if(!M.length||!p)return;QT.i=i=(i+M.length)%M.length;M.forEach((x,k)=>x.classList.toggle('cur',k===i));
+ const y=M[i].getBoundingClientRect().top-p.getBoundingClientRect().top+p.scrollTop;p.scrollTop=y-p.clientHeight/3;const n=$('#qn');if(n)n.textContent=(i+1)+' von '+M.length}
+/* Satz über dem Text: was markiert ist */
+function qSay(){
+ const f=QT&&QT.f,v=QV.v!=null?eur(QV.v):'';if(!f)return 'Suche die Stelle im Text…';
+ if(f.art==='alle')return !f.von?'Aus dieser Datei wurden keine Werte gelesen.':f.o.length?`Markiert: ${f.n===f.von?'alle':f.n+' von '+f.von} eingelesenen Werte${f.n<f.von?'. Klicke unten auf einen Betrag, um nur ihn zu sehen.':'.'}`:'Klicke unten auf einen Betrag, um seine Stelle zu sehen.';
+ if(!f.o.length)return `${v} lässt sich im Text nicht wiederfinden.`;
+ return f.art==='wert'?`${v} ist markiert.`:`${v} ist berechnet. Markiert ist, woraus${f.grob?' (ungefähr, der Text ist sehr lang)':''}.`}
 /* Das Dokument erscheint in #qp neben der offenen Seite (schmal: am unteren Rand). Es liegt außerhalb von #v, render() lässt es stehen. */
 let QF=null; // dorthin geht der Fokus nach dem Schließen
 async function qOpen(id,x){const a=document.activeElement;if(!$('#qp').contains(a))QF=$('#tip').contains(a)?TPE&&(TPE.dataset.imp?TPE:null):a;tipHide();QV={...(x||{}),id};QT=null;QDEL=null;
  try{const r=await qtx('readonly',(a,b)=>b.get(id));if(!QV||QV.id!==id)return;QT={id,t:r?r.t:''}}catch(e){QT={id,t:''};QERR=e.message||String(e)}
- qPanel();const p=$('.qpb'),m=p&&p.querySelector('mark');if(m)p.scrollTop=m.offsetTop-p.clientHeight/3;const h=$('#qp h2');if(h)h.focus({preventScroll:true})}
-function qPanel(){const p=$('.qpb'),y=p?p.scrollTop:0,h=qView();$('#qp').innerHTML=h;document.body.classList.toggle('qo',!!h);if(h)$('.qpb').scrollTop=y;else QV=QT=null}
+ const V=QV,T=QT,M=QM.get(id);qPanel();const h=$('#qp h2');if(h)h.focus({preventScroll:true});if(!M)return;
+ let f;try{f=V.v!=null?await qFind(T.t,V,M):await qFindAll(T.t,V.m,M)}catch(e){f={o:[],art:'wert'}}
+ if(QV!==V||QT!==T)return;T.f=f;T.i=0;const g=$('#qp').contains(document.activeElement);qPanel();if(f.o.length)qGo(0);const k=$('#qp h2');if(g&&k)k.focus({preventScroll:true})}
+function qPanel(){const p=$('.qpb'),y=p?p.scrollTop:0,h=qView();$('#qp').innerHTML=h;document.body.classList.toggle('qo',!!h);if(h){$('.qpb').scrollTop=y;const M=$('#qp').querySelectorAll('mark');if(QT&&M[QT.i])M[QT.i].classList.add('cur')}else QV=QT=null}
 function qClose(){QV=QT=QDEL=null;qPanel();if(QF&&QF.isConnected)QF.focus({preventScroll:true});QF=null}
 function qView(){
  const m=QV&&QM.get(QV.id);if(!m)return '';
- const tk2=qTaken(),t=QT&&QT.id===m.id?QT.t:'',f=QV.v!=null?qFind(t,QV,m):null,src=QV.src||[];
+ const tk2=qTaken(),t=QT&&QT.id===m.id?QT.t:'',f=QT&&QT.f,src=QV.src||[];
  const rows=m.e.flatMap((e,i)=>{const h=tk2.get(e.h);return(e.w.length?e.w:[null]).map((w,j)=>`<tr><td>${e.m?mLink(e.m):'ohne Monat'}</td><td style="text-align:left">${w?esc(wLabel(w)):'Keine Werte gefunden'}</td><td>${w?`<button class="ml" data-a="qw" data-e="${i}" data-w="${j}" title="Im Text zeigen">${eur(w.v)}</button>`:''}</td><td>${h?'übernommen':'nicht übernommen'}</td></tr>`)}).join('');
  const miss=[...new Set(m.e.flatMap(e=>e.miss))];
- return `<div class="qph"><h2 tabindex="-1" title="${esc(m.name)}">${esc(m.name)}</h2><button class="tb" data-a="qc">Schließen</button></div><div class="qpb">${src.length>1?`<p class="m" style="margin:0 0 6px">Dieser Wert stammt aus ${src.length} Stellen:</p><div class="chips" style="margin-bottom:10px">${src.map((q,i)=>`<button class="chip${i===QV.i?' ok':''}" data-a="qi" data-n="${i}">${esc(q.name)} · ${eur(q.v)}</button>`).join('')}</div>`:''}<p class="m" style="margin:0 0 6px">${esc([m.inst||'Institut nicht erkannt',m.art||'Dokumentart nicht erkannt',m.n+(m.csv?(m.n===1?' Zeile':' Zeilen'):m.n===1?' Seite':' Seiten'),'eingelesen am '+new Date(m.ts).toLocaleDateString('de-DE')].join(' · '))}</p>${m.inst&&m.art?`<div class="tw"><table><tr><th>Monat</th><th style="text-align:left">Feld</th><th>Wert</th><th>Stand</th></tr>${rows}</table></div>`:''}${miss.length?`<p class="neg m">Nicht gefunden: ${miss.map(esc).join(', ')}</p>`:''}${f?`<p class="m" role="status" style="margin:8px 0 4px">${f.o.length?(f.sum?`${eur(QV.v)} steht so nicht im Text, vermutlich eine Summe. Markiert ist, was nach der Dokumentart dazu zählt.`:`${eur(QV.v)} ist im Text markiert${f.o.length>1?` (${f.o.length} Stellen)`:''}.`):`${eur(QV.v)} steht so nicht im Text, zum Beispiel weil der Wert eine Summe oder das Ergebnis von eigenem JavaScript ist.`}</p>`:''}<pre class="qt" id="qt" tabindex="0" aria-label="Quelltext">${QT?qMark(t,f?f.o:[]):'Lädt…'}</pre><button class="tb" data-a="qk">Text kopieren</button>${QDEL===m.id?`<span class="cf">Quelltext löschen? <button class="tb dy" data-a="qxy">Ja</button><button class="tb" data-a="qxn">Abbrechen</button></span>`:`<button class="tb" data-a="qx" data-id="${m.id}">Quelltext löschen</button>`}</div>`}
+ return `<div class="qph"><h2 tabindex="-1" title="${esc(m.name)}">${esc(m.name)}</h2><button class="tb" data-a="qc">Schließen</button></div><div class="qpn"><span role="status">${esc(qSay())}</span>${f&&f.o.length>1?`<span class="ty" id="qn">${(QT.i||0)+1} von ${qUniq(f.o).length}</span><button class="mv" data-a="qn" data-n="-1" aria-label="Vorherige Stelle" title="Vorherige Stelle">↑</button><button class="mv" data-a="qn" data-n="1" aria-label="Nächste Stelle" title="Nächste Stelle">↓</button>`:''}</div><div class="qpb">${src.length>1?`<p class="m" style="margin:0 0 6px">Dieser Wert stammt aus ${src.length} Stellen:</p><div class="chips" style="margin-bottom:10px">${src.map((q,i)=>`<button class="chip${i===QV.i?' ok':''}" data-a="qi" data-n="${i}">${esc(q.name)} · ${eur(q.v)}</button>`).join('')}</div>`:''}<p class="m" style="margin:0 0 6px">${esc([m.inst||'Institut nicht erkannt',m.art||'Dokumentart nicht erkannt',m.n+(m.csv?(m.n===1?' Zeile':' Zeilen'):m.n===1?' Seite':' Seiten'),'eingelesen am '+new Date(m.ts).toLocaleDateString('de-DE')].join(' · '))}</p>${m.inst&&m.art?`<div class="tw"><table><tr><th>Monat</th><th style="text-align:left">Feld</th><th>Wert</th><th>Stand</th></tr>${rows}</table></div>`:''}${miss.length?`<p class="neg m">Nicht gefunden: ${miss.map(esc).join(', ')}</p>`:''}<pre class="qt" id="qt" tabindex="0" aria-label="Quelltext">${QT?qMark(t,f?f.o:[]):'Lädt…'}</pre><button class="tb" data-a="qk">Text kopieren</button>${QDEL===m.id?`<span class="cf">Quelltext löschen? <button class="tb dy" data-a="qxy">Ja</button><button class="tb" data-a="qxn">Abbrechen</button></span>`:`<button class="tb" data-a="qx" data-id="${m.id}">Quelltext löschen</button>`}</div>`}
 function vQuell(){
  const tk2=qTaken(),all=[...QM.values()].sort((a,b)=>(a.e[0].m||'9').localeCompare(b.e[0].m||'9')||a.name.localeCompare(b.name)),g={};all.forEach(m=>{const k=qGrp(m,tk2);(g[k]=g[k]||[]).push(m)});
  const mi2=qMissing(),bad=all.length-(g.ok||[]).length,ms=[...new Set(mi2.map(x=>x.k))];
@@ -1082,7 +1130,7 @@ async function qMerge(txt,alle){
 async function qApply(){
  const T=qTerms(),ids=[...QM.keys()],X=await qTexts(ids),ch=[];
  ids.forEach((id,i)=>{const m=QM.get(id),t=anonTerms(X[i],T),q={...m,name:anonTerms(m.name,T),e:m.e.map(e=>({...e,miss:e.miss.map(y=>anonTerms(y,T))}))};if(t!==X[i]||JSON.stringify(q)!==JSON.stringify(m))ch.push([q,t])});
- if(ch.length){await qtx('readwrite',(a,b)=>{ch.forEach(([m,t])=>{a.put(m);b.put({id:m.id,t})})});ch.forEach(([m,t])=>{QM.set(m.id,m);if(QT&&QT.id===m.id)QT.t=t});qDirty()}
+ if(ch.length){await qtx('readwrite',(a,b)=>{ch.forEach(([m,t])=>{a.put(m);b.put({id:m.id,t})})});ch.forEach(([m,t])=>{QM.set(m.id,m);if(QT&&QT.id===m.id){QT.t=t;QT.f={o:[],art:'alle',n:0,von:1}}});qDirty()}
  return ch.length}
 async function qFolder(){ // Teil von fsSave
  let o;try{o=localStorage.getItem('fin2q')}catch(e){}if(!o||PRG)return;
@@ -1096,7 +1144,8 @@ async function qAction(t){
   if(a==='qs'){const z=t.dataset.z,k=t.dataset.k,src=qSrc(z,k),i=+t.dataset.n||0;if(src[i])await qOpen(src[i].id,{src,i,ziel:z,...(TZ[z]?{tag:k}:{depot:k}),v:src[i].v,m:ym});return}
   if(a==='qi'){const i=+t.dataset.n,q=QV.src[i];await qOpen(q.id,{...QV,i,v:q.v});return}
   if(a==='qw'){const E=QM.get(QV.id).e[+t.dataset.e],w=E.w[+t.dataset.w];await qOpen(QV.id,{m:E.m,...w});return}
-  if(a==='qo'){await qOpen(t.dataset.id);return}
+  if(a==='qo'){await qOpen(t.dataset.id,t.dataset.m?{m:t.dataset.m}:{});return}
+  if(a==='qn'){qGo((QT.i||0)+ +t.dataset.n);return}
   if(a==='qc'){qClose();return}
   if(a==='qk'){try{await navigator.clipboard.writeText(QT.t);t.textContent='Kopiert'}catch(x){getSelection().selectAllChildren($('#qt'));t.textContent='Markiert, kopiere mit Strg+C'}return}
   if(a==='qx'){QDEL=t.dataset.id;if(QDEL==='*')re();else qPanel();return}
