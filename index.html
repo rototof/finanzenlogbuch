@@ -630,7 +630,7 @@ function findDup(e,L=PDFS){
  const hit=x=>x.hash?x.hash===e.hash:x.name===e.name;
  for(const m of Object.keys(S.monate).sort()){if(m===ym&&D)continue;const x=(S.monate[m].importe||[]).find(hit);if(x){if(luecke(e,x,S.monate[m]))return null;return{monat:m,name:x.name,x}}}
  const x=D&&(D.importe||[]).find(hit);if(x)return luecke(e,x,D)?null:{monat:ym,name:x.name,x};
- const o=L.find(p=>p!==e&&p.hash&&p.hash===e.hash&&!p.dup);if(o)return{liste:true,name:o.name};
+ const o=L.find(p=>p!==e&&p.hash&&p.hash===e.hash&&!p.dup&&(!p.q||e.q));if(o)return{liste:true,name:o.name};
  return null}
 /* Fingerabdruck der Einlesemaske (Dokumentart): ändert sich, sobald Erkennung, Monat oder Felder geändert werden. */
 /* Eigene Einstellung am Feld, leer = Standard (siehe ADD). Beim Kontostand heißt Aufaddieren '1', sonst '2': Ältere Konfigurationen können an anderen Zielen noch eine wirkungslose '1' tragen. */
@@ -644,8 +644,8 @@ function dropOld(d){if(!d||!d.x||d.liste)return;const own=d.monat===ym,M=own?D:S
  (d.x.werte||[]).forEach(w=>{const F=TZ[w.ziel];if(!F)return;const k=M[F].findIndex(p=>tk(p.name)===tk(w.tag)&&p.betrag!=null);if(k<0)return;const r=Math.round((num(M[F][k].betrag)-w.v)*100)/100;if(Math.abs(r)<0.005)M[F].splice(k,1);else M[F][k].betrag=r});
  (d.x.werte||[]).forEach(w=>TZ[w.ziel]||eachTarget(M,w,(x,z)=>{if(x[z]==null)return;const r=Math.round((num(x[z])-w.v)*100)/100;if(Math.abs(r)<0.005)x[z]=null;else if(w.ziel!=='stand'||w.add)x[z]=r}));if(!own)persist()}
 /* Eingelesene Dateien erneut gegen die gespeicherten Monate prüfen, z. B. nach dem Löschen eines Monats */
-function redup(){PDFS.forEach(e=>{e.dup=null});PDFS.forEach(e=>{if(!e.hash||!e.res)return;e.dup=findDup(e);if(!e.dup)e.force=false;e.status=e.dup?(maskChanged(e)?'Maske geändert':'Duplikat'):'fertig'})}
-function pdfOk(e){return !!(e.res&&e.res.art&&(!e.dup||e.force))}
+function redup(){PDFS.forEach(e=>{e.dup=null});PDFS.forEach(e=>{if(!e.hash||!e.res)return;e.dup=findDup(e);if(!e.dup&&!e.lost)e.force=false;e.status=e.dup?(maskChanged(e)?'Maske geändert':'Duplikat'):'fertig'})}
+function pdfOk(e){return !!(e.res&&e.res.art&&((!e.dup&&!e.lost)||e.force))}
 function dupMsg(e){const d=e.dup;if(maskChanged(e))return maskMsg(e);return d.liste?`Doppelt: Dasselbe Dokument ist schon in dieser Liste („${d.name}“).`:`Bereits importiert: ${d.monat}${d.name!==e.name?' als „'+d.name+'“':''}.`}
 const ZL={ein:'Depot-Eingänge',aus:'Depot-Ausgänge',wert:'Gesamtwert',stand:'Kontostand',einnahme:'Einnahme',ausgabe:'Ausgabe'};
 /* Ein übernommener Wert zielt auf ein Depotfeld {depot,ziel,v}, einen Kontostand (ziel 'stand', depot = Konto-ID) oder einen Posten {tag,ziel,v}.
@@ -672,7 +672,7 @@ function mergeDocs(list){
    // Ersetzen: ein Stand je Datei. Mehrere Felder derselben Datei zählen zusammen, nur beim Kontostand gilt das neueste.
    const x=(b.g[r.art.id]=b.g[r.art.id]||{rank,art:r.art.name||'Ohne Name',f:new Map()}),o=x.f.get(e),d=w.d||'';if(w.ziel==='wert'&&!w.rep)x.sum=true;
    if(!o)x.f.set(e,{v:w.v,d,src:[q]});else if(w.ziel!=='stand'){o.v+=w.v;o.src.push(q);if(d>o.d)o.d=d}else if(d>=o.d){o.v=w.v;o.d=d;o.src=[q]}})});
- const agg={},notes=[],dups=[],src={},fn=e=>(e.file||e.name).trim().toLowerCase();
+ const agg={},notes=[],dups=[],src={},fn=e=>e.q||(e.file||e.name).trim().toLowerCase();
  for(const k in by){const l=wLabel(by[k].w);agg[k]=0;src[k]=[];
   // Alle Beiträge addieren, auch gleiche Werte aus derselben Datei (zwei gleich hohe Buchungen). Nur wenn zwei Felder der Maske dieselbe Stelle treffen, zählt sie einmal.
   const plus=all=>{const seen=new Set(),nm={};
@@ -777,26 +777,35 @@ function runCsv(a,rows){
   const g=f.agg==='summe'?hs:[f.agg==='neu'?top:f.agg==='letzte'?hs[hs.length-1]:hs[0]];let v=g.reduce((x,h)=>x+h.v,0);v=f.vz==='abs'?Math.abs(v):f.vz==='neg'?-v:v;o.werte.push(fieldVal(a,f,v,top.d,g.map(h=>h.q).join()))});delete o.hits}
  return out}
 function csvCols(doc){const h=doc.rows.find(r=>r.length>1)||[];return h.map((c,k)=>(k+1)+': '+(c||'–')).join(' · ')}
+/* Fingerabdruck und Duplikatprüfung für den Eintrag x eines Monats aus der Datei e. raw: Text, aus dem der Fingerabdruck entsteht, qid: Fingerabdruck der ganzen Datei.
+   Bei neu verarbeiteten Quelltexten (e.q) ist raw anonymisiert, dort gilt der frühere Fingerabdruck. Fehlt er (neuer Monat), steht qh aus Monat und Datei dafür,
+   den auch die Originaldatei später wiedererkennt. */
+async function ident(x,e,raw,qid,L){
+ const m=x.res.monat,qh=await pdfHash(m+' '+qid);if(e.q)x.q=e.q;
+ x.hash=e.q?altHash(QM.get(e.q),m)||qh:impOf(m).some(i=>i.hash===qh)?qh:await pdfHash(raw);
+ x.dup=findDup(x,L);x.status=x.dup?(maskChanged(x)?'Maske geändert':'Duplikat'):'fertig';x.use=x.ctx==='m'&&!x.dup&&m===ym}
+const impOf=k=>((k===ym&&D?D:S.monate[k])||{}).importe||[];
 /* Wertet eine CSV aus. Ergebnis: ein Eintrag pro Monat; ohne Monate bleibt e selbst (mit Hinweis) stehen und [] kommt zurück. */
 async function csvEntries(e,txt,ctx,L=PDFS){
  const doc=parseCsv(txt);if(!doc.rows.length)throw Error('Die CSV-Datei ist leer.');
  const r=await analyze(doc);e.csvText=txt;e.doc={csv:true,n:doc.rows.length,cols:csvCols(doc),text:txt.slice(0,200000)};e.res=r;e.status='fertig';delete e.error;
  const ms=r.monate?Object.keys(r.monate).sort():[];
  if(r.art&&!ms.length){e.error='Keine Zeile mit erkennbarem Datum gefunden. Prüfe die Datumsspalte der Dokumentart.';e.res={inst:r.inst,art:r.art,monat:null,werte:[],miss:[]}}
- const subs=[];for(const m of ms){const o=r.monate[m],x={id:uid(),name:e.name+' · '+m,file:e.name,csvText:txt,ctx,res:{inst:r.inst,art:r.art,monat:m,werte:o.werte,miss:o.miss},rows:o.rows,doc:{csv:true,n:o.rows.length,cols:e.doc.cols,text:o.rows.join('\n')}};x.hash=await pdfHash(o.rows.join('\n'));x.dup=findDup(x,L);x.status=x.dup?(maskChanged(x)?'Maske geändert':'Duplikat'):'fertig';x.use=ctx==='m'&&!x.dup&&m===ym;subs.push(x)}
+ const subs=[],qid=e.q||await pdfHash(txt);for(const m of ms){const o=r.monate[m],x={id:uid(),name:e.name+' · '+m,file:e.name,csvText:txt,ctx,res:{inst:r.inst,art:r.art,monat:m,werte:o.werte,miss:o.miss},rows:o.rows,doc:{csv:true,n:o.rows.length,cols:e.doc.cols,text:o.rows.join('\n')}};await ident(x,e,o.rows.join('\n'),qid,L);subs.push(x)}
  return subs}
 /* Wertet ein PDF aus. Bei Dokumentarten mit mehreren Monaten kommt wie bei CSV ein Eintrag pro Monat zurück, sonst [] und das Ergebnis steht in e. */
 async function pdfEntries(e,doc,ctx,L=PDFS){
  const r=await analyze(doc);e.doc=doc;e.res=r;delete e.error;if(!r.monate)return[];
- const ms=Object.keys(r.monate).sort(),subs=[];
+ const ms=Object.keys(r.monate).sort(),subs=[],qid=doc.qid=doc.qid||await pdfHash(doc.text);
  if(!ms.length){e.error='In keinem Monat wurde ein Wert gefunden.';e.res={inst:r.inst,art:r.art,monat:null,werte:[],miss:[]}}
- for(const m of ms){const o=r.monate[m],x={id:uid(),name:e.name+' · '+m,file:e.name,doc,ctx,res:{inst:r.inst,art:r.art,monat:m,werte:o.werte,miss:o.miss}};x.hash=await pdfHash(m+' '+doc.text);x.dup=findDup(x,L);x.status=x.dup?(maskChanged(x)?'Maske geändert':'Duplikat'):'fertig';x.use=ctx==='m'&&!x.dup&&m===ym;subs.push(x)}
+ for(const m of ms){const o=r.monate[m],x={id:uid(),name:e.name+' · '+m,file:e.name,doc,ctx,res:{inst:r.inst,art:r.art,monat:m,werte:o.werte,miss:o.miss}};await ident(x,e,m+' '+doc.text,qid,L);subs.push(x)}
  return subs}
 /* Nach Änderungen an der Import-Konfiguration alle eingelesenen Dateien neu auswerten. */
 let RA=null,RAG=0; // RAG: nur der neueste Durchlauf darf die Liste ersetzen
 function reanalyze(){clearTimeout(RA);RA=setTimeout(async()=>{if(PRG){RAP=true;return}
  const g=++RAG,old=PDFS,n=old.length,seen=new Set(),neu=[];
  for(const e of [...old]){if(g!==RAG)return;
+  if(e.q){if(seen.has(e.q))continue;seen.add(e.q);const m=QM.get(e.q);if(m)neu.push(...(await altEntries(m,e.csvText||e.doc.text,neu)).L);continue}
   if(e.csvText){const k=e.ctx+'|'+(e.file||e.name);if(seen.has(k))continue;seen.add(k);const b={id:uid(),name:e.file||e.name,ctx:e.ctx,use:false};try{const subs=await csvEntries(b,e.csvText,e.ctx,neu);neu.push(...(subs.length?subs:[b]))}catch(err){b.status='Fehler';b.error=err.message;neu.push(b)}continue}
   if(e.doc&&!e.doc.csv&&e.res){
    if(seen.has(e.doc))continue;seen.add(e.doc);
@@ -811,7 +820,7 @@ function reanalyze(){clearTimeout(RA);RA=setTimeout(async()=>{if(PRG){RAP=true;r
  const y=scrollY;render();scrollTo(0,y)},150)}
 function isCsv(f){return /\.csv$/i.test(f.name)||/csv/i.test(f.type||'')}
 let IQ=Promise.resolve(),RAP=false; // IQ: Warteschlange, falls während des Einlesens weitere Dateien kommen
-function prgText(){return PRG?`Lese ${PRG.done} von ${PRG.n}… Übernehmen geht, sobald alle gelesen sind.`:''}
+function prgText(){return PRG?`${PRG.alt?'Verarbeite':'Lese'} ${PRG.done} von ${PRG.n}… Übernehmen geht, sobald ${PRG.alt?'alles fertig ist':'alle gelesen sind'}.`:''}
 function handlePdfs(files,ctx){
  ctx=ctx||'d';const fl=[...files];if(!fl.length)return IQ;PMSG='';[...PFO].forEach(k=>{if(/^[gf]:/.test(k))PFO.delete(k)});SAC=false;
  const es=fl.map(f=>({id:uid(),name:f.name,ctx,status:'wartet',use:false,f}));
@@ -831,33 +840,35 @@ async function readFiles(es,ctx){
    e.use=ctx==='m'&&!e.dup&&!!(e.res.art&&e.res.monat===ym);await qSave(e.name,doc,[e],true)
   }catch(err){e.status='Fehler';e.error=err.message}
   finally{delete e.f;PRG.done++;document.querySelectorAll('.prg').forEach(x=>{x.textContent=prgText()})}}
+ prgEnd()}
+function prgEnd(){
  if(PRG.done<PRG.n)return;
  PRG=null;fsQueue();PW.splice(0).forEach(w=>w.destroy());if(RAP){RAP=false;reanalyze()}
  if(tab!=='labels'){const y=scrollY;render();scrollTo(0,y)}}
 /* Eingelesene Dateien nach Ergebnis gruppiert. PFO merkt sich aufgeklappte Gruppen ('g:…') und Dateien ('f:Name'). */
 const PFO=new Set();
-const PG=[['lese','Wird gelesen'],['fehler','Fehler',1],['unbekannt','Nicht erkannt',1],['luecke','Unvollständig',1],['maske','Maske geändert',1],['dup','Duplikate'],['ok','Bereit zum Übernehmen']];
+const PG=[['lese','Wird gelesen'],['fehler','Fehler',1],['unbekannt','Nicht erkannt',1],['luecke','Unvollständig',1],['weniger','Weniger gefunden als bisher',1],['maske','Maske geändert',1],['dup','Duplikate'],['ok','Bereit zum Übernehmen']];
 function pdfGrp(e){const r=e.res;
  if(e.error)return 'fehler';if(!r)return 'lese';if(!r.inst||!r.art)return 'unbekannt';
- if(e.dup)return maskChanged(e)?'maske':'dup';
+ if(e.lost)return 'weniger';if(e.dup)return maskChanged(e)?'maske':'dup';
  return !r.monat||r.miss.length||!r.werte.length?'luecke':'ok'}
 function pdfMeta(e){const r=e.res;if(e.error)return e.error;if(!r)return e.status;
  if(!r.inst)return 'Institut nicht erkannt';if(!r.art)return r.inst.name+' · Dokumentart nicht erkannt';
- return [r.inst.name,r.art.name||'Ohne Name',r.monat?'':'Monat nicht erkannt',r.werte.length+(r.werte.length===1?' Wert':' Werte'),r.miss.length?r.miss.length+' nicht gefunden':'',e.dup&&e.force?(maskChanged(e)?'wird ersetzt':'wird trotzdem übernommen'):''].filter(Boolean).join(' · ')}
+ return [r.inst.name,r.art.name||'Ohne Name',r.monat?'':'Monat nicht erkannt',r.werte.length+(r.werte.length===1?' Wert':' Werte'),r.miss.length?r.miss.length+' nicht gefunden':'',(e.dup||e.lost)&&e.force?(maskChanged(e)?'wird ersetzt':'wird trotzdem übernommen'):''].filter(Boolean).join(' · ')}
 const pfBtn=(k,h,c)=>`<button class="fo${c||''}" data-a="fo" data-k="${esc(k)}" aria-expanded="${PFO.has(k)}">${h}</button>`;
 /* Hinweis unter „Maske geändert“, auch zugeklappt sichtbar: ohne Bestätigung bleiben die alten Werte stehen */
-function maskAll(M){const o=M.filter(e=>!e.force).length;
- return `<p class="m" style="margin:0 0 8px 20px">${o?`${o===1?'Eine Datei wird':o+' Dateien werden'} nicht übernommen, bis du das Ersetzen bestätigst. Bisher gelten dort die Werte der alten Maske.`:'Die Werte der alten Maske werden beim Übernehmen ersetzt.'} <button class="tb" data-a="pfr">${o?(M.length>1?'Alle ersetzen':'Ersetzen'):'Doch nicht'}</button></p>`}
+function maskAll(M,g){const o=M.filter(e=>!e.force).length,l=g==='weniger';
+ return `<p class="m" style="margin:0 0 8px 20px">${l?'Im gespeicherten, anonymisierten Text fehlen Werte, die es bisher gab. Das kann an ersetzten Namen oder Nummern liegen, dann lies die Originaldatei ein. Liegt es an der geänderten Maske, kannst du die neuen Werte übernehmen. Bis dahin bleibt alles beim Alten.':o?`${o===1?'Eine Datei wird':o+' Dateien werden'} nicht übernommen, bis du das Ersetzen bestätigst. Bisher gelten dort die Werte der alten Maske.`:'Die Werte der alten Maske werden beim Übernehmen ersetzt.'} <button class="tb" data-a="pfr" data-g="${g}">${o?(l?(M.length>1?'Alle trotzdem übernehmen':'Trotzdem übernehmen'):M.length>1?'Alle ersetzen':'Ersetzen'):'Doch nicht'}</button></p>`}
 function pdfFiles(L){
  return PG.map(([g,t,w])=>{const M=L.filter(e=>pdfGrp(e)===g);if(!M.length)return '';const k='g:'+g;
-  return `<div class="fg">${pfBtn(k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Datei':'Dateien'}</span>`)}${g==='maske'?maskAll(M):''}${PFO.has(k)?M.map(pdfFile).join(''):''}</div>`}).join('')}
+  return `<div class="fg">${pfBtn(k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Datei':'Dateien'}</span>`)}${g==='maske'||g==='weniger'?maskAll(M,g):''}${PFO.has(k)?M.map(pdfFile).join(''):''}</div>`}).join('')}
 function pdfFile(e){
  const r=e.res;let b='';
  if(r){if(!r.inst)b='<p class="m">Institut nicht erkannt. Lege unten beim passenden Institut Erkennungstexte an.</p>';
   else if(!r.art)b=`<p class="m">Institut ${esc(r.inst.name)} erkannt, aber keine passende Dokumentart. Lege unten eine Dokumentart mit Erkennungstexten an.</p>`;
   else b=`<div class="tw"><table><tr><th>Ziel</th><th>Feld</th><th>Wert</th></tr>${r.werte.map(w=>{const d=r.inst.depots.concat(r.inst.konten).find(x=>x.id===w.depot);return `<tr><td>${esc(TZ[w.ziel]?w.tag:d?d.name:'?')}</td><td>${ZL[w.ziel]}</td><td>${eur(w.v)}</td></tr>`}).join('')||'<tr><td colspan="3">Keine Werte gefunden</td></tr>'}</table></div>${r.miss.length?`<p class="neg m">Nicht gefunden: ${r.miss.map(esc).join(', ')}</p>`:''}`}
  const k='f:'+e.name,open=PFO.has(k);
- return `<div class="fi"><div class="ih" style="margin:0">${pfBtn(k,`<span class="pn" title="${esc(e.name)}">${esc(e.name)}</span><span class="pn m">${esc(pdfMeta(e))}</span>`,' fn')}${r&&r.monat?mLink(r.monat):''}${e.dup?`<button class="tb" data-a="pfo" data-id="${e.id}">${e.force?'Doch nicht':maskChanged(e)?'Ersetzen':'Übernehmen'}</button>`:''}<button class="rm" data-a="px" data-id="${e.id}" aria-label="Entfernen" title="Entfernen">${TR}</button></div>${open?`<div class="fb">${e.error?`<p class="neg m">${esc(e.error)}</p>`:''}${e.doc&&e.doc.csv&&e.doc.cols?`<p class="m" style="margin:0 0 6px">Spalten: ${esc(e.doc.cols)}</p>`:''}${e.dup?`<p class="neg m" style="margin:0 0 6px">${mTxt(dupMsg(e))} ${maskChanged(e)?(e.force?'Wird ersetzt.':'Mit dem neuen Import ersetzen?'):(e.force?'Wird trotzdem übernommen.':'Wird nicht übernommen.')}</p>`:''}${b}${e.doc?`<button class="tb" data-a="pt" data-id="${e.id}">${e.showText?'Text verbergen':'Text anzeigen'}</button>`:''}${e.doc&&e.showText?`<details class="mn" open><summary>Extrahierter Text</summary><textarea readonly spellcheck="false" aria-label="Extrahierter Text">${esc(e.doc.text)}</textarea><button class="tb" data-a="pc" data-id="${e.id}">Text kopieren</button></details>`:''}</div>`:''}</div>`}
+ return `<div class="fi"><div class="ih" style="margin:0">${pfBtn(k,`<span class="pn" title="${esc(e.name)}">${esc(e.name)}</span><span class="pn m">${esc(pdfMeta(e))}</span>`,' fn')}${r&&r.monat?mLink(r.monat):''}${e.dup||e.lost?`<button class="tb" data-a="pfo" data-id="${e.id}">${e.force?'Doch nicht':maskChanged(e)?'Ersetzen':'Übernehmen'}</button>`:''}<button class="rm" data-a="px" data-id="${e.id}" aria-label="Entfernen" title="Entfernen">${TR}</button></div>${open?`<div class="fb">${e.error?`<p class="neg m">${esc(e.error)}</p>`:''}${e.doc&&e.doc.csv&&e.doc.cols?`<p class="m" style="margin:0 0 6px">Spalten: ${esc(e.doc.cols)}</p>`:''}${e.dup?`<p class="neg m" style="margin:0 0 6px">${mTxt(dupMsg(e))} ${maskChanged(e)?(e.force?'Wird ersetzt.':'Mit dem neuen Import ersetzen?'):(e.force?'Wird trotzdem übernommen.':'Wird nicht übernommen.')}</p>`:''}${e.lost?`<p class="neg m" style="margin:0 0 6px">Bisher gefunden, jetzt nicht oder weniger: ${esc(wList(e.lost))}.${!e.dup&&e.force?' Wird trotzdem übernommen.':''}</p>`:''}${b}${e.doc?`<button class="tb" data-a="pt" data-id="${e.id}">${e.showText?'Text verbergen':'Text anzeigen'}</button>`:''}${e.doc&&e.showText?`<details class="mn" open><summary>Extrahierter Text</summary><textarea readonly spellcheck="false" aria-label="Extrahierter Text">${esc(e.doc.text)}</textarea><button class="tb" data-a="pc" data-id="${e.id}">Text kopieren</button></details>`:''}</div>`:''}</div>`}
 function pdfMonthCard(){
  const L=PDFS.filter(e=>e.ctx==='m'),use=L.filter(e=>e.use&&e.res&&e.res.art),{notes}=mergeDocs(use);
  return `<section class="card mt" data-drop="m"><div class="hd"><b>PDF-/CSV-Import</b></div><div class="dz"><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF/CSV wählen</span><input type="file" id="pfm" accept="application/pdf,.pdf,text/csv,.csv" multiple hidden></label><span class="m">oder hierher ziehen (PDF oder CSV). Es wird geprüft, ob das Dokument zu ${esc(ym)} passt.</span></div>${PRG?`<p class="m prg" role="status">${prgText()}</p>`:''}${L.map(e=>{const r=e.res,ok=r&&r.art,w=e.dup?dupMsg(e)+(maskChanged(e)?' Ankreuzen, um die bisherigen Werte durch den neuen Import zu ersetzen.':' Nur ankreuzen, wenn es trotzdem erneut übernommen werden soll.'):r&&!r.inst?'Institut nicht erkannt.':r&&!r.art?'Dokumentart nicht erkannt.':ok&&!r.monat?'Der Monat konnte im Dokument nicht erkannt werden. Bitte selbst prüfen und ggf. ankreuzen.':ok&&r.monat!==ym?`Achtung: Das Dokument gehört zu ${r.monat}, du erfasst gerade ${ym}.`:'';return `<div style="margin-bottom:10px"><div class="ih" style="margin-bottom:2px"><label class="ck"><input type="checkbox" data-pu="${e.id}"${e.use?' checked':''}${ok?'':' disabled'}><span class="pn" title="${esc(e.name)}">${esc(e.name)}</span></label><button class="rm" data-a="px" data-id="${e.id}" aria-label="Entfernen" title="Entfernen">${TR}</button></div>${e.error?`<p class="neg m" style="margin:0">${esc(e.error)}</p>`:''}${w?`<p class="neg m" style="margin:0">${mTxt(w)}</p>`:''}${ok?`<p class="m" style="margin:0">${esc(r.inst.name)} · ${esc(r.art.name||'Ohne Name')} · ${r.werte.length} Werte${r.miss.length?', nicht gefunden: '+r.miss.map(esc).join(', '):''}</p>`:''}</div>`}).join('')}${notes.map(n=>`<p class="m" style="margin:0 0 4px">${mTxt(n)}</p>`).join('')}${use.length&&!PRG?`<button class="btn" data-a="pm">${use.length} Dokument(e) in diesen Monat übernehmen</button>`:''}</section>`}
@@ -866,7 +877,7 @@ function vPdf(){
  if(!PRG)Object.assign(grp,pdfGroups()); // erst wenn alles gelesen ist, sonst würden Monate mit Teilsummen gespeichert
  const ms=Object.keys(S.monate).sort();let chips='';
  if(ms.length){let[y,m]=ms[0].split('-').map(Number);const end=ms[ms.length-1];for(let k=0;k<240;k++){const key=y+'-'+String(m).padStart(2,'0'),im=(S.monate[key]&&S.monate[key].importe)||[];chips+=`<button class="chip${im.length?' ok':''}" data-a="go" data-m="${key}" ${im.length?`data-imp="${key}"`:`title="${S.monate[key]?'Keine Dateien importiert':'Monat nicht erfasst'}"`}>${key} · ${im.length?im.length+' PDF':S.monate[key]?'–':'fehlt'}</button>`;if(key>=end)break;m++;if(m>12){m=1;y++}}}
- return `<h2>PDF-/CSV-Import</h2><p class="s">PDF-Dokumente (mit Textlayer) und CSV-Exporte, zum Beispiel Depot- und Kontoauszüge, werden lokal im Browser gelesen und nicht hochgeladen. Institut und Dokumentart werden über Erkennungstexte bestimmt, danach gilt das Mapping der Dokumentart. Eine CSV mit Buchungen aus mehreren Monaten wird nach Monaten aufgeteilt. Gescannte PDFs funktionieren nicht.</p><section class="card" data-drop="d"><div class="hd"><b>Dokumente einlesen</b></div><div class="dz"><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF-/CSV-Dateien wählen</span><input type="file" id="pf" accept="application/pdf,.pdf,text/csv,.csv" multiple hidden></label><span class="m">Beliebig viele PDF- und CSV-Dateien auf einmal wählen oder hierher ziehen.</span></div>${PRG?`<p class="m prg" role="status" style="margin:0">${prgText()}</p>`:''}</section><section class="card"><div class="hd"><b>Importübersicht</b></div>${PMSG?`<p class="m" role="status" style="margin:0 0 8px;color:var(--ac)">${mTxt(PMSG)}</p>`:''}${chips?`<div class="chips">${chips}</div><p class="m" style="margin:8px 0 0">Hervorgehoben sind Monate mit importierten PDFs. Gezählt werden gespeicherte Monate. Ein Klick öffnet den Monat.</p>`:'<p class="m" style="margin:0">Noch keine Monate gespeichert.</p>'}</section>${Object.keys(grp).length?`<section class="card"><div class="hd"><b>Übernehmen</b></div>${((ms,h)=>{if(ms.length<2)return h;const n=ms.reduce((a,m)=>{const d=mergeDocs(grp[m]);return a+d.notes.length+d.dups.length},0),o=SAC||PFO.has('g:monate');return `<div class="fg" style="margin-bottom:12px">${pfBtn('g:monate',`<b>Monate einzeln übernehmen</b><span class="ty">${ms.length} Monate${n?` · ${n} Hinweis${n===1?'':'e'}`:''}</span>`)}${o?`<div class="fb">${h}</div>`:''}</div>`})(Object.keys(grp),Object.keys(grp).sort().map(m=>`<div style="margin-bottom:12px"><div class="ih" style="margin-bottom:4px"><span>${m?'Monat '+mLink(m):'Monat nicht erkannt, es gilt '+mLink(ym)} · ${grp[m].length} Dokument(e)</span><button class="btn" style="margin:0" data-a="pg2" data-m="${esc(m)}">In Monatserfassung übernehmen</button></div>${(md=>md.notes.map(n=>`<p class="m" style="margin:0 0 4px">${mTxt(n)}</p>`).join('')+md.dups.map(n=>`<p class="neg m" style="margin:0 0 4px">${mTxt(n)}</p>`).join(''))(mergeDocs(grp[m]))}</div>`).join(''))}${saveAllHtml(grp)}<p class="m">Ob ein Wert den bestehenden ersetzt oder aufaddiert wird, steht am Feld der Dokumentart. Ohne eigene Einstellung werden Eingänge, Ausgänge, Einnahmen und Ausgaben zu anderen Importen addiert, Gesamtwert und Kontostand ersetzt. Beim Aufaddieren zählt derselbe Wert aus derselben Datei nur einmal.</p></section>`:''}${L.length?`<section class="card"><div class="hd"><b>Eingelesene Dateien</b><span class="ty" style="margin-left:auto">${L.length}</span></div>${pdfFiles(L)}</section>`:''}<h2>PDF-Arten je Institut</h2>${pdfCfg()}`}
+ return `<h2>PDF-/CSV-Import</h2><p class="s">PDF-Dokumente (mit Textlayer) und CSV-Exporte, zum Beispiel Depot- und Kontoauszüge, werden lokal im Browser gelesen und nicht hochgeladen. Institut und Dokumentart werden über Erkennungstexte bestimmt, danach gilt das Mapping der Dokumentart. Eine CSV mit Buchungen aus mehreren Monaten wird nach Monaten aufgeteilt. Gescannte PDFs funktionieren nicht.</p><section class="card" data-drop="d"><div class="hd"><b>Dokumente einlesen</b></div><div class="dz"><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF-/CSV-Dateien wählen</span><input type="file" id="pf" accept="application/pdf,.pdf,text/csv,.csv" multiple hidden></label><span class="m">Beliebig viele PDF- und CSV-Dateien auf einmal wählen oder hierher ziehen.</span></div>${altHtml()}${PRG?`<p class="m prg" role="status" style="margin:0">${prgText()}</p>`:''}</section><section class="card"><div class="hd"><b>Importübersicht</b></div>${PMSG?`<p class="m" role="status" style="margin:0 0 8px;color:var(--ac)">${mTxt(PMSG)}</p>`:''}${chips?`<div class="chips">${chips}</div><p class="m" style="margin:8px 0 0">Hervorgehoben sind Monate mit importierten PDFs. Gezählt werden gespeicherte Monate. Ein Klick öffnet den Monat.</p>`:'<p class="m" style="margin:0">Noch keine Monate gespeichert.</p>'}</section>${Object.keys(grp).length?`<section class="card"><div class="hd"><b>Übernehmen</b></div>${((ms,h)=>{if(ms.length<2)return h;const n=ms.reduce((a,m)=>{const d=mergeDocs(grp[m]);return a+d.notes.length+d.dups.length},0),o=SAC||PFO.has('g:monate');return `<div class="fg" style="margin-bottom:12px">${pfBtn('g:monate',`<b>Monate einzeln übernehmen</b><span class="ty">${ms.length} Monate${n?` · ${n} Hinweis${n===1?'':'e'}`:''}</span>`)}${o?`<div class="fb">${h}</div>`:''}</div>`})(Object.keys(grp),Object.keys(grp).sort().map(m=>`<div style="margin-bottom:12px"><div class="ih" style="margin-bottom:4px"><span>${m?'Monat '+mLink(m):'Monat nicht erkannt, es gilt '+mLink(ym)} · ${grp[m].length} Dokument(e)</span><button class="btn" style="margin:0" data-a="pg2" data-m="${esc(m)}">In Monatserfassung übernehmen</button></div>${(md=>md.notes.map(n=>`<p class="m" style="margin:0 0 4px">${mTxt(n)}</p>`).join('')+md.dups.map(n=>`<p class="neg m" style="margin:0 0 4px">${mTxt(n)}</p>`).join(''))(mergeDocs(grp[m]))}</div>`).join(''))}${saveAllHtml(grp)}<p class="m">Ob ein Wert den bestehenden ersetzt oder aufaddiert wird, steht am Feld der Dokumentart. Ohne eigene Einstellung werden Eingänge, Ausgänge, Einnahmen und Ausgaben zu anderen Importen addiert, Gesamtwert und Kontostand ersetzt. Treffen zwei Felder einer Maske dieselbe Stelle in der Datei, zählt sie nur einmal.</p></section>`:''}${L.length?`<section class="card"><div class="hd"><b>Eingelesene Dateien</b><span class="ty" style="margin-left:auto">${L.length}</span></div>${pdfFiles(L)}</section>`:''}<h2>PDF-Arten je Institut</h2>${pdfCfg()}`}
 /* Quelltexte: Der Text jeder eingelesenen PDF- und CSV-Datei wird anonymisiert in IndexedDB gespeichert (eigene Datenbank, localStorage wäre bei Hunderten Dateien zu klein).
    Das Original bleibt nur im Arbeitsspeicher, die Werte werden weiter daraus ermittelt.
    anon() ersetzt Treffer erst durch einzelne Zeichen aus dem privaten Unicode-Bereich, damit spätere Regeln sie nicht noch einmal finden, und am Ende durch Platzhalter wie [IBAN 1]. */
@@ -989,15 +1000,15 @@ function csvPrep(txt,T,pua,ids){
  // Namen aus den Spalten auch in Buchungstexten ersetzen
  if(ph.size)s=s.replace(new RegExp('(?<!\\p{L})(?:'+[...ph.keys()].slice(0,1000).sort((a,b)=>b.length-a.length).map(x=>reEsc(tidy(x))).join('|')+')(?!\\p{L})','giu'),m=>ph.get(m)||T('NAME',m.replace(/,/g,' ')));
  return s}
-/* Speicher: meta {id,name,inst,art,aid,ts,n,e:[{m,h,w:[{ziel,depot|tag,v}],miss}]} und text {id,t}. id = Fingerabdruck des Originaltexts,
+/* Speicher: meta {id,name,inst,art,aid,ts,n,e:[{m,h,w:[{ziel,depot|tag,v}],miss}],hm} (hm: jeder je vergebene Fingerabdruck nach Monat) und text {id,t}. id = Fingerabdruck des Originaltexts,
    h = Fingerabdruck wie in importe[].hash. Darüber findet ein übernommener Wert sein Dokument, auch bei Importen von früher, sobald das PDF erneut eingelesen wird. */
 let QDB=null,QM=new Map(),QH=new Map(),QERR='';
 var QV=null,QT=null,QDEL=null,QMSG='',QBAD=false; // QV: geöffnetes Dokument, QT: sein Text, QDEL: offene Löschfrage
 function qdb(){return QDB=QDB||new Promise((ok,no)=>{const r=indexedDB.open('finanzlogbuch-texte',1);r.onupgradeneeded=()=>{r.result.createObjectStore('meta',{keyPath:'id'});r.result.createObjectStore('text',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>{QDB=null;no(r.error)}})}
 async function qtx(mode,fn){const db=await qdb();return new Promise((ok,no)=>{const tx=db.transaction(['meta','text'],mode),q=fn(tx.objectStore('meta'),tx.objectStore('text'));tx.oncomplete=()=>ok(q&&q.result);tx.onerror=tx.onabort=()=>no(tx.error||Error('Speichern der Quelltexte fehlgeschlagen.'))})}
-function qIndex(){QH=new Map();QM.forEach(m=>{QH.set(m.id,m.id);m.e.forEach(x=>{if(x.h)QH.set(x.h,m.id)})})}
+function qIndex(){QH=new Map();QM.forEach(m=>{QH.set(m.id,m.id);m.e.forEach(x=>{if(x.h)QH.set(x.h,m.id)});for(const k in m.hm||{})QH.set(m.hm[k],m.id)})}
 async function qInit(){try{const L=await qtx('readonly',a=>a.getAll());L.forEach(m=>{if(!QM.has(m.id))QM.set(m.id,m)});qIndex()}catch(e){QERR=e.message||String(e)}
- if(QM.size&&(tab==='erfassen'||(tab==='daten'&&SUB==='quell'))&&!DIRTY&&!ED)render()}
+ if(QM.size&&(tab==='erfassen'||(tab==='daten'&&(SUB==='quell'||SUB==='pdf')))&&!DIRTY&&!ED)render()}
 /* Für den Sicherungsordner: 'fin2q' = ungesichert, 'fin2qx' = gelöschte Dokumente, die beim Abgleich mit dem Ordner nicht zurückkommen sollen */
 const qGone=()=>{try{return JSON.parse(localStorage.getItem('fin2qx')||'[]')}catch(e){return[]}};
 function qDirty(gone){try{localStorage.setItem('fin2q','1');if(gone)localStorage.setItem('fin2qx',JSON.stringify(gone.slice(-5000)))}catch(e){}if(!PRG)fsQueue()}
@@ -1009,14 +1020,65 @@ async function qSave(name,doc,es,neu){
   const id=doc.qid,T=qTerms(),r=es[0].res||{},old=QM.get(id);
   const L=[],full=neu?anon(doc.csv&&doc.text.length>2e6?doc.text.slice(0,doc.text.lastIndexOf('\n',2e6)):doc.text,T,L,doc.csv):'',m={id,...(doc.csv?{csv:1}:{}),name:neu?anonTerms(anon(name,T),L).slice(0,160):old.name,inst:r.inst?r.inst.name:'',art:r.art?r.art.name||'Ohne Name':'',aid:r.art?r.art.id:'',ts:neu?Date.now():old.ts,n:neu?(doc.csv?parseCsv(doc.text).rows.length:doc.pages.length):old.n,
    e:es.map(e=>({m:(e.res&&e.res.monat)||'',h:e.hash||'',w:e.res?e.res.werte.map(qVal):[],miss:e.res?e.res.miss.map(x=>anon(x,T).slice(0,200)):[]}))};
+  const hm={...qHm(old),...qHm(m)};if(Object.keys(hm).length)m.hm=hm;
   if(!neu&&JSON.stringify(old)===JSON.stringify(m))return;
   const t=neu?full.slice(0,2e6):null;
   await qtx('readwrite',(a,b)=>{a.put(m);if(t!=null)b.put({id,t})});
+  if(neu)PDFS=PDFS.filter(x=>x.q!==id); // die Originaldatei geht dem neu verarbeiteten Text vor
   QM.set(id,m);qIndex();QERR='';if(QT&&QT.id===id&&t!=null){QT.t=t;QT.f={o:[],art:'alle',n:0,von:1}}
   const g=qGone();qDirty(g.includes(id)?g.filter(x=>x!==id):null)
  }catch(e){QERR='Der Quelltext konnte nicht gespeichert werden: '+(e.message||e)}}
 /* Nach geänderter Import-Konfiguration: Ergebnisse der eingelesenen PDFs nachziehen */
-async function qRefresh(L){const D2=new Map();L.forEach(e=>{const k=e.csvText||(e.doc&&!e.doc.csv&&e.doc.qid?e.doc:null);if(k)D2.set(k,(D2.get(k)||[]).concat(e))});for(const[d,es]of D2)await qSave(es[0].file||es[0].name,typeof d==='string'?{csv:true,text:d}:d,es,false)}
+async function qRefresh(L){const D2=new Map();L.forEach(e=>{if(e.q)return;const k=e.csvText||(e.doc&&!e.doc.csv&&e.doc.qid?e.doc:null);if(k)D2.set(k,(D2.get(k)||[]).concat(e))});for(const[d,es]of D2)await qSave(es[0].file||es[0].name,typeof d==='string'?{csv:true,text:d}:d,es,false)}
+const qHm=m=>m?{...(m.hm||{}),...Object.fromEntries(m.e.filter(x=>x.m&&x.h).map(x=>[x.m,x.h]))}:{};
+/* Vorhandene Dokumente mit den aktuellen Masken neu verarbeiten, ohne die Dateien erneut zu wählen. Grundlage ist der anonymisierte Quelltext.
+   Darin können Namen und Nummern fehlen, nach denen eine Maske sucht. Deshalb wird jedes Ergebnis mit dem bisherigen verglichen (altLost), und fehlt etwas, bleibt der alte Wert bis zur Bestätigung.
+   Einträge tragen q = ID des Quelltexts und laufen sonst wie eingelesene Dateien durch die Liste. ALT = Ergebnis des letzten Durchlaufs. */
+let ALT=null;
+/* Bisheriger Fingerabdruck des Dokuments m im Monat k, zuerst der eines gespeicherten Imports */
+function altHash(m,k){if(!m)return '';const hm=qHm(m),H=new Set([m.id,...Object.values(hm)]),x=impOf(k).find(i=>H.has(i.hash));return x?x.hash:hm[k]||''}
+const wSum=L=>{const o=new Map();L.forEach(w=>{const k=wKey(w),x=o.get(k);if(x)x.v+=w.v;else o.set(k,{...w})});return o};
+/* Bisherige Werte, die jetzt fehlen oder (bei Bewegungen) kleiner sind */
+function altLost(alt,neu){const N=wSum(neu);return [...wSum(alt).values()].filter(w=>{const n=N.get(wKey(w));return !n||(ADD(w.ziel)&&Math.abs(n.v)<Math.abs(w.v)-0.005)})}
+const altSame=(a,b)=>{const A=wSum(a),B=wSum(b);return A.size===B.size&&[...A].every(([k,w])=>B.has(k)&&Math.abs(B.get(k).v-w.v)<0.005)};
+/* Ergebnis: L = Einträge für die Liste, gleich = Zahl der unveränderten Importe, orig = nur mit der Originaldatei möglich */
+async function altEntries(m,t,V){
+ const e={id:uid(),name:m.name,ctx:'d',use:false,q:m.id},out={L:[],gleich:0,orig:false},tk2=qTaken(),H=new Set([m.id,...Object.values(qHm(m)),...m.e.map(x=>x.h)]),imp=[...H].filter(h=>tk2.has(h));let doc,es;
+ try{
+  if(m.csv){doc={csv:true,text:t,qid:m.id};if(parseCsv(t).rows.length<m.n)return{...out,orig:true}; // beim Speichern gekürzt
+   es=await csvEntries(e,t,'d',V)}
+  else{const p=t.split(/^--- Seite (\d+) ---$/m);doc={text:t,qid:m.id,pages:[]};for(let i=1;i<p.length;i+=2)doc.pages.push({n:+p[i],lines:p[i+1].replace(/^\n|\n$/g,'').split('\n').map(text=>({text}))});
+   if(doc.pages.length<m.n)return{...out,orig:true};es=await pdfEntries(e,doc,'d',V)}
+ }catch(x){return{...out,orig:true}}
+ if(!es.length){es=[e];if(!m.csv)e.hash=m.id;e.dup=e.hash&&e.res.art?findDup(e,V):null;e.status=e.dup?'Duplikat':'fertig';
+  if((!e.res.art||e.error)&&(m.aid?qMask(m.aid):imp.length))return{...out,orig:true}} // bisher erkannt, im anonymisierten Text nicht mehr
+ let voll=true;const da=new Set(es.map(x=>x.hash));
+ if(imp.some(h=>!da.has(h)))out.orig=true;
+ es.forEach(x=>{if(!x.res.art){out.L.push(x);return}
+  const i=(tk2.get(x.hash)||{}).x,o=m.e.find(y=>y.m===(x.res.monat||'')),alt=i&&i.werte?i.werte:o&&(i||m.aid===x.res.art.id)?o.w:[],lost=altLost(alt,x.res.werte);if(lost.length||(o&&altLost(o.w,x.res.werte).length))voll=false;
+  if(i&&!x.dup&&lost.length){out.orig=true;return} // Nachtragen (luecke) nur, wenn sonst nichts fehlt
+  if(x.dup&&!x.dup.liste&&(!maskChanged(x)||altSame(alt,x.res.werte))){out.gleich++;return}
+  if(i&&i.name)x.name=i.name;if(lost.length)x.lost=lost;out.L.push(x)});
+ if(voll&&!out.orig)await qSave(m.name,doc,es,false);
+ else{ // Ergebnis nicht festhalten, nur neue Fingerabdrücke, damit übernommene Werte ihr Dokument finden
+  const old=qHm(m),hm={...Object.fromEntries(es.filter(x=>x.hash&&x.res.monat).map(x=>[x.res.monat,x.hash])),...old};
+  if(Object.keys(hm).length>Object.keys(old).length){const q={...m,hm};await qtx('readwrite',a=>{a.put(q)});QM.set(m.id,q);qIndex();qDirty()}}
+ return out}
+function altStart(){if(PRG||!QM.size)return IQ;PMSG='';SAC=false;ALT=null;PRG={n:QM.size,done:0,alt:1};const ids=[...QM.keys()];render();return IQ=IQ.then(()=>altRun(ids))}
+async function altRun(ids){
+ const r={n:0,gleich:0,orig:[],neu:0,ohne:qMissing()};PDFS=PDFS.filter(e=>!e.q);
+ try{const X=await qTexts(ids),da=new Set(PDFS.map(e=>e.doc&&e.doc.qid).filter(Boolean)),out=[];
+  for(let k=0;k<ids.length;k++){const m=QM.get(ids[k]);
+   if(m&&!da.has(m.id)){const a=X[k]?await altEntries(m,X[k],PDFS.concat(out)):{L:[],gleich:0,orig:true};out.push(...a.L);r.n++;r.gleich+=a.gleich;r.neu+=a.L.length;if(a.orig)r.orig.push(m.id)}
+   PRG.done++;document.querySelectorAll('.prg').forEach(x=>{x.textContent=prgText()});if(k%25===24)await new Promise(ok=>setTimeout(ok))}
+  PDFS=PDFS.concat(out);ALT=r}
+ catch(x){PRG.done=Math.max(PRG.done,ids.length);ALT={err:x.message||String(x)}}
+ prgEnd()}
+/* Knopf und Ergebnis in der Karte „Dokumente einlesen“ */
+function altHtml(){
+ const f=(k,t,L)=>L.length?`<div class="fg">${pfBtn('g:alt'+k,`<b class="neg">${t}</b><span class="ty">${L.length}</span>`)}${PFO.has('g:alt'+k)?`<div class="fb">${L.join('')}</div>`:''}</div>`:'',p=(n,ms)=>`<p class="m" style="margin:0 0 4px">${esc(n)} ${ms.map(k=>mLink(k)).join(' ')}</p>`;
+ const ohne=ALT&&!ALT.err?ALT.ohne:QM.size?[]:qMissing();if(!QM.size&&!ohne.length)return '';
+ return `<div style="margin-top:8px"><button class="btn o" style="margin:0 8px 6px 0" data-a="alt"${PRG||!QM.size?' disabled':''}>Vorhandene Dokumente neu verarbeiten</button><span class="m">${QM.size?`Wertet ${QM.size===1?'das gespeicherte Dokument':`alle ${QM.size} gespeicherten Dokumente`} mit den aktuellen Masken aus. Gespeichert wird erst, wenn du die Ergebnisse unten übernimmst.`:'Noch keine Quelltexte gespeichert. Lies die Dateien dafür einmal neu ein.'}</span>${ALT?ALT.err?`<p class="neg m" role="status">${esc(ALT.err)}</p>`:`<p class="m" role="status" style="margin:4px 0 8px;color:var(--ac)">${ALT.n} ${ALT.n===1?'Dokument':'Dokumente'} neu verarbeitet: ${ALT.neu?`${ALT.neu} ${ALT.neu===1?'Eintrag':'Einträge'} unten zum Prüfen`:'nichts Neues'}, ${ALT.gleich} ${ALT.gleich===1?'Import':'Importe'} unverändert.</p>${f('o','Nur mit der Originaldatei möglich',ALT.orig.map(id=>QM.get(id)).filter(Boolean).map(m=>p(m.name,[...new Set(m.e.map(e=>e.m).filter(Boolean))].slice(0,3))))}`:''}${f('m','Ohne gespeicherten Text',ohne.map(o=>p(o.x.name,[o.k])))}</div>`}
 /* Gespeicherter Monat eines Imports: Fingerabdruck → {monat, Import} */
 function qTaken(){const o=new Map();Object.keys(S.monate).sort().forEach(k=>(S.monate[k].importe||[]).forEach(x=>{if(x.hash)o.set(x.hash,{k,x})}));return o}
 const QG=[['unbekannt','Nicht erkannt',1],['luecke','Unvollständig',1],['offen','Nicht übernommen',1],['ok','Übernommen']];
@@ -1128,7 +1190,7 @@ async function qMerge(txt,alle){
  const hx=s=>/^[0-9a-f]{8,64}$/.test(s)?s:'',st=(s,n)=>String(s==null?'':s).slice(0,n),g=new Set(alle?[]:qGone()),T=qTerms(),neu=[];
  o.texte.slice(0,20000).forEach(m=>{if(!m||!hx(m.id)||QM.has(m.id)||g.has(m.id)||typeof m.t!=='string')return;
   const e=arr(m.e).map(x=>{x=x||{};return{m:/^\d{4}-(0[1-9]|1[0-2])$/.test(x.m)?x.m:'',h:hx(x.h),miss:arr(x.miss).map(y=>st(y,200)),w:arr(x.w).filter(w=>w&&Object.prototype.hasOwnProperty.call(ZL,w.ziel)&&typeof w.v==='number'&&isFinite(w.v)).map(w=>TZ[w.ziel]?{ziel:w.ziel,tag:ns(w.tag),v:w.v}:{ziel:w.ziel,depot:st(w.depot,60),v:w.v})}});
-  neu.push([{id:m.id,...(m.csv?{csv:1}:{}),name:anonTerms(st(m.name,160),T),inst:st(m.inst,60),art:st(m.art,60),aid:st(m.aid,40),ts:+m.ts||0,n:Math.trunc(+m.n)||1,e:e.length?e:[{m:'',h:'',w:[],miss:[]}]},anonTerms(m.t.slice(0,2e6),T)])});
+  neu.push([{id:m.id,...(m.csv?{csv:1}:{}),name:anonTerms(st(m.name,160),T),inst:st(m.inst,60),art:st(m.art,60),aid:st(m.aid,40),ts:+m.ts||0,n:Math.trunc(+m.n)||1,e:e.length?e:[{m:'',h:'',w:[],miss:[]}],...(m.hm&&typeof m.hm==='object'?{hm:Object.fromEntries(Object.entries(m.hm).filter(([k,h])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&hx(h)))}:{})},anonTerms(m.t.slice(0,2e6),T)])});
  if(neu.length){await qtx('readwrite',(a,b)=>{neu.forEach(([m,t])=>{a.put(m);b.put({id:m.id,t})})});neu.forEach(([m])=>QM.set(m.id,m));qIndex()}
  if(alle){const w=new Set(neu.map(x=>x[0].id));qDirty(qGone().filter(x=>!w.has(x)))}
  return neu.length}
@@ -1289,7 +1351,8 @@ document.addEventListener('click',async e=>{
   DIRTY=true;tab='erfassen';render();say(`${n} Feld(er) übernommen${miss?', '+miss+' Feld(er) ohne passendes Depot oder Konto in diesem Monat':''}. Bitte prüfen und speichern.`);return}
  if(a==='psa'||a==='psy'){if(a==='psa'&&+t.dataset.nd){SAC=true;const y=scrollY;render();scrollTo(0,y);return}const r=saveAllPdf(),y=scrollY;PMSG=(`${r.ms.length} Monat(e) gespeichert (${r.ms.join(', ')}), ${r.n} Feld(er) übernommen${r.miss?', '+r.miss+' ohne passendes Depot oder Konto':''}${r.skip?'. '+r.skip+' Dokument(e) ohne Monat ausgelassen':''}.`);render();scrollTo(0,y);return}
  if(a==='psc'){SAC=false;const y=scrollY;render();scrollTo(0,y);return}
- if(a==='pfr'){const M=PDFS.filter(e=>(e.ctx||'d')==='d'&&pdfGrp(e)==='maske'),v=M.some(e=>!e.force);M.forEach(e=>{e.force=v});const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='alt'){altStart();return}
+ if(a==='pfr'){const M=PDFS.filter(e=>(e.ctx||'d')==='d'&&pdfGrp(e)===(t.dataset.g||'maske')),v=M.some(e=>!e.force);M.forEach(e=>{e.force=v});const y=scrollY;render();scrollTo(0,y);return}
  if(a==='pfo'){const e=PDFS.find(x=>x.id===t.dataset.id);if(e){e.force=!e.force;const y=scrollY;render();scrollTo(0,y)}return}
  if(a==='jst'){const[ii,ai,fi2]=t.dataset.p.split('|'),A=((S.pdfi[ii]||{}).arten||[]).find(x=>x.id===ai),f=A&&A.felder.find(x=>x.id===fi2);if(!f)return;t.disabled=true;t.textContent='Testet…';await jsTest(A,f);const y=scrollY;render();scrollTo(0,y);return}
  if(a==='px'){SAC=false;PDFS=PDFS.filter(x=>x.id!==t.dataset.id);const y=scrollY;render();scrollTo(0,y);return}
