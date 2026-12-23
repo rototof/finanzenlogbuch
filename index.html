@@ -696,16 +696,17 @@ function srcTip(dp,z,cur){
  return ` data-src="1" title="${esc(t)}"`}
 /* CSV-Import: eine Transaktion pro Zeile, Werte über die Spaltennummer adressiert. Eine CSV kann mehrere Monate enthalten. */
 function decodeText(buf){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(_){t=new TextDecoder('windows-1252').decode(buf)}return t.replace(/^\uFEFF/,'')}
+/* row.at: Anfang und Ende jeder Zelle in txt, samt Anführungszeichen */
 function parseCsv(txt){
  const ls=txt.split(/\r?\n/).filter(l=>l.trim()).slice(0,20),cnt=(l,c)=>{let n=0,q=false;for(const ch of l){if(ch==='"')q=!q;else if(!q&&ch===c)n++}return n};
  let sep=';',bs=-1;for(const c of [';','\t',',','|']){const ns=ls.map(l=>cnt(l,c)),mn=Math.min(...ns);const sc=mn>0?mn*1000+ns.reduce((a,b)=>a+b,0):0;if(sc>bs){bs=sc;sep=c}}
- const rows=[];let row=[],cell='',q=false,st=0;
+ const rows=[];let row=[],cell='',q=false,st=0,cs=0,at=[];
  for(let i=0;i<txt.length;i++){const ch=txt[i];
   if(q){if(ch==='"'){if(txt[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
-  else if(ch==='"')q=true;else if(ch===sep){row.push(cell.trim());cell=''}
-  else if(ch==='\n'||ch==='\r'){row.raw=txt.slice(st,i);if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(cell.trim());cell='';if(row.some(x=>x))rows.push(row);row=[];st=i+1}
+  else if(ch==='"')q=true;else if(ch===sep){row.push(cell.trim());cell='';at.push([cs,i]);cs=i+1}
+  else if(ch==='\n'||ch==='\r'){row.raw=txt.slice(st,i);at.push([cs,i]);row.at=at;at=[];if(ch==='\r'&&txt[i+1]==='\n')i++;row.push(cell.trim());cell='';if(row.some(x=>x))rows.push(row);row=[];st=cs=i+1}
   else cell+=ch}
- row.raw=txt.slice(st);row.push(cell.trim());if(row.some(x=>x))rows.push(row);
+ row.raw=txt.slice(st);at.push([cs,txt.length]);row.at=at;row.push(cell.trim());if(row.some(x=>x))rows.push(row);
  return{csv:true,sep,rows,text:txt}}
 function cellNum(c){
  let t=String(c||'').replace(/\s|\u00a0|€|EUR/gi,'').replace(/^\+/,'');if(!t)return NaN;let neg=false;
@@ -775,7 +776,7 @@ async function readFiles(es,ctx){
  const pre=[];let nx=0;const fill=()=>{while(nx<es.length&&pre.length<PDFPAR){const q=readFile(es[nx++].f);q.catch(()=>{});pre.push(q)}};
  for(const e of es){fill();const q=pre.shift();e.status='liest…';
   try{const doc=await q;
-   if(isCsv(e.f)){const subs=await csvEntries(e,doc,ctx),k=PDFS.indexOf(e);if(subs.length&&k>=0)PDFS.splice(k,1,...subs);continue}
+   if(isCsv(e.f)){const subs=await csvEntries(e,doc,ctx),k=PDFS.indexOf(e);if(subs.length&&k>=0)PDFS.splice(k,1,...subs);await qSave(e.name,{csv:true,text:doc},subs.length?subs:[e],true);continue}
    if(!doc.text.replace(/--- Seite \d+ ---|\s/g,'').length)throw Error('Kein Textlayer gefunden. Gescannte PDFs werden nicht unterstützt.');
    doc.pages.forEach(p=>p.lines.forEach(l=>{delete l.items}));
    const subs=await pdfEntries(e,doc,ctx);if(subs.length){const k=PDFS.indexOf(e);if(k>=0)PDFS.splice(k,1,...subs);await qSave(e.name,doc,subs,true);continue}
@@ -819,7 +820,7 @@ function vPdf(){
  const ms=Object.keys(S.monate).sort();let chips='';
  if(ms.length){let[y,m]=ms[0].split('-').map(Number);const end=ms[ms.length-1];for(let k=0;k<240;k++){const key=y+'-'+String(m).padStart(2,'0'),im=(S.monate[key]&&S.monate[key].importe)||[];chips+=`<button class="chip${im.length?' ok':''}" data-a="go" data-m="${key}" title="${esc(im.length?im.map(x=>x.name).join(', '):S.monate[key]?'Keine PDFs importiert':'Monat nicht erfasst')}">${key} · ${im.length?im.length+' PDF':S.monate[key]?'–':'fehlt'}</button>`;if(key>=end)break;m++;if(m>12){m=1;y++}}}
  return `<h2>PDF-/CSV-Import</h2><p class="s">PDF-Dokumente (mit Textlayer) und CSV-Exporte, zum Beispiel Depot- und Kontoauszüge, werden lokal im Browser gelesen und nicht hochgeladen. Institut und Dokumentart werden über Erkennungstexte bestimmt, danach gilt das Mapping der Dokumentart. Eine CSV mit Buchungen aus mehreren Monaten wird nach Monaten aufgeteilt. Gescannte PDFs funktionieren nicht.</p><section class="card" data-drop="d"><div class="hd"><b>Dokumente einlesen</b></div><div class="dz"><label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">PDF-/CSV-Dateien wählen</span><input type="file" id="pf" accept="application/pdf,.pdf,text/csv,.csv" multiple hidden></label><span class="m">Beliebig viele PDF- und CSV-Dateien auf einmal wählen oder hierher ziehen.</span></div>${PRG?`<p class="m prg" role="status" style="margin:0">${prgText()}</p>`:''}</section><section class="card"><div class="hd"><b>Importübersicht</b></div>${PMSG?`<p class="m" role="status" style="margin:0 0 8px;color:var(--ac)">${mTxt(PMSG)}</p>`:''}${chips?`<div class="chips">${chips}</div><p class="m" style="margin:8px 0 0">Hervorgehoben sind Monate mit importierten PDFs. Gezählt werden gespeicherte Monate. Ein Klick öffnet den Monat.</p>`:'<p class="m" style="margin:0">Noch keine Monate gespeichert.</p>'}</section>${Object.keys(grp).length?`<section class="card"><div class="hd"><b>Übernehmen</b></div>${((ms,h)=>{if(ms.length<2)return h;const n=ms.reduce((a,m)=>{const d=mergeDocs(grp[m]);return a+d.notes.length+d.dups.length},0),o=SAC||PFO.has('g:monate');return `<div class="fg" style="margin-bottom:12px">${pfBtn('g:monate',`<b>Monate einzeln übernehmen</b><span class="ty">${ms.length} Monate${n?` · ${n} Hinweis${n===1?'':'e'}`:''}</span>`)}${o?`<div class="fb">${h}</div>`:''}</div>`})(Object.keys(grp),Object.keys(grp).sort().map(m=>`<div style="margin-bottom:12px"><div class="ih" style="margin-bottom:4px"><span>${m?'Monat '+mLink(m):'Monat nicht erkannt, es gilt '+mLink(ym)} · ${grp[m].length} Dokument(e)</span><button class="btn" style="margin:0" data-a="pg2" data-m="${esc(m)}">In Monatserfassung übernehmen</button></div>${(md=>md.notes.map(n=>`<p class="m" style="margin:0 0 4px">${mTxt(n)}</p>`).join('')+md.dups.map(n=>`<p class="neg m" style="margin:0 0 4px">${mTxt(n)}</p>`).join(''))(mergeDocs(grp[m]))}</div>`).join(''))}${saveAllHtml(grp)}<p class="m">Ob ein Wert den bestehenden ersetzt oder aufaddiert wird, steht am Feld der Dokumentart. Ohne eigene Einstellung werden Eingänge, Ausgänge, Einnahmen und Ausgaben zu anderen Importen addiert, Gesamtwert und Kontostand ersetzt. Beim Aufaddieren zählt derselbe Wert aus derselben Datei nur einmal.</p></section>`:''}${L.length?`<section class="card"><div class="hd"><b>Eingelesene Dateien</b><span class="ty" style="margin-left:auto">${L.length}</span></div>${pdfFiles(L)}</section>`:''}<h2>PDF-Arten je Institut</h2>${pdfCfg()}`}
-/* Quelltexte: Der Text jedes eingelesenen PDFs wird anonymisiert in IndexedDB gespeichert (eigene Datenbank, localStorage wäre bei Hunderten Dateien zu klein).
+/* Quelltexte: Der Text jeder eingelesenen PDF- und CSV-Datei wird anonymisiert in IndexedDB gespeichert (eigene Datenbank, localStorage wäre bei Hunderten Dateien zu klein).
    Das Original bleibt nur im Arbeitsspeicher, die Werte werden weiter daraus ermittelt.
    anon() ersetzt Treffer erst durch einzelne Zeichen aus dem privaten Unicode-Bereich, damit spätere Regeln sie nicht noch einmal finden, und am Ende durch Platzhalter wie [IBAN 1]. */
 const QPH=/(\[(?:IBAN|KONTO|NUMMER|KARTE|NAME|ADRESSE|E-MAIL|TELEFON|ENTFERNT)(?: \d+)?\])/;
@@ -852,10 +853,10 @@ function nameAt(s){
  return o}
 const nameCore=o=>o.map(w=>w.replace(/,$/,'')).filter(w=>!QTI.test(w)&&!new RegExp('^'+QVN+'$','iu').test(w));
 /* out: nimmt die im Text gefundenen Namen und Nummern auf, damit sie auch im Dateinamen verschwinden */
-function anon(text,terms,out){
- const tok=[],ix=new Map(),T=(kind,v)=>{const k=kind+'|'+String(v).replace(/[\s,_-]+/g,' ').toLowerCase();let i=ix.get(k);if(i==null){i=tok.length;if(i>=6000)return '[ENTFERNT]';const n=tok.filter(x=>x.kind===kind).length+1;tok.push({kind,n});ix.set(k,i)}return String.fromCharCode(0xE000+i)};
+function anon(text,terms,out,csv){
+ const tok=[],ix=new Map(),cn={},T=(kind,v)=>{const k=kind+'|'+String(v).replace(/[\s,_-]+/g,' ').toLowerCase();let i=ix.get(k);if(i==null){i=tok.length;if(i>=6000)return '[ENTFERNT]';const n=cn[kind]=(cn[kind]||0)+1;tok.push({kind,n});ix.set(k,i)}return String.fromCharCode(0xE000+i)};
  const nl=(m,t)=>t+(m.includes('\n')?'\n':''),ids=new Set(),names=new Set(),seg=l=>[...l.matchAll(/\S+(?: \S+)*/g)].map(m=>m[0]);
- let s=String(text).replace(/[\uE000-\uF8FF]/g,'•');
+ const pua=x=>String(x).replace(/[\uE000-\uF8FF]/g,'•');let s=csv?csvPrep(text,T,pua,ids):pua(text);
  s=s.replace(/[\w.+%-]+@[\w-]+(?:\.[\w-]+)+/g,m=>T('E-MAIL',m));
  // IBAN: DE in üblicher Schreibweise immer, sonst nur mit gültiger Prüfziffer
  const idk=v=>v.replace(/[^0-9a-z]/gi,'').toUpperCase();
@@ -883,9 +884,10 @@ function anon(text,terms,out){
     if(/^\d{1,4}$/.test(v)){const q=/^\d{1,4}(?: \d{2,4}){1,5}(?![\d.,]|\p{L})/u.exec(rest);if(q&&dg(q[0])>=6)v=q[0]} // in Gruppen geschrieben
     if(dg(v)<(x?3:6))v=null}
    if(v)L[i]=L[i].slice(0,e+g)+take(v)+rest.slice(v.length);
-   else if(x){const n=longIds(L[i],e);if(n!==L[i])L[i]=n;else if(L[i+1]!=null)L[i+1]=longIds(L[i+1],0)}}}
+   else if(x&&!csv){const n=longIds(L[i],e);if(n!==L[i])L[i]=n;else if(L[i+1]!=null)L[i+1]=longIds(L[i+1],0)}}}
  s=L.join('\n');
- [...ids].sort((a,b)=>b.length-a.length).forEach(d=>{s=s.replace(new RegExp('(?<![\\d.,])'+[...d].join('[ ./-]?')+'(?!\\d|[.,]\\d)','g'),m=>T('KONTO',idk(m)))});
+ if(csv)s=s.replace(/(?<![\d.,])\d{6,}(?!\d|[.,]\d)/g,m=>ids.has(m)?T('KONTO',m):m); // ein Durchlauf, eine CSV kann Tausende Nummern enthalten
+ else [...ids].sort((a,b)=>b.length-a.length).forEach(d=>{s=s.replace(new RegExp('(?<![\\d.,])'+[...d].join('[ ./-]?')+'(?!\\d|[.,]\\d)','g'),m=>T('KONTO',idk(m)))});
  s=s.replace(/(?<![\p{L}\d.,])[A-Z]{0,4}\d{8,}(?!\d|[.,]\d| ?(?:EUR|USD|€|Stück|Stk))/gu,m=>QISIN.test(m)||isYmd(m)?m:T('NUMMER',m));
  // Personen und Anschriften. Erst Namen sammeln, dann überall im Dokument ersetzen.
  const learn=o=>nameCore(o).forEach(w=>{const c=w.replace(/\.$/,'');if(c.length>=2&&w.slice(-1)!=='.')names.add(c)});
@@ -896,9 +898,9 @@ function anon(text,terms,out){
  const PLZU=/^(?:D-|DE-)?\d{5} {1,2}(?!(?:EUR|USD|CHF|GBP|STK|ST)(?!\p{L}))[A-ZÄÖÜ][A-ZÄÖÜß .\/()-]{2,}$/u,plz=m=>QCO.test(m)||QST.test(m.replace(/^\S+ +/,''))?m:T('ADRESSE',m); // „12500 Vanguard Funds“ ist eine Stückzahl
  L.forEach((l,i)=>{const sg=seg(l);
   sg.forEach(q=>{
-   if(/^(?:Herrn?|Frau|Familie|Eheleute|Frau und Herrn?|Herrn? und Frau)$/i.test(q)&&L[i+1]!=null){const o=nameAt(seg(L[i+1])[0]||'');if(nameCore(o).length)learn(o)}
+   if(/^(?:Herrn?|Frau|Familie|Eheleute|Frau und Herrn?|Herrn? und Frau)$/i.test(q)&&!csv&&L[i+1]!=null){const o=nameAt(seg(L[i+1])[0]||'');if(nameCore(o).length)learn(o)}
    // Anschriftenfeld: Zeile mit PLZ und Ort, darüber Straße, darüber Namen
-   if(!/^(?:D-|DE-)?\d{5} /.test(q)||!(q.search(PLZ)===0||PLZU.test(q)))return;
+   if(csv||!/^(?:D-|DE-)?\d{5} /.test(q)||!(q.search(PLZ)===0||PLZU.test(q)))return;
    let j=i-1,hit=false;while(j>=0&&!L[j].trim()&&i-j<3)j--;if(j<0)return;
    L[j]=L[j].replace(/\S+(?: \S+)*/g,x=>{if(!/^(?:[A-ZÄÖÜ][\p{L}.'-]+)(?: [\p{L}.'-]+){0,4} \d{1,4} ?[a-zA-Z]?(?: ?[-\/] ?\d{1,4} ?[a-zA-Z]?)?$/u.test(x)||/^(?:Seite|Blatt|Nr|Auszug|Ausgabe)/i.test(x))return x;hit=true;return T('ADRESSE',x)});
    if(!hit)return;for(let n=0;n<4&&--j>=0;n++){const f=seg(L[j]).map(seg1).filter(Boolean);f.forEach(learn);if(!f.length&&!/^\s*(?:Herrn?|Frau|Firma|Familie|Eheleute)?\s*$/i.test(L[j])&&n)break}});
@@ -907,7 +909,7 @@ function anon(text,terms,out){
   for(const m of l.matchAll(/(?<!\p{L})((?:Konto|Depot|Karten)?inhaber(?:in|s)?|Auftraggeber(?:in|s)?|(?:Zahlungs)?empfänger(?:in|s)?|Begünstigte[rn]?|Zahlungspflichtige[rn]?|Versicherte(?: Person|r|n)?|Kund(?:e|in)|Vorname|Nachname|Geburtsname|Ansprechpartner(?:in)?|(?:Kunden)?berater(?:in)?)(?!\p{L})(\s*:?)\s*/giu)){
    const q=l.slice(m.index+m[0].length).split(/ {2,}/)[0],o=nameAt(q),c=nameCore(o);
    if(c.length&&!QCO.test(q)&&(c.length>1||/:/.test(m[2])||/name/i.test(m[1])))learn(o);
-   else if(!c.length&&/inhaber|versichert/i.test(m[1])&&L[i+1]!=null)seg(L[i+1]).map(seg1).filter(Boolean).forEach(learn)}});
+   else if(!csv&&!c.length&&/inhaber|versichert/i.test(m[1])&&L[i+1]!=null)seg(L[i+1]).map(seg1).filter(Boolean).forEach(learn)}});
  s=L.join('\n').replace(PLZ,plz).split('\n').map(l=>l.replace(/\S+(?: \S+)*/g,q=>PLZU.test(q)?plz(q):q)).join('\n').replace(STR,m=>T('ADRESSE',m)).replace(/(?<!\p{L})Postfach(?: \d{2,3}){1,4}(?!\d|[.,]\d)/gu,m=>T('ADRESSE',m));
  if(out)out.push(...[...names].filter(n=>n.length>2),...ids);
  if(names.size){const w=[...new Set([...names].flatMap(n=>[n,n.toUpperCase(),n[0].toUpperCase()+n.slice(1).toLowerCase()]))].sort((a,b)=>b.length-a.length).map(reEsc).join('|');
@@ -918,7 +920,28 @@ function anon(text,terms,out){
   if(QCO.test(m+all.slice(p+m.length,p+m.length+22).split(/\n| {2}/)[0]))return m;const o=nameAt(m);return o.length>1?T('NAME',o.join(' '))+m.slice(o.join(' ').length):m});
  s=s.replace(new RegExp(`(?<!\\p{L})[A-ZÄÖÜ][\\p{L}'’-]+, ?(?:${F})(?!\\p{L})`,'gu'),m=>QST.test(m)?m:T('NAME',m));
  s=s.replace(/[\uE000-\uF8FF]/g,c=>{const x=tok[c.charCodeAt(0)-0xE000];return x?`[${x.kind} ${x.n}]`:c});
- return anonTerms(s,terms||[])}
+ s=anonTerms(s,terms||[]);const sep=csv&&csvSep(text);return csv?s.replace(/ {3}([\u241E\u241F]) {3}/g,(m,c)=>c==='\u241E'?'"':sep):s}
+/* Spalten einer CSV mit persönlichen Angaben, erkannt an der Überschrift */
+const QCH=[['IBAN',/iban/i],['KONTO',/(?:konto|depot|kunden|account|customer|karten|card)[\s._-]*(?:nummer|nr|no|num|id|kennung|number)|^(?:konto|gegenkonto|account|kto\.?)$|mandat|gl[äa]ubiger|creditor|end-?to-?end|kundenreferenz/i],['ADRESSE',/adresse|anschrift|stra(?:ß|ss)e|street|address|^(?:ort|plz|stadt|city|zip)$|postleitzahl|postal/i],['NAME',/auftraggeber|empf[äa]nger|beg[üu]nstig|zahlungs(?:beteiligt|pflicht|partner)|inhaber|counterparty|gegenpartei|kontrahent|payee|payer|sender|recipient|beneficiary|holder|vorname|nachname|first.?name|last.?name|^(?:partner|kunde)$/i]];
+const csvKind=c=>c.length>60||/\d{4}/.test(c)?'':(QCH.find(x=>x[1].test(c))||[''])[0];
+const csvSep=t=>parseCsv(t.split('\n').slice(0,40).join('\n')).sep;
+/* CSV für anon() vorbereiten: Zellen in Spalten mit persönlichen Angaben ersetzen. Trennzeichen und Anführungszeichen werden zu Marken mit Abstand, damit keine Regel über eine Zelle hinausgreift. */
+function csvPrep(txt,T,pua,ids){
+ const R=parseCsv(txt).rows,hd=R.findIndex(x=>x.filter(c=>c&&!/\d/.test(c)).length>=Math.max(2,x.length*.6)&&x.length>2&&x.some(c=>csvKind(c)||/datum|date|betrag|amount|valuta/i.test(c))),K=hd>=0?R[hd].map(csvKind):[],ph=new Map(),
+  A='   \u241E   ',B='   \u241F   ',tidy=x=>pua(x).replace(/[\u241E\u241F]/g,' ').replace(/\s*[\r\n]+\s*/g,' ');
+ const cell=(kind,c,x)=>{ // Ersatz für den Zelleninhalt, null = bleibt für die übrigen Regeln
+  if(!x||cellMonth(x)&&!/[\p{L}]/u.test(x))return null;
+  if(kind==='IBAN'||kind==='KONTO')return /\d.*\d.*\d/.test(x)&&!/\d[.,]\d{1,2}$/.test(x)&&!QISIN.test(x)?(/^\d{6,}$/.test(x.replace(/\s/g,''))&&ids.add(x.replace(/\s/g,'')),T(kind,x.replace(/\s/g,'').toUpperCase())):null;
+  if(kind==='ADRESSE')return /[\p{L}\d]/u.test(x)?T(kind,x):null;
+  if(kind==='NAME'&&!QCO.test(x)&&/\p{L}/u.test(x)&&!/\d/.test(x)){const t=T(kind,x.replace(/,/g,' '));if(/\p{L}[\s,]+\p{L}/u.test(x))ph.set(x,t);return t}
+  return null};
+ let s=R.map((row,i)=>row.at.map(([a,b],j)=>{
+  // vor der Kopfzeile oder in kurzen Zeilen steht die Beschriftung links vom Wert
+  const kind=(i>hd&&hd>=0&&row.length===K.length?K[j]:'')||((i<hd||hd<0||row.length<3)&&j?csvKind(row[j-1]):''),raw=txt.slice(a,b),m=/^(\s*")([\s\S]*)("\s*)$/.exec(raw),v=kind&&i!==hd?cell(kind,j,row[j]):null,y=v||tidy(m?m[2]:raw);
+  return m?A+y+A:y}).join(B)).join('\n');
+ // Namen aus den Spalten auch in Buchungstexten ersetzen
+ if(ph.size)s=s.replace(new RegExp('(?<!\\p{L})(?:'+[...ph.keys()].slice(0,1000).sort((a,b)=>b.length-a.length).map(x=>reEsc(tidy(x))).join('|')+')(?!\\p{L})','giu'),m=>ph.get(m)||T('NAME',m.replace(/,/g,' ')));
+ return s}
 /* Speicher: meta {id,name,inst,art,aid,ts,n,e:[{m,h,w:[{ziel,depot|tag,v}],miss}]} und text {id,t}. id = Fingerabdruck des Originaltexts,
    h = Fingerabdruck wie in importe[].hash. Darüber findet ein übernommener Wert sein Dokument, auch bei Importen von früher, sobald das PDF erneut eingelesen wird. */
 let QDB=null,QM=new Map(),QH=new Map(),QERR='';
@@ -932,12 +955,12 @@ async function qInit(){try{const L=await qtx('readonly',a=>a.getAll());L.forEach
 const qGone=()=>{try{return JSON.parse(localStorage.getItem('fin2qx')||'[]')}catch(e){return[]}};
 function qDirty(gone){try{localStorage.setItem('fin2q','1');if(gone)localStorage.setItem('fin2qx',JSON.stringify(gone.slice(-5000)))}catch(e){}if(!PRG)fsQueue()}
 const qVal=w=>TZ[w.ziel]?{ziel:w.ziel,tag:w.tag,v:w.v}:{ziel:w.ziel,depot:w.depot,v:w.v};
-/* Ein eingelesenes PDF speichern. es: seine Einträge (einer je Monat). neu=false: nur das Ergebnis der Auswertung aktualisieren. */
+/* Eine eingelesene Datei speichern, doc = PDF-Dokument oder {csv:true,text}. es: seine Einträge (einer je Monat). neu=false: nur das Ergebnis der Auswertung aktualisieren. */
 async function qSave(name,doc,es,neu){
  try{
-  if(!neu&&!QM.has(doc.qid))return;
-  const id=doc.qid=doc.qid||await pdfHash(doc.text),T=qTerms(),r=es[0].res||{},old=QM.get(id);
-  const L=[],full=anon(doc.text,T,L),m={id,name:anonTerms(anon(name,T),L).slice(0,160),inst:r.inst?r.inst.name:'',art:r.art?r.art.name||'Ohne Name':'',aid:r.art?r.art.id:'',ts:neu?Date.now():old.ts,n:doc.pages.length,
+  doc.qid=doc.qid||await pdfHash(doc.text);if(!neu&&!QM.has(doc.qid))return;
+  const id=doc.qid,T=qTerms(),r=es[0].res||{},old=QM.get(id);
+  const L=[],full=neu?anon(doc.csv&&doc.text.length>2e6?doc.text.slice(0,doc.text.lastIndexOf('\n',2e6)):doc.text,T,L,doc.csv):'',m={id,...(doc.csv?{csv:1}:{}),name:neu?anonTerms(anon(name,T),L).slice(0,160):old.name,inst:r.inst?r.inst.name:'',art:r.art?r.art.name||'Ohne Name':'',aid:r.art?r.art.id:'',ts:neu?Date.now():old.ts,n:neu?(doc.csv?parseCsv(doc.text).rows.length:doc.pages.length):old.n,
    e:es.map(e=>({m:(e.res&&e.res.monat)||'',h:e.hash||'',w:e.res?e.res.werte.map(qVal):[],miss:e.res?e.res.miss.map(x=>anon(x,T).slice(0,200)):[]}))};
   if(!neu&&JSON.stringify(old)===JSON.stringify(m))return;
   const t=neu?full.slice(0,2e6):null;
@@ -946,57 +969,66 @@ async function qSave(name,doc,es,neu){
   const g=qGone();qDirty(g.includes(id)?g.filter(x=>x!==id):null)
  }catch(e){QERR='Der Quelltext konnte nicht gespeichert werden: '+(e.message||e)}}
 /* Nach geänderter Import-Konfiguration: Ergebnisse der eingelesenen PDFs nachziehen */
-async function qRefresh(L){const D2=new Map();L.forEach(e=>{if(e.doc&&!e.doc.csv&&e.doc.qid)D2.set(e.doc,(D2.get(e.doc)||[]).concat(e))});for(const[d,es]of D2)await qSave(es[0].file||es[0].name,d,es,false)}
+async function qRefresh(L){const D2=new Map();L.forEach(e=>{const k=e.csvText||(e.doc&&!e.doc.csv&&e.doc.qid?e.doc:null);if(k)D2.set(k,(D2.get(k)||[]).concat(e))});for(const[d,es]of D2)await qSave(es[0].file||es[0].name,typeof d==='string'?{csv:true,text:d}:d,es,false)}
 /* Gespeicherter Monat eines Imports: Fingerabdruck → {monat, Import} */
 function qTaken(){const o=new Map();Object.keys(S.monate).sort().forEach(k=>(S.monate[k].importe||[]).forEach(x=>{if(x.hash)o.set(x.hash,{k,x})}));return o}
 const QG=[['unbekannt','Nicht erkannt',1],['luecke','Unvollständig',1],['offen','Nicht übernommen',1],['ok','Übernommen']];
 function qGrp(m,tk2){if(!m.inst||!m.art)return 'unbekannt';
  if(m.e.some(e=>!e.m||e.miss.length||!e.w.length))return 'luecke';
  return m.e.every(e=>tk2.has(e.h))?'ok':'offen'}
-/* Importe aus PDFs, zu denen kein Quelltext gespeichert ist (vor dieser Funktion eingelesen oder gelöscht) */
-function qMissing(){const o=[];Object.keys(S.monate).sort().forEach(k=>(S.monate[k].importe||[]).forEach(x=>{if(!/\.csv(?: · \d{4}-\d{2})?$/i.test(x.name)&&!QH.has(x.hash))o.push({k,x})}));return o}
+/* Importe, zu denen kein Quelltext gespeichert ist (vor dieser Funktion eingelesen oder gelöscht) */
+function qMissing(){const o=[];Object.keys(S.monate).sort().forEach(k=>(S.monate[k].importe||[]).forEach(x=>{if(!QH.has(x.hash))o.push({k,x})}));return o}
 /* Quellen eines Feldes im offenen Monat: [{id,name,v}] */
 function qSrc(z,dp){const k=z+'|'+(TZ[z]?tk(dp):dp),o=[];(D.importe||[]).forEach(x=>{const id=QH.get(x.hash);if(id)(x.werte||[]).forEach(w=>{if(wKey(w)===k)o.push({id,name:x.name,v:w.v})})});return o}
 const QI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6v18h12V7zM14 3v4h4M9 12h6M9 16h6"/></svg>';
 /* Knopf im Betragsfeld, öffnet den Quelltext */
 function qBtn(z,dp){return qSrc(z,dp).length?`<button type="button" class="qs" data-a="qs" data-z="${z}" data-k="${esc(dp)}" aria-label="Quelltext anzeigen" title="Quelltext anzeigen">${QI}</button>`:''}
 /* Fundstellen eines Werts: Zahlen gleichen Betrags, sonst (Summen) die Zeilen mit dem Suchtext der Einlesemaske. Ergebnis [[von,bis]] */
-function qFind(t,w,aid){
+function qFind(t,w,M){
+ const aid=M.aid;if(M.csv)return qFindCsv(t,w,aid);
  const c=Math.round(Math.abs(w.v)*100),o=[],num2=s=>{const e=/\.\d{1,2}$/.test(s)&&!/,\d{1,2}$/.test(s);return parseFloat(e?s.replace(/,/g,''):s.replace(/\./g,'').replace(',','.'))};
  for(const m of t.matchAll(/(?<![\d.,])\d[\d.,]*[.,]\d{2,}(?![\d]|[.,]\d)/g))if(Math.round(num2(m[0])*100)===c)o.push([m.index,m.index+m[0].length]);
  if(o.length)return{o};
- let a=null;for(const i in S.pdfi)a=a||S.pdfi[i].arten.find(x=>x.id===aid);
+ const a=qMask(aid);
  const F=((a&&a.felder)||[]).filter(f=>f.mod!=='js'&&f.suche&&f.ziel===w.ziel&&(TZ[w.ziel]?tk(fieldTag(a,f))===tk(w.tag):f.depot===w.depot));let p=0,nx=false;
  t.split('\n').forEach(l=>{const h=F.filter(f=>l.toLowerCase().includes(f.suche.toLowerCase()));if((h.length||nx)&&l)o.push([p,p+l.length]);nx=h.some(f=>f.zeile===1);p+=l.length+1});
  return{o,sum:true}}
+/* CSV: Zellen mit genau diesem Wert im Monat w.m, sonst die Zellen, die nach der Einlesemaske dazu zählen */
+const qMask=id=>{for(const i in S.pdfi){const a=S.pdfi[i].arten.find(x=>x.id===id);if(a)return a}return null};
+function qFindCsv(t,w,aid){
+ const a=qMask(aid),R=parseCsv(t).rows.filter(x=>!w.m||rowMonth(a||{},x)===w.m),c=Math.round(Math.abs(w.v)*100),eq=v=>Math.round(Math.abs(v)*100)===c;
+ const F=((a&&a.felder)||[]).filter(f=>f.mod!=='js'&&f.ziel===w.ziel&&(TZ[w.ziel]?tk(fieldTag(a,f))===tk(w.tag):f.depot===w.depot)),z=[];
+ F.forEach(f=>R.forEach(x=>{const q=(f.suche||'').toLowerCase();if(q&&!(x.join(' ')+'\n'+x.raw).toLowerCase().includes(q))return;const v=csvVal(f,x);if(isNaN(v))return;let j=f.pos-1;if(f.pos===-1)for(j=x.length-1;j>=0&&(cellMonth(x[j])||isNaN(cellNum(x[j])));j--);z.push({at:x.at[j],v})}));
+ const g=z.filter(x=>eq(x.v));if(g.length)return{o:g.map(x=>x.at)};if(z.length)return{o:z.map(x=>x.at),sum:true};
+ return{o:R.flatMap(x=>x.map((y,j)=>!cellMonth(y)&&eq(cellNum(y))?x.at[j]:null).filter(Boolean))}}
 function qMark(t,R){let h='',p=0;R.slice().sort((a,b)=>a[0]-b[0]).forEach(([a,b])=>{if(a<p)return;h+=esc(t.slice(p,a))+'<mark>'+esc(t.slice(a,b))+'</mark>';p=b});return h+esc(t.slice(p))}
 async function qOpen(id,x){QV={...(x||{}),id};QT=null;QDEL=null;tab='daten';SUB='quell';
  try{const r=await qtx('readonly',(a,b)=>b.get(id));QT={id,t:r?r.t:''}}catch(e){QT={id,t:''};QERR=e.message||String(e)}
  render();const p=$('#qt'),m=p&&p.querySelector('mark');if(m)p.scrollTop=m.offsetTop-p.clientHeight/3;const y=$('#qd');if(y)y.scrollIntoView({block:'start'})}
 function qView(){
  const m=QV&&QM.get(QV.id);if(!m)return '';
- const tk2=qTaken(),t=QT&&QT.id===m.id?QT.t:'',f=QV.v!=null?qFind(t,QV,m.aid):null,src=QV.src||[];
+ const tk2=qTaken(),t=QT&&QT.id===m.id?QT.t:'',f=QV.v!=null?qFind(t,QV,m):null,src=QV.src||[];
  const rows=m.e.flatMap((e,i)=>{const h=tk2.get(e.h);return(e.w.length?e.w:[null]).map((w,j)=>`<tr><td>${e.m?mLink(e.m):'ohne Monat'}</td><td style="text-align:left">${w?esc(wLabel(w)):'Keine Werte gefunden'}</td><td>${w?`<button class="ml" data-a="qw" data-e="${i}" data-w="${j}" title="Im Text zeigen">${eur(w.v)}</button>`:''}</td><td>${h?'übernommen':'nicht übernommen'}</td></tr>`)}).join('');
  const miss=[...new Set(m.e.flatMap(e=>e.miss))];
- return `<section class="card" id="qd" style="border-top:3px solid var(--ac)"><div class="hd"><b class="pn" title="${esc(m.name)}">${esc(m.name)}</b><button class="tb" data-a="qc" style="margin-left:auto">Schließen</button></div>${QV.back?`<button class="btn o" data-a="qb">Zurück zu ${esc(mLong(ym))}</button>`:''}${src.length>1?`<p class="m" style="margin:0 0 6px">Dieser Wert stammt aus ${src.length} Stellen:</p><div class="chips" style="margin-bottom:10px">${src.map((q,i)=>`<button class="chip${i===QV.i?' ok':''}" data-a="qi" data-n="${i}">${esc(q.name)} · ${eur(q.v)}</button>`).join('')}</div>`:''}<p class="m" style="margin:0 0 6px">${esc([m.inst||'Institut nicht erkannt',m.art||'Dokumentart nicht erkannt',m.n+(m.n===1?' Seite':' Seiten'),'eingelesen am '+new Date(m.ts).toLocaleDateString('de-DE')].join(' · '))}</p>${m.inst&&m.art?`<div class="tw"><table><tr><th>Monat</th><th style="text-align:left">Feld</th><th>Wert</th><th>Stand</th></tr>${rows}</table></div>`:''}${miss.length?`<p class="neg m">Nicht gefunden: ${miss.map(esc).join(', ')}</p>`:''}${f?`<p class="m" role="status" style="margin:8px 0 4px">${f.o.length?(f.sum?`${eur(QV.v)} steht so nicht im Text, vermutlich eine Summe. Markiert sind die Zeilen mit dem Suchtext der Dokumentart.`:`${eur(QV.v)} ist im Text markiert${f.o.length>1?` (${f.o.length} Stellen)`:''}.`):`${eur(QV.v)} steht so nicht im Text, zum Beispiel weil der Wert eine Summe oder das Ergebnis von eigenem JavaScript ist.`}</p>`:''}<pre class="qt" id="qt" tabindex="0" aria-label="Quelltext">${QT?qMark(t,f?f.o:[]):'Lädt…'}</pre><button class="tb" data-a="qk">Text kopieren</button>${QDEL===m.id?`<span class="cf">Quelltext löschen? <button class="tb dy" data-a="qxy">Ja</button><button class="tb" data-a="qxn">Abbrechen</button></span>`:`<button class="tb" data-a="qx" data-id="${m.id}">Quelltext löschen</button>`}</section>`}
+ return `<section class="card" id="qd" style="border-top:3px solid var(--ac)"><div class="hd"><b class="pn" title="${esc(m.name)}">${esc(m.name)}</b><button class="tb" data-a="qc" style="margin-left:auto">Schließen</button></div>${QV.back?`<button class="btn o" data-a="qb">Zurück zu ${esc(mLong(ym))}</button>`:''}${src.length>1?`<p class="m" style="margin:0 0 6px">Dieser Wert stammt aus ${src.length} Stellen:</p><div class="chips" style="margin-bottom:10px">${src.map((q,i)=>`<button class="chip${i===QV.i?' ok':''}" data-a="qi" data-n="${i}">${esc(q.name)} · ${eur(q.v)}</button>`).join('')}</div>`:''}<p class="m" style="margin:0 0 6px">${esc([m.inst||'Institut nicht erkannt',m.art||'Dokumentart nicht erkannt',m.n+(m.csv?(m.n===1?' Zeile':' Zeilen'):m.n===1?' Seite':' Seiten'),'eingelesen am '+new Date(m.ts).toLocaleDateString('de-DE')].join(' · '))}</p>${m.inst&&m.art?`<div class="tw"><table><tr><th>Monat</th><th style="text-align:left">Feld</th><th>Wert</th><th>Stand</th></tr>${rows}</table></div>`:''}${miss.length?`<p class="neg m">Nicht gefunden: ${miss.map(esc).join(', ')}</p>`:''}${f?`<p class="m" role="status" style="margin:8px 0 4px">${f.o.length?(f.sum?`${eur(QV.v)} steht so nicht im Text, vermutlich eine Summe. Markiert ist, was nach der Dokumentart dazu zählt.`:`${eur(QV.v)} ist im Text markiert${f.o.length>1?` (${f.o.length} Stellen)`:''}.`):`${eur(QV.v)} steht so nicht im Text, zum Beispiel weil der Wert eine Summe oder das Ergebnis von eigenem JavaScript ist.`}</p>`:''}<pre class="qt" id="qt" tabindex="0" aria-label="Quelltext">${QT?qMark(t,f?f.o:[]):'Lädt…'}</pre><button class="tb" data-a="qk">Text kopieren</button>${QDEL===m.id?`<span class="cf">Quelltext löschen? <button class="tb dy" data-a="qxy">Ja</button><button class="tb" data-a="qxn">Abbrechen</button></span>`:`<button class="tb" data-a="qx" data-id="${m.id}">Quelltext löschen</button>`}</section>`}
 function vQuell(){
  const tk2=qTaken(),all=[...QM.values()].sort((a,b)=>(a.e[0].m||'9').localeCompare(b.e[0].m||'9')||a.name.localeCompare(b.name)),g={};all.forEach(m=>{const k=qGrp(m,tk2);(g[k]=g[k]||[]).push(m)});
  const mi2=qMissing(),bad=all.length-(g.ok||[]).length,ms=[...new Set(mi2.map(x=>x.k))];
- return `<p class="s">Der Text jedes eingelesenen PDFs wird hier anonymisiert gespeichert. So kommst du von einem Wert zurück zum Dokument und siehst, wo beim Einlesen etwas fehlt.</p>${QERR?`<p class="neg">${esc(QERR)}</p>`:''}${qView()}
-<section class="card"><div class="hd"><b>Eigene Begriffe unkenntlich machen</b></div><p class="m" style="margin:0 0 8px">IBAN, Konto-, Depot- und Kundennummern, Anschriften, Telefonnummern, E-Mail-Adressen und die meisten Namen ersetzt die App von selbst. Ganz sicher ist das nicht. Trage deshalb hier ein, was nie im Text stehen darf: deinen Vor- und Nachnamen, Straße, Ort, Namen von Angehörigen. Ein Begriff pro Zeile. Die Liste bleibt in diesem Browser und steht in keiner Datei.</p><textarea id="qa" spellcheck="false" aria-label="Eigene Begriffe" style="min-height:96px">${esc(qTerms().join('\n'))}</textarea><div style="margin-top:10px"><button class="btn" data-a="qa">Begriffe speichern und anwenden</button></div><p class="m" style="margin:0 0 8px">Gilt auch für schon gespeicherte Texte. Rückgängig geht nur, indem du das PDF neu einliest.</p></section>
-<section class="card"><div class="hd"><b>Gespeicherte Quelltexte</b><span class="ty" style="margin-left:auto">${all.length}</span></div>${QMSG?`<p class="msg" role="status" style="margin:0 0 8px;color:${QBAD?'var(--neg)':'var(--ac)'}">${esc(QMSG)}</p>`:''}${all.length?QG.map(([k,t,w])=>{const M=g[k];if(!M)return '';const o=PFO.has('q:'+k);return `<div class="fg">${pfBtn('q:'+k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Dokument':'Dokumente'}</span>`)}${o?M.map(m=>`<div class="fi"><button class="fo fn" data-a="qo" data-id="${m.id}"${QV&&QV.id===m.id?' aria-current="true"':''}><span class="pn" title="${esc(m.name)}">${esc(m.name)}</span><span class="pn m">${esc([m.art||m.inst||'nicht erkannt',[...new Set(m.e.map(e=>e.m).filter(Boolean))].filter((x,i,a)=>!i||i===a.length-1).join(' bis ')||'ohne Monat'].join(' · '))}</span></button></div>`).join(''):''}</div>`}).join(''):'<p class="m">Noch keine. Lies PDFs unter „PDF/CSV-Import“ ein, dann erscheinen sie hier.</p>'}${mi2.length?`<p class="m" style="margin:12px 0 6px"><b>Ohne Quelltext:</b> Zu ${mi2.length} früheren Import${mi2.length===1?'':'en'} fehlt der Text. Lies die PDFs einfach noch einmal ein. Sie werden als Duplikat erkannt, die Werte ändern sich nicht, und der Text wird ergänzt.</p><div class="chips" style="margin-bottom:10px">${ms.map(k=>`<button class="chip" data-a="go" data-m="${k}">${k} · ${mi2.filter(x=>x.k===k).length}</button>`).join('')}</div>`:''}</section>
+ return `<p class="s">Der Text jeder eingelesenen PDF- und CSV-Datei wird hier anonymisiert gespeichert. So kommst du von einem Wert zurück zum Dokument und siehst, wo beim Einlesen etwas fehlt.</p>${QERR?`<p class="neg">${esc(QERR)}</p>`:''}${qView()}
+<section class="card"><div class="hd"><b>Eigene Begriffe unkenntlich machen</b></div><p class="m" style="margin:0 0 8px">IBAN, Konto-, Depot- und Kundennummern, Anschriften, Telefonnummern, E-Mail-Adressen und die meisten Namen ersetzt die App von selbst. Ganz sicher ist das nicht. Trage deshalb hier ein, was nie im Text stehen darf: deinen Vor- und Nachnamen, Straße, Ort, Namen von Angehörigen. Ein Begriff pro Zeile. Die Liste bleibt in diesem Browser und steht in keiner Datei.</p><textarea id="qa" spellcheck="false" aria-label="Eigene Begriffe" style="min-height:96px">${esc(qTerms().join('\n'))}</textarea><div style="margin-top:10px"><button class="btn" data-a="qa">Begriffe speichern und anwenden</button></div><p class="m" style="margin:0 0 8px">Gilt auch für schon gespeicherte Texte. Rückgängig geht nur, indem du die Datei neu einliest.</p></section>
+<section class="card"><div class="hd"><b>Gespeicherte Quelltexte</b><span class="ty" style="margin-left:auto">${all.length}</span></div>${QMSG?`<p class="msg" role="status" style="margin:0 0 8px;color:${QBAD?'var(--neg)':'var(--ac)'}">${esc(QMSG)}</p>`:''}${all.length?QG.map(([k,t,w])=>{const M=g[k];if(!M)return '';const o=PFO.has('q:'+k);return `<div class="fg">${pfBtn('q:'+k,`<b${w?' class="neg"':''}>${t}</b><span class="ty">${M.length} ${M.length===1?'Dokument':'Dokumente'}</span>`)}${o?M.map(m=>`<div class="fi"><button class="fo fn" data-a="qo" data-id="${m.id}"${QV&&QV.id===m.id?' aria-current="true"':''}><span class="pn" title="${esc(m.name)}">${esc(m.name)}</span><span class="pn m">${esc([m.art||m.inst||'nicht erkannt',[...new Set(m.e.map(e=>e.m).filter(Boolean))].filter((x,i,a)=>!i||i===a.length-1).join(' bis ')||'ohne Monat'].join(' · '))}</span></button></div>`).join(''):''}</div>`}).join(''):'<p class="m">Noch keine. Lies Dateien unter „PDF/CSV-Import“ ein, dann erscheinen sie hier.</p>'}${mi2.length?`<p class="m" style="margin:12px 0 6px"><b>Ohne Quelltext:</b> Zu ${mi2.length} früheren Import${mi2.length===1?'':'en'} fehlt der Text. Lies die Dateien einfach noch einmal ein. Sie werden als Duplikat erkannt, die Werte ändern sich nicht, und der Text wird ergänzt.</p><div class="chips" style="margin-bottom:10px">${ms.map(k=>`<button class="chip" data-a="go" data-m="${k}">${k} · ${mi2.filter(x=>x.k===k).length}</button>`).join('')}</div>`:''}</section>
 <section class="card"><div class="hd"><b>Für die Analyse mit KI</b></div><p class="m" style="margin:0 0 10px">Eine Textdatei mit den anonymisierten Dokumenten, den gefundenen und fehlenden Werten und den Einlesemasken. Beträge und Institute bleiben lesbar. Schau vor dem Weitergeben kurz hinein, ob noch etwas Persönliches darin steht.</p>${all.length?`${bad?`<button class="btn" data-a="qe" data-n="bad">Auffällige speichern (${bad})</button>`:''}<button class="btn${bad?' o':''}" data-a="qe" data-n="all">Alle speichern (${all.length})</button>`:'<p class="m">Noch keine Quelltexte gespeichert.</p>'}</section>
 <section class="card"><div class="hd"><b>Sicherung</b></div><p class="m" style="margin:0 0 10px">Die Quelltexte sind nicht Teil der Inhaltsdaten. Mit verbundenem Sicherungsordner landen sie dort automatisch in ${FSN.q}.</p>${all.length?'<button class="btn o" data-a="qj">Als Datei speichern</button>':''}<label style="display:inline-block;width:auto"><span class="btn o" style="display:inline-block;margin:0 8px 8px 0">Datei laden</span><input type="file" id="qf" accept=".json,application/json" hidden></label>${all.length?`<div class="ft">${QDEL==='*'?`<p style="margin:0 0 10px"><b>Alle Quelltexte löschen?</b> Monate und Werte bleiben erhalten.</p><button class="btn dg" data-a="qxy">Ja, löschen</button><button class="btn o" data-a="qxn">Abbrechen</button>`:'<button class="btn o dgo" data-a="qx" data-id="*">Quelltexte löschen</button>'}</div>`:''}</section>`}
 async function qTexts(ids){const L=await qtx('readonly',(a,b)=>b.getAll());const m=new Map(L.map(x=>[x.id,x.t]));return ids.map(i=>m.get(i)||'')}
 /* Datei für die Analyse. Auch Namen von Labels, Depots und Masken laufen durch anon(). Fingerabdrücke stehen nicht darin, weil sich damit Vermutungen über das Original prüfen ließen. */
 async function qExport(nur){
  const tk2=qTaken(),T=qTerms(),a=s=>anon(s,T),L=[...QM.values()].filter(m=>nur!=='bad'||qGrp(m,tk2)!=='ok').sort((x,y)=>(x.e[0].m||'9').localeCompare(y.e[0].m||'9')||x.name.localeCompare(y.name)),X=await qTexts(L.map(m=>m.id)),v=w=>`${a(wLabel(w))}: ${eur(w.v)}`,o=[];
- o.push('# Finanzlogbuch: Quelltexte für die Analyse','','Texte eingelesener PDFs, lokal extrahiert und anonymisiert. Platzhalter wie [IBAN 1] oder [NAME 2] ersetzen persönliche Angaben, gleiche Nummern stehen nur innerhalb eines Dokuments für dieselbe Angabe.','Die App ermittelt Werte über Einlesemasken (Dokumentarten). „Gefunden“ ist das Ergebnis des letzten Einlesens, „Übernommen“ steht im gespeicherten Monat.','',`Dokumente: ${L.length}${nur==='bad'?' (nur auffällige)':''}`,'');
+ o.push('# Finanzlogbuch: Quelltexte für die Analyse','','Texte eingelesener PDF- und CSV-Dateien, lokal extrahiert und anonymisiert. Platzhalter wie [IBAN 1] oder [NAME 2] ersetzen persönliche Angaben, gleiche Nummern stehen nur innerhalb eines Dokuments für dieselbe Angabe.','Die App ermittelt Werte über Einlesemasken (Dokumentarten). „Gefunden“ ist das Ergebnis des letzten Einlesens, „Übernommen“ steht im gespeicherten Monat.','',`Dokumente: ${L.length}${nur==='bad'?' (nur auffällige)':''}`,'');
  const mi2=qMissing();if(mi2.length)o.push('## Importe ohne Quelltext','',...mi2.map(x=>`- ${x.k}: ${a(x.x.name)}`),'');
  o.push('## Einlesemasken','');const used=new Set(L.map(m=>m.aid));
- instList().forEach(i=>{const c=S.pdfi[i.id];if(!c)return;c.arten.filter(x=>x.typ!=='csv'&&(nur!=='bad'||used.has(x.id)||L.some(m=>!m.art))).forEach(x=>{o.push(`### ${a(i.name)} · ${a(x.name||'Ohne Name')}`,'',`- Erkennung Institut: ${a(c.erk)}`,`- Erkennung Dokumentart: ${a(x.erk)}`,...(x.monat?[`- Monat aus Datum nach: ${a(x.monat)}`]:[]),...(x.mehr?['- Mehrere Monate pro Datei']:[]));
-  x.felder.forEach(f=>o.push(`- Feld ${ZL[f.ziel]} · ${a(TZ[f.ziel]?fieldTag(x,f):depName(f.depot))}: `+(f.mod==='js'?'eigenes JavaScript\n\n```js\n'+a(f.js)+'\n```\n':`Suchtext „${a(f.suche)}“, ${f.zeile?'nächste Zeile':'dieselbe Zeile'}, ${f.pos===-1?'letzte Zahl':f.pos+'. Zahl'}, bei mehreren Treffern: ${f.agg}`)));o.push('')})});
- L.forEach((m,i)=>{o.push(`## Dokument ${i+1}: ${a(m.name)}`,'',`- Status: ${QG.find(x=>x[0]===qGrp(m,tk2))[1]}`,`- Institut: ${a(m.inst)||'nicht erkannt'}`,`- Dokumentart: ${a(m.art)||'nicht erkannt'}`);
+ instList().forEach(i=>{const c=S.pdfi[i.id];if(!c)return;c.arten.filter(x=>(nur!=='bad'||used.has(x.id)||L.some(m=>!m.art))).forEach(x=>{o.push(`### ${a(i.name)} · ${a(x.name||'Ohne Name')} (${x.typ==='csv'?'CSV':'PDF'})`,'',`- Erkennung Institut: ${a(c.erk)}`,`- Erkennung Dokumentart: ${a(x.erk)}`,...(x.typ==='csv'?[`- Datum: ${x.dcol?'Spalte '+x.dcol:'erste Zelle mit Datum'}`]:x.monat?[`- Monat aus Datum nach: ${a(x.monat)}`]:[]),...(x.mehr&&x.typ!=='csv'?['- Mehrere Monate pro Datei']:[]));
+  x.felder.forEach(f=>o.push(`- Feld ${ZL[f.ziel]} · ${a(TZ[f.ziel]?fieldTag(x,f):depName(f.depot))}: `+(f.mod==='js'?'eigenes JavaScript\n\n```js\n'+a(f.js)+'\n```\n':x.typ==='csv'?`Zeilen mit „${a(f.suche)||'(alle)'}“, ${f.pos===-1?'letzte Zahl':'Spalte '+f.pos}, bei mehreren Treffern: ${f.agg}`:`Suchtext „${a(f.suche)}“, ${f.zeile?'nächste Zeile':'dieselbe Zeile'}, ${f.pos===-1?'letzte Zahl':f.pos+'. Zahl'}, bei mehreren Treffern: ${f.agg}`)));o.push('')})});
+ L.forEach((m,i)=>{o.push(`## Dokument ${i+1}: ${a(m.name)}`,'',`- Status: ${QG.find(x=>x[0]===qGrp(m,tk2))[1]}`,`- Institut: ${a(m.inst)||'nicht erkannt'}`,`- Dokumentart: ${a(m.art)||'nicht erkannt'}`,...(m.csv?['- Dateityp: CSV']:[]));
   if(m.art)m.e.forEach(e=>{const h=tk2.get(e.h);o.push(`- ${e.m||'Monat nicht erkannt'}`,`  - Gefunden: ${e.w.map(v).join('; ')||'nichts'}`,...(e.miss.length?[`  - Nicht gefunden: ${e.miss.map(a).join('; ')}`]:[]),`  - Übernommen: ${h?`in ${h.k}: ${(h.x.werte||[]).map(v).join('; ')||'keine Werte'}`:'nein'}`)});
   o.push('','~~~text',anonTerms(X[i],T),'~~~','')});
  return o.join('\n')}
@@ -1007,7 +1039,7 @@ async function qMerge(txt,alle){
  const hx=s=>/^[0-9a-f]{8,64}$/.test(s)?s:'',st=(s,n)=>String(s==null?'':s).slice(0,n),g=new Set(alle?[]:qGone()),T=qTerms(),neu=[];
  o.texte.slice(0,20000).forEach(m=>{if(!m||!hx(m.id)||QM.has(m.id)||g.has(m.id)||typeof m.t!=='string')return;
   const e=arr(m.e).map(x=>{x=x||{};return{m:/^\d{4}-(0[1-9]|1[0-2])$/.test(x.m)?x.m:'',h:hx(x.h),miss:arr(x.miss).map(y=>st(y,200)),w:arr(x.w).filter(w=>w&&Object.prototype.hasOwnProperty.call(ZL,w.ziel)&&typeof w.v==='number'&&isFinite(w.v)).map(w=>TZ[w.ziel]?{ziel:w.ziel,tag:ns(w.tag),v:w.v}:{ziel:w.ziel,depot:st(w.depot,60),v:w.v})}});
-  neu.push([{id:m.id,name:anonTerms(st(m.name,160),T),inst:st(m.inst,60),art:st(m.art,60),aid:st(m.aid,40),ts:+m.ts||0,n:Math.trunc(+m.n)||1,e:e.length?e:[{m:'',h:'',w:[],miss:[]}]},anonTerms(m.t.slice(0,2e6),T)])});
+  neu.push([{id:m.id,...(m.csv?{csv:1}:{}),name:anonTerms(st(m.name,160),T),inst:st(m.inst,60),art:st(m.art,60),aid:st(m.aid,40),ts:+m.ts||0,n:Math.trunc(+m.n)||1,e:e.length?e:[{m:'',h:'',w:[],miss:[]}]},anonTerms(m.t.slice(0,2e6),T)])});
  if(neu.length){await qtx('readwrite',(a,b)=>{neu.forEach(([m,t])=>{a.put(m);b.put({id:m.id,t})})});neu.forEach(([m])=>QM.set(m.id,m));qIndex()}
  if(alle){const w=new Set(neu.map(x=>x[0].id));qDirty(qGone().filter(x=>!w.has(x)))}
  return neu.length}
@@ -1026,9 +1058,9 @@ async function qFolder(){ // Teil von fsSave
 async function qAction(t){
  const a=t.dataset.a,re=()=>{const y=scrollY;render();scrollTo(0,y)};if(a!=='qk'){QMSG='';QBAD=false}
  try{
-  if(a==='qs'){const z=t.dataset.z,k=t.dataset.k,src=qSrc(z,k);if(src.length)await qOpen(src[0].id,{src,i:0,ziel:z,...(TZ[z]?{tag:k}:{depot:k}),v:src[0].v,back:true,y:scrollY});return}
+  if(a==='qs'){const z=t.dataset.z,k=t.dataset.k,src=qSrc(z,k);if(src.length)await qOpen(src[0].id,{src,i:0,ziel:z,...(TZ[z]?{tag:k}:{depot:k}),v:src[0].v,m:ym,back:true,y:scrollY});return}
   if(a==='qi'){const i=+t.dataset.n,q=QV.src[i];await qOpen(q.id,{...QV,i,v:q.v});return}
-  if(a==='qw'){const w=QM.get(QV.id).e[+t.dataset.e].w[+t.dataset.w];await qOpen(QV.id,{back:QV.back,y:QV.y,...w});return}
+  if(a==='qw'){const E=QM.get(QV.id).e[+t.dataset.e],w=E.w[+t.dataset.w];await qOpen(QV.id,{back:QV.back,y:QV.y,m:E.m,...w});return}
   if(a==='qo'){await qOpen(t.dataset.id);return}
   if(a==='qb'){const y=QV.y||0;QV=QT=null;tab='erfassen';render();scrollTo(0,y);return}
   if(a==='qc'){QV=QT=null;re();return}
