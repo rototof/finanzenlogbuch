@@ -18,7 +18,7 @@ p.s{color:var(--mute);margin:0 0 16px;font-size:.92rem}
 #nav{flex:none;width:220px;position:sticky;top:0;height:100vh;height:100dvh;overflow-y:auto;display:flex;flex-direction:column;gap:2px;padding:22px 12px;background:var(--sf);border-right:1px solid var(--line)}#nav .br0{font-size:1.2rem;font-weight:800;padding:0 12px 10px}#nav .gr{color:var(--mute);font-size:.85rem;padding:14px 12px 4px}#nav button{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--ink);font:600 .95rem Figtree,system-ui,sans-serif;text-align:left;cursor:pointer}#nav button:hover{background:var(--bg)}#nav button[aria-current]{background:color-mix(in srgb,var(--ac) 13%,var(--sf));color:var(--ac)}#nav svg{width:20px;height:20px;flex:none}#nav .nm0{display:none}#nav .fo0{color:var(--mute);font-size:.85rem;padding:16px 12px 0;line-height:1.4}#nav .fo0 .ml{display:inline;min-height:0;padding:0;border-radius:0;background:none;color:inherit;font:inherit;white-space:normal}#stat .kp{grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr))}@media (max-width:560px){.pz{grid-template-columns:1fr}}
 .ph{display:flex;align-items:center;justify-content:space-between;gap:12px 20px;flex-wrap:wrap;margin-bottom:16px}.ph p.s{margin:0}.ph .seg{margin:0}
 .st{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;border-bottom:1px solid var(--line);margin:0 0 18px}.st button{flex:none;min-height:44px;padding:0 12px;border:0;border-bottom:3px solid transparent;background:none;color:var(--mute);font:600 .95rem Figtree,system-ui,sans-serif;cursor:pointer}.st button[aria-selected=true]{color:var(--ink);border-color:var(--ac)}.st button:focus-visible{outline-offset:-3px}
-.yn{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:700}.ys{overflow-x:auto;scrollbar-width:none;margin:0 0 20px;padding:3px 0}.ys>div{display:grid;grid-template-columns:repeat(12,minmax(50px,1fr));gap:8px;min-width:min-content}.ys button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--sf);color:var(--ink);font:700 .95rem Figtree,system-ui,sans-serif;cursor:pointer}.ys button:hover{border-color:var(--ac)}.ys button[aria-current]{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 13%,var(--sf))}.ys button:focus-visible{outline-offset:-2px}.si{width:20px;height:20px;color:var(--ac)}.si.bad{color:var(--neg)}.si.nu{color:var(--mute)}
+.yn{display:flex;align-items:center;gap:10px;font-size:1.1rem;font-weight:700}.ys{overflow-x:auto;scrollbar-width:none;margin:0 0 20px;padding:3px 0}.ys>div{display:grid;grid-template-columns:repeat(12,minmax(50px,1fr));gap:8px;min-width:min-content}.ys button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:0;border:1px solid var(--line);border-radius:10px;background:var(--sf);color:var(--ink);font:700 .95rem Figtree,system-ui,sans-serif;cursor:pointer}.ys button:hover{border-color:var(--ac)}.ys button[aria-current]{border:2px solid var(--ac);background:color-mix(in srgb,var(--ac) 13%,var(--sf))}.ys button.on:not([aria-current]){border-color:var(--ac);background:color-mix(in srgb,var(--ac) 13%,var(--sf))}.ys button{user-select:none}.mx{border-style:dashed!important;border-color:var(--ac)!important}.msm .pen,.msm .bf,.msm .ih .rm,.msm [data-a=ai],.msm [data-a=eo],.msm [data-a=ao]{display:none}#msc ul{margin:0 0 12px;padding-left:18px;font-size:.9rem;overflow-wrap:anywhere}.ys button:focus-visible{outline-offset:-2px}.si{width:20px;height:20px;color:var(--ac)}.si.bad{color:var(--neg)}.si.nu{color:var(--mute)}
 .mh{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;margin-bottom:12px}.mh h2{margin:0;font-size:1.4rem;font-weight:800}.mh .btn{margin:0}.msg:empty{min-height:0;margin:0}
 .two{display:flex;flex-wrap:wrap;gap:0 16px;align-items:flex-start}.two>div{flex:999 1 440px;min-width:0}.two>aside{flex:1 1 260px;min-width:0;position:sticky;top:16px}.ea{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:0 16px;align-items:start}.ea .ar{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:6px}
 .kc{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 16px;align-items:start}.kc .card{padding-bottom:14px}.kc span,.kc em{display:block;font-style:normal;font-size:.85rem;color:var(--mute)}.kc b{display:block;font-size:1.4rem;line-height:1.3;font-variant-numeric:tabular-nums}
@@ -195,24 +195,68 @@ const mTxt=s=>esc(s).replace(/(?<![\w-])(?:19|20)\d\d-(?:0[1-9]|1[0-2])(?![\w-])
 const pLink=(t,u,x)=>`<button class="ml" data-tab="${t}"${u?` data-sub="${u}"`:''}>${esc(x)}</button>`;
 /* JMP: Zielmonat, solange die Rückfrage zu ungespeicherten Eingaben offen ist. Eingelesene Dateien (PDFS) bleiben beim Springen erhalten. */
 var JMP=null;
-function jumpBar(){$('#jb').innerHTML=JMP?`<div role="group" aria-label="Ungespeicherte Eingaben"><p>${esc(mLong(ym))} hat ungespeicherte Eingaben. Vor dem Öffnen von ${esc(mLong(JMP))} speichern?</p><button class="btn" data-a="gos">Speichern und öffnen</button><button class="btn o" data-a="gov">Verwerfen und öffnen</button><button class="btn o" data-a="goc">Abbrechen</button></div>`:''}
+function jumpBar(){$('#jb').innerHTML=JMP?`<div role="group" aria-label="Ungespeicherte Eingaben"><p>${msSel().length?'Die Eingaben für '+msSel().length+' Monate sind noch nicht gespeichert.':esc(mLong(ym))+' hat ungespeicherte Eingaben.'} Vor dem Öffnen von ${esc(mLong(JMP))} speichern?</p><button class="btn" data-a="gos">Speichern und öffnen</button><button class="btn o" data-a="gov">Verwerfen und öffnen</button><button class="btn o" data-a="goc">Abbrechen</button></div>`:''}
 function goMonth(k,ok){
  if(k!==ym&&DIRTY&&!ok){JMP=k;jumpBar();$('#jb button').focus();return}
- JMP=null;jumpBar();CONF=null;CD=null;ED=null;LBM=null;MY=null;
+ MS=null;JMP=null;jumpBar();CONF=null;CD=null;ED=null;LBM=null;MY=null;
  if(k!==ym||(!DIRTY&&!S.monate[k])){ym=k;D=draftFor(k);
   PDFS.forEach(e=>{if(e.ctx==='m'&&e.res&&e.res.monat)e.use=!!(e.res.art&&e.res.monat===k&&(!e.dup||e.force))})}
  tab='erfassen';render();scrollTo(0,0)}
-function saveMonth(){D.vor={};D.institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});S.monate[ym]=JSON.parse(JSON.stringify(D));syncFromMonth();persist();DIRTY=false}
+/* Mehrfachauswahl in der Jahresleiste (Strg- oder Umschalt-Klick). MS gilt für den Entwurf d: s = weitere Monate neben dem offenen (ym), c = seitdem geänderte Felder, o = Posten zu Beginn.
+   Beim Speichern setzt msApply nur diese Felder in den weiteren Monaten, alles andere bleibt dort. Konten, Depots und Institute über die ID, Posten über das Label (bei gleichen Labels der Reihe nach). */
+var MS=null;
+const msSel=()=>MS&&MS.d===D&&MS.s.size?[...MS.s,ym].sort():[];
+const msBase=()=>({einnahmen:D.einnahmen.map(x=>({id:x.id,name:x.name})),ausgaben:D.ausgaben.map(x=>({id:x.id,name:x.name}))});
+const msNr=(L,x)=>L.filter(y=>tk(y.name)===tk(x.name)).findIndex(y=>y.id===x.id);
+function msPick(k,range){
+ if(!MS||MS.d!==D)MS={d:D,s:new Set(),c:new Map(),o:msBase()};
+ if(range){MS.s=new Set();const[a,b]=[ym,k].sort();for(let q=a;q<=b;q=mKey(q,1))if(q!==ym)MS.s.add(q)}
+ else if(k!==ym&&!MS.s.delete(k))MS.s.add(k);
+ if(!MS.s.size)MS=null;
+ JMP=null;jumpBar();CD=null;ED=null;const y=scrollY;render();scrollTo(0,y)}
+/* Feld t merken, w: 'n' Name, 'b' Betrag, 'weg' Posten entfernt */
+function msPost(F,x,w){if(!msSel().length)return;const k=F+'|'+x.id,o=MS.o[F].find(y=>y.id===x.id);if(w==='weg'&&!o){MS.c.delete(k);return}MS.c.set(k,{...MS.c.get(k),F,x,alt:o&&{name:o.name,nr:msNr(MS.o[F],o)},[w]:1})}
+function msFeld(t,f){if(msSel().length){const i=D.institute[+t.dataset.i],a=t.dataset.t==='k'?'konten':'depots',x=i&&i[a][+t.dataset.j];if(x)MS.c.set(f+'|'+x.id,{i,a,x,f})}}
+function msApply(M){
+ const post=[];
+ MS.c.forEach(c=>{
+  if(c.F){const L=M[c.F],q=c.alt||{name:c.x.name,nr:msNr(D[c.F],c.x)};post.push([c,L.filter(y=>tk(y.name)===tk(q.name))[q.nr]]);return}
+  const v=c.x[c.f];let i=M.institute.find(y=>y.id===c.i.id),x=i&&i[c.a].find(y=>y.id===c.x.id);
+  if(!x){if(v==null)return;if(!i)M.institute.push(i={id:c.i.id,name:c.i.name,color:c.i.color,konten:[],depots:[]});i[c.a].push(x={id:c.x.id,name:c.x.name,wert:null,...(c.a==='depots'?{ein:null,aus:null}:{})})}
+  x[c.f]=v;if(c.f!=='wert')festHand(x,v,c.f+'|'+x.id,M.importe)});
+ // erst alle Posten zuordnen, dann ändern: Umbenennen und Entfernen verschieben sonst die Reihenfolge
+ post.forEach(([c,y])=>{const L=M[c.F];
+  if(c.weg){if(y)L.splice(L.indexOf(y),1);return}
+  if(!y){if(c.b&&c.x.betrag!=null)L.push({id:uid(),name:c.x.name,betrag:c.x.betrag});return}
+  if(c.n)y.name=c.x.name;if(c.b){y.betrag=c.x.betrag;festHand(y,y.betrag,(c.F==='einnahmen'?'einnahme|':'ausgabe|')+tk(y.name),M.importe)}})}
+/* Speichert die geänderten Felder in den weiteren Monaten, neue Monate entstehen wie beim Öffnen */
+function msSave(){
+ if(!msSel().length)return;
+ if(MS.c.size)MS.s.forEach(k=>{const M=draftFor(k);M.vor={};msApply(M);M.institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});S.monate[k]=JSON.parse(JSON.stringify(M))});
+ MS.c=new Map();MS.o=msBase()}
+const msNames=L=>L.length>12?L.slice(0,12).map(mLab).join(', ')+' und '+(L.length-12)+' weitere':L.map(mLab).join(', ');
+function msHtml(){const L=msSel();if(!L.length)return '';const neu=L.filter(k=>!S.monate[k]).length;
+ return `<section class="card"><p style="margin:0 0 6px"><b>${esc(msNames(L))}</b></p><p class="m" style="margin:0 0 10px">Was du jetzt änderst, wird beim Speichern in allen ${L.length} Monaten gesetzt, alles andere bleibt dort unverändert. Du siehst die Werte von ${esc(mLong(ym))}. Gestrichelte Felder haben in den Monaten verschiedene Werte.${neu?` ${neu===1?'Ein Monat hat':neu+' Monate haben'} noch keine Daten und ${neu===1?'wird':'werden'} dabei angelegt.`:''}</p><button class="btn o" data-a="msx">Auswahl aufheben</button></section>`}
+/* Liste der geänderten Felder und Markierung der Felder mit verschiedenen Werten */
+function msShow(){
+ const L=msSel(),el=$('#msc');if(!L.length||!el)return;
+ el.innerHTML=MS.c.size?`<p class="m" style="margin:0 0 4px">Wird in ${L.length} Monaten gesetzt:</p><ul>${[...MS.c.values()].map(c=>{const n=c.F?c.x.name.trim()||'Ohne Bezeichnung':c.x.name+(c.f==='wert'?'':' · '+ZL[c.f]),al=c.alt&&c.n&&c.alt.name!==c.x.name?` (bisher ${esc(c.alt.name||'ohne Bezeichnung')})`:'',v=c.F?c.x.betrag:c.x[c.f];return `<li>${esc(n)}${al}${c.weg?' entfernen':c.alt&&!c.b?' umbenennen':`: <b>${v==null?'leer':eur(v)}</b>`}</li>`}).join('')}</ul>`:'<p class="m" style="margin:0 0 10px">Noch nichts geändert.</p>';
+ const A=[...MS.s].map(k=>S.monate[k]).filter(Boolean),z=v=>v==null?null:Math.round(v*100);
+ document.querySelectorAll('#v input[data-f=wert],#v input[data-f=ein],#v input[data-f=aus],#v input[data-f=eb],#v input[data-f=ab]').forEach(o=>{const f=o.dataset.f,F=PF[f];let v,g;
+  if(F){const x=D[F][+o.dataset.j];if(!x)return;const nr=msNr(D[F],x);v=x.betrag;g=M=>{const y=M[F].filter(q=>tk(q.name)===tk(x.name))[nr];return y&&y.betrag}}
+  else{const a=o.dataset.t==='k'?'konten':'depots',x=D.institute[+o.dataset.i][a][+o.dataset.j];v=x[f];g=M=>{for(const i of M.institute){const y=i[a].find(q=>q.id===x.id);if(y)return y[f]}}}
+  o.classList.toggle('mx',A.some(M=>z(g(M))!==z(v)))})}
+function saveMonth(){const sd=SD;msSave();SD=sd;D.vor={};D.institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color});S.monate[ym]=JSON.parse(JSON.stringify(D));syncFromMonth();persist();DIRTY=false}
 /* Jahresleiste der Monatserfassung. MY: angezeigtes Jahr, null = Jahr des offenen Monats. Der Status steht als Symbol in der Kachel, erklärt im Tooltip. */
 var MY=null;
 const nowKey=()=>{const n=new Date();return n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0')};
 const SI={ok:'<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M7.5 12.5l3 3 6-6.5" stroke="var(--sf)"/>',part:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>',warn:'<path d="M12 3L22 20.5H2z" fill="currentColor"/><path d="M12 10v4.5M12 17.6v.1" stroke="var(--sf)"/>',bad:'<circle cx="12" cy="12" r="9"/>',nu:'<circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>'};
 const sIcon=k=>`<svg class="si ${k==='warn'||k==='bad'?'bad':k}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SI[k]}</svg>`;
 function yearStrip(){
- const cur=nowKey(),first=Object.keys(S.monate).sort()[0],Y=MY||+ym.slice(0,4),U=new Map(calc(S.monate).filter(x=>x.ueb).map(x=>[x.k,x]));let h='';
+ const cur=nowKey(),first=Object.keys(S.monate).sort()[0],Y=MY||+ym.slice(0,4),U=new Map(calc(S.monate).filter(x=>x.ueb).map(x=>[x.k,x])),ms=new Set(msSel());let h='';
  for(let i=1;i<=12;i++){const k=Y+'-'+String(i).padStart(2,'0'),m=S.monate[k],u=U.get(k),c=u?'warn':m&&m.fertig?'ok':m?'part':first&&k>=first&&k<cur?'bad':'nu',
   t=mLong(k)+' · '+(u?(m.fertig?'erfasst, bitte prüfen: ':'bitte prüfen: ')+uebTxt(u):c==='ok'?'erfasst':c==='part'?'angefangen: Daten vorhanden, noch nicht abgeschlossen':c==='bad'?'fehlt':k>cur?'liegt in der Zukunft':first&&k<first?'vor dem ersten erfassten Monat':'noch offen');
-  h+=`<button data-a="go" data-m="${k}"${k===ym?' aria-current="true"':''} title="${esc(t)}" aria-label="${esc(t)}">${new Date(Y,i-1,1).toLocaleDateString('de-DE',{month:'short'}).replace('.','').slice(0,3)}${sIcon(c)}</button>`}
+  h+=`<button data-a="go" data-m="${k}"${k===ym?' aria-current="true"':''}${ms.has(k)?' class="on" aria-pressed="true"':''} title="${esc(t)}" aria-label="${esc(t)}">${new Date(Y,i-1,1).toLocaleDateString('de-DE',{month:'short'}).replace('.','').slice(0,3)}${sIcon(c)}</button>`}
  return `<div class="ys"><div>${h}</div></div>`}
 var CD=null;
 function rmBtn(a,i,j,w){const key=a+'|'+i+'|'+(j==null?'':j);
@@ -274,11 +318,12 @@ function openHtml(r){
  const A=starts();D.institute.forEach((i,x)=>{i.konten.forEach((k,j)=>{if(k.wert==null&&!vorStart(k,ym,A))b(k.name,i.name,'fehlt','bad',`data-t="k" data-i="${x}" data-j="${j}"`)});i.depots.forEach((d,j)=>{if(d.wert==null&&!vorStart(d,ym,A)){const w=r.dep[d.id].v==null;b(d.name,i.name,w?'fehlt':'geschätzt',w?'bad':'',`data-t="d" data-i="${x}" data-j="${j}"`)}})});
  return o.length?o.slice(0,8).join('')+(o.length>8?`<p class="m" style="margin:4px 0 0">und ${o.length-8} weitere</p>`:''):'<p class="m" style="margin:0">Alle Werte sind eingetragen.</p>'}
 function vForm(){
+ const ml=msSel().length,mz=ml?' · '+esc(mLab(ym)):'';
  const A=starts(),weg=[];
  const pv=prevData(ym),pm={};if(pv)pv.institute.forEach(i=>i.konten.concat(i.depots).forEach(x=>pm[x.id]=x));
  const inp=(a,l,v,ph,q,h)=>`<label data-h="${h}">${l}<span class="eu${q?' hq':''}" data-u="€"><input ${a} inputmode="decimal" value="${esc(fmt(v))}" placeholder="${esc(fmt(ph))}">${q||''}</span></label>`;
  const nm=(key,a,v,l)=>`<div class="nc"><div class="nl">${ED===key?`<input ${a} data-ed="1" class="nm" data-h="name" value="${esc(v)}" aria-label="Name">`:`<span class="t">${esc(v)}</span>`}<span class="ty">(${l})</span>${ED===key?'':`<button class="pen" data-a="ed" data-k="${key}" aria-label="Umbenennen" title="Umbenennen">✎</button>`}</div></div>`;
- let h=`<div class="two"><div>${pdfMonthCard()}<div class="ea"><section class="card"><div class="hd"><b>Einnahmen${hq('einnahmen')}</b><button class="tb" data-a="eo" style="margin-left:auto" title="Auf die Regeltransaktionen zurücksetzen">Zurücksetzen</button></div>${tagDl('e')}${postRows('e')}<div class="ft"><button class="tb" data-a="en">+ Einnahme hinzufügen</button></div></section>${ausCard()}</div><div class="hd" style="margin-top:8px"><h2 style="margin:0">Banken und Depots</h2></div><p class="m" style="margin:0 0 10px">Stände zum Monatsende. Graue Werte sind Vorschläge: Kontostände vom letzten erfassten Monat, Depotwerte geschätzt.</p>`;
+ let h=`<div class="two"><div>${msSel().length?'':pdfMonthCard()}<div class="ea"><section class="card"><div class="hd"><b>Einnahmen${hq('einnahmen')}</b><button class="tb" data-a="eo" style="margin-left:auto" title="Auf die Regeltransaktionen zurücksetzen">Zurücksetzen</button></div>${tagDl('e')}${postRows('e')}<div class="ft"><button class="tb" data-a="en">+ Einnahme hinzufügen</button></div></section>${ausCard()}</div><div class="hd" style="margin-top:8px"><h2 style="margin:0">Banken und Depots</h2></div><p class="m" style="margin:0 0 10px">Stände zum Monatsende. Graue Werte sind Vorschläge: Kontostände vom letzten erfassten Monat, Depotwerte geschätzt.</p>`;
  // Offen ist beim Öffnen des Monats jede Bank, der noch ein Wert fehlt. Danach gilt, was auf- und zugeklappt wurde.
  if(BOD!==D){BOD=D;BO=new Map(D.institute.map(i=>[i.id,i.konten.concat(i.depots).some(k=>k.wert==null&&!vorStart(k,ym,A))]))}
  D.institute.forEach((i,x)=>{
@@ -291,7 +336,7 @@ function vForm(){
   h+=`<div class="ft bf"><details class="mn"><summary>Hinzufügen</summary><div class="mi"><button class="tb" data-a="ak" data-i="${x}">Konto</button><button class="tb" data-a="ad" data-i="${x}">Depot</button></div></details>${ed?'':`<button class="pen" data-a="ed" data-k="i${x}" aria-label="Institut umbenennen" title="Institut umbenennen">✎</button>`}${rmBtn('ri',x,null,'Institut')}</div></div></details>`});
  if(weg.length)h+=`<p class="m" style="margin:0 0 8px">In diesem Monat noch nicht vorhanden: ${esc(weg.join(', '))}. Startmonate änderst du unter ${pLink('einst','konten','Konten und Depots')}.</p>`;
  h+=`<button class="tb" data-a="ai">+ Institut hinzufügen</button><p class="m" style="margin:4px 0 16px">Neue Institute, Konten und Depots erscheinen auch in den Folgemonaten, entfernte nicht mehr. Frühere Monate bleiben unverändert.</p><section class="card"><div class="hd"><b>Verwendung der Einnahmen</b></div><div id="pie"></div></section></div>`;
- h+=`<aside><section class="card"><div class="hd"><b>Noch offen</b></div><div id="of" style="margin-bottom:12px"></div>${D.fertig?'<button class="btn" id="sv">Speichern</button><button class="btn o" data-a="fm">Markierung „erfasst“ entfernen</button>':'<button class="btn" data-a="fm" title="Speichert den Monat und markiert ihn als erfasst">Monat abschließen</button><button class="btn o" id="sv">Zwischenspeichern</button>'}<p class="msg" id="msg" role="status" style="margin:0 0 8px"></p></section><section class="card" id="pv"></section><button class="btn o dgo" id="rm">Monat löschen</button></aside></div>`;
+ h+=`<aside><section class="card"><div class="hd"><b>Noch offen${mz}</b></div><div id="of" style="margin-bottom:12px"></div>${ml?`<div id="msc"></div><button class="btn" id="sv">In ${ml} Monaten speichern</button>`:D.fertig?'<button class="btn" id="sv">Speichern</button><button class="btn o" data-a="fm">Markierung „erfasst“ entfernen</button>':'<button class="btn" data-a="fm" title="Speichert den Monat und markiert ihn als erfasst">Monat abschließen</button><button class="btn o" id="sv">Zwischenspeichern</button>'}<p class="msg" id="msg" role="status" style="margin:0 0 8px"></p></section><section class="card" id="pv"></section>${ml?'':'<button class="btn o dgo" id="rm">Monat löschen</button>'}</aside></div>`;
  return h}
 const PC=['#3b5bdb','#b5532b','#2f8f4e','#8a4fb3','#c2870f','#0e6e6e','#c2416b','#5c6b78','#7a9a2a','#2a8fb0'];
 /* Bezeichnung-Betrag-Zeilen für Einnahmen ('e') und Ausgaben ('a') */
@@ -316,10 +361,10 @@ function pieInto(el,r){
 var OPENM=null;
 /* Abgeschlossene Monate zeigen das Ergebnis, OPENM: abgeschlossener Monat, dessen Eingaben offen sind */
 function vErfassen(){
- const edit=!D.fertig||OPENM===ym,Y=MY||+ym.slice(0,4);
- return pHead('Monate','Ein Jahr auf einen Blick, darunter der gewählte Monat',`<div class="yn"><button class="nb" data-a="yr" data-n="-1" aria-label="Vorheriges Jahr" title="Vorheriges Jahr">‹</button><span aria-live="polite">${Y}</span><button class="nb" data-a="yr" data-n="1" aria-label="Nächstes Jahr" title="Nächstes Jahr">›</button></div>`)+yearStrip()
-  +`<div class="mh"><h2>${esc(mLong(ym))}</h2>${D.fertig?`<button class="btn o" data-a="om">${edit?'Ergebnis anzeigen':'Eingaben bearbeiten'}</button>`:''}</div>`
-  +(edit?vForm():`<p class="msg" id="msg" role="status"></p>${DIRTY?'<p class="m">Deine Änderungen sind noch nicht gespeichert. <button class="btn" id="sv" style="margin:0 0 0 8px">Speichern</button></p>':''}<div id="stat">${statHtml()}</div>`)}
+ const ms=msSel(),edit=!D.fertig||OPENM===ym||ms.length>0,Y=MY||+ym.slice(0,4);
+ return pHead('Monate','Ein Jahr auf einen Blick. Mit Strg- oder Umschalt-Klick wählst du mehrere Monate.',`<div class="yn"><button class="nb" data-a="yr" data-n="-1" aria-label="Vorheriges Jahr" title="Vorheriges Jahr">‹</button><span aria-live="polite">${Y}</span><button class="nb" data-a="yr" data-n="1" aria-label="Nächstes Jahr" title="Nächstes Jahr">›</button></div>`)+yearStrip()
+  +`<div class="mh"><h2>${ms.length?ms.length+' Monate ausgewählt':esc(mLong(ym))}</h2>${D.fertig&&!ms.length?`<button class="btn o" data-a="om">${edit?'Ergebnis anzeigen':'Eingaben bearbeiten'}</button>`:''}</div>`
+  +(ms.length?`<div class="msm">${msHtml()}${vForm()}</div>`:edit?vForm():`<p class="msg" id="msg" role="status"></p>${DIRTY?'<p class="m">Deine Änderungen sind noch nicht gespeichert. <button class="btn" id="sv" style="margin:0 0 0 8px">Speichern</button></p>':''}<div id="stat">${statHtml()}</div>`)}
 function bars(items){const mx=Math.max(1,...items.map(x=>Math.abs(x.v)));return items.map(x=>`<div class="br"><span class="bl" title="${esc(x.n)}">${esc(x.n)}</span><div class="bt"><i style="width:${(Math.abs(x.v)/mx*100).toFixed(1)}%;background:${x.v<0?'var(--neg)':(x.c||'var(--ac)')}"></i></div><b${cls(x.v)}>${eur(x.v)}</b></div>`).join('')}
 const UNK='<p class="m" style="margin:8px 0 0">Ein bisher leeres Konto hat zum ersten Mal einen Stand. Deshalb lassen sich Ausgaben und Sparquote für diesen Monat nicht berechnen.</p>';
 function statHtml(){
@@ -334,9 +379,9 @@ function statHtml(){
  return `<section class="card"><div class="hd"><b>Ergebnis</b><button class="tb" data-a="fm" style="margin-left:auto">Markierung entfernen</button></div><div class="kp">${k(eur(r.tot),'Gesamtvermögen')}${k(eur(r.ein),'Einnahmen')}${has?(ok?k(eur(r.aus),'Ausgaben')+k(pct(r.spar),'Sparquote'):'')+k(eur(r.dw-p.dw),'Depotwachstum',cls(r.dw-p.dw))+k(eur(r.ert),'Depotertrag',cls(r.ert)):''}</div>${has?(ok?'':UNK):'<p class="m" style="margin:8px 0 0">Für Ausgaben, Sparquote und Depotwachstum fehlt ein Vormonat.</p>'}${r.ueb?`<p class="m" style="margin:8px 0 0"><b class="neg">⚠ Verdächtiger Monat.</b> ${uebTxt(r)} Fehlt eine Einnahme, stimmt ein Kontostand nicht oder ist ein Posten doppelt?</p>`:''}${r.est?'<p class="m" style="margin:8px 0 0">Enthält geschätzte Depotwerte.</p>':''}</section><section class="card"><div class="hd"><b>Einnahmen</b></div>${ein.length?bars(ein):'<p class="m" style="margin:0">Keine Einnahmen erfasst.</p>'}</section><section class="card"><div class="hd"><b>Depotwachstum</b></div>${dep}${tb}</section><section class="card"><div class="hd"><b>Ausgaben und Sparen</b></div>${ok?`<div class="kp">${k(eur(r.aus),'Ausgaben')}${k(pct(r.spar),'Sparquote'+(avg==null?'':' (Ø Vormonate: '+pct(avg)+')'))}${k(eur(r.ein-r.aus),'Gespart',cls(r.ein-r.aus))}</div>`:has?UNK:'<p class="m" style="margin:0">Braucht einen Vormonat.</p>'}<div id="pie2" style="margin-top:8px"></div></section>${(D.importe||[]).length?`<section class="card"><div class="hd"><b>Dokumente</b></div>${D.importe.map(x=>{const id=QH.get(x.hash),n=(x.werte||[]).length,t=n+(n===1?' Wert':' Werte');return id?`<button class="rw" data-a="qo" data-id="${id}" data-m="${ym}"><span><b>${esc(impName(x))}</b></span><span class="m">${t}</span></button>`:`<div class="rw" style="cursor:default"><span>${esc(impName(x))}</span><span class="m">${t}</span></div>`}).join('')}</section>`:''}`}
 function preview(){
  const r=calc({...S.monate,[ym]:D}).find(x=>x.k===ym);const st=$('#stat');if(st)st.innerHTML=statHtml();pie(r);document.querySelectorAll('[data-est]').forEach(o=>{const e=depEst(o.dataset.est);o.placeholder=e?fmt(e.v):'';const t=o.value.trim()?'':estTip(e);if(t)o.dataset.et=t;else delete o.dataset.et;if(!o.dataset.src)hDesc(o,'wert')});document.querySelectorAll('[data-gw]').forEach(o=>{const g=gwParts(o.dataset.gw);o.title=g.tip;o.innerHTML=`<span${g.c}>${g.t}</span>`});const el=$('#pv');if(!el)return;
- $('#of').innerHTML=openHtml(r);
+ $('#of').innerHTML=openHtml(r);msShow();
  D.institute.forEach((i,x)=>{const[v,t,c]=bankSt(i,x,r),o=$(`[data-bs="${x}"]`);if(!o)return;o.textContent=t;o.className='bg '+c;$(`[data-bv="${x}"]`).textContent=v;$(`[data-bw="${x}"]`).innerHTML=bankWerte(i,r)});
- let h=`<div class="hd"><b>Vorläufiges Ergebnis</b></div><div class="kp" style="margin:0"><div><b>${eur(r.tot)}</b><span>Gesamtvermögen</span></div>`;
+ let h=`<div class="hd"><b>Vorläufiges Ergebnis${msSel().length?' · '+esc(mLab(ym)):''}</b></div><div class="kp" style="margin:0"><div><b>${eur(r.tot)}</b><span>Gesamtvermögen</span></div>`;
  if(r.aus==null||!r.own)h+=`<div><b>–</b><span>Ausgaben (${r.unk?'offen, weil ein Konto neu dazukam':r.aus==null?'braucht einen Vormonat':'braucht die Kontostände'})</span></div>`;
  else{h+=`<div><b>${eur(r.aus)}</b><span>Ausgaben${r.gap>1?` (über ${r.gap} Monate)`:''}${(A=>D.institute.some(i=>i.konten.some(k=>k.wert==null&&!vorStart(k,ym,A))))(starts())?', noch ohne alle Kontostände':''}</span></div><div><b${cls(r.ert)}>${eur(r.ert)}</b><span>Depotertrag nach Steuern</span></div><div><b>${pct(r.spar)}</b><span>Sparquote</span></div>`;
   if(Math.abs(r.rend)>10&&!r.est)h+=`<div class="neg"><b>Prüfen</b><span>Depotrendite ${pct(r.rend)} im Monat: Bewegungen korrekt?</span></div>`;
@@ -740,7 +785,7 @@ function mergeDocs(list){
 /* Beiträge der Importe L zu einem Feld (Schlüssel wie wKey) */
 const impSum=(L,k)=>(L||[]).reduce((a,x)=>a+(x.werte||[]).reduce((b,w)=>b+(wKey(w)===k?w.v:0),0),0);
 /* Von Hand geändert: Ist ein Teil fest (Regel oder „auch eigene Einträge“), gilt der neue Betrag ohne die Importe als fest. */
-function festHand(x,v,k){const fk=FK[k.split('|')[0]];if(x[fk]==null)return;x[fk]=v==null?0:Math.round((num(v)-impSum(D.importe,k))*100)/100} // 0 bleibt stehen: beim Tippen ist das Feld zwischendurch leer
+function festHand(x,v,k,L=D.importe){const fk=FK[k.split('|')[0]];if(x[fk]==null)return;x[fk]=v==null?0:Math.round((num(v)-impSum(L,k))*100)/100} // 0 bleibt stehen: beim Tippen ist das Feld zwischendurch leer
 function applyAgg(agg,ents){
  ents.forEach(e=>{if(e.dup&&e.force){dropOld(e.dup);e.dup.x=null}});
  let n=0,miss=0;const{src,by}=mergeDocs(ents),per=new Map(ents.map(e=>[e,[]])),r2=v=>Math.round(v*100)/100;
@@ -1524,6 +1569,8 @@ document.addEventListener('click',async e=>{
  if(a==='rq'){CD=t.dataset.q;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='cn'){CD=null;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='az'){AZ=+t.dataset.n;const y=scrollY;render();scrollTo(0,y);const f=$('[data-a=az][aria-pressed=true]');if(f)f.focus();return}
+ if(a==='go'&&t.closest('.ys')&&(e.ctrlKey||e.metaKey||e.shiftKey)){msPick(t.dataset.m,e.shiftKey);return}
+ if(a==='msx'){MS=null;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='go'){goMonth(t.dataset.m);return}
  if(a==='gos'||a==='gov'){const k=JMP;if(!k)return;if(a==='gos')saveMonth();goMonth(k,1);return}
  if(a==='goc'){JMP=null;jumpBar();return}
@@ -1567,7 +1614,7 @@ document.addEventListener('click',async e=>{
  if(a==='rn'){S.regeln.push({id:uid(),typ:t.dataset.t,name:'',betrag:0,start:ym,ende:null,feld:'',depot:(depOpts()[0]||{}).id||''});persist();const y=scrollY;render();scrollTo(0,y);return}
  if(a==='rr'){S.regeln=S.regeln.filter(r=>r.id!==t.dataset.id);persist();render();return}
  if(a==='an'||a==='en'){D[a==='en'?'einnahmen':'ausgaben'].push({id:uid(),name:'',betrag:null});DIRTY=true;const y=scrollY;render();scrollTo(0,y);const q=[...document.querySelectorAll(`[data-f="${a}"]`)].pop();if(q)q.focus({preventScroll:true});return}
- if(a==='ar'||a==='er'){D[a==='er'?'einnahmen':'ausgaben'].splice(+t.dataset.j,1);DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='ar'||a==='er'){const F=a==='er'?'einnahmen':'ausgaben',[x]=D[F].splice(+t.dataset.j,1);if(x)msPost(F,x,'weg');DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='ao'){D.ausgaben=ruleAus(ym);D.vor=D.vor||{};for(const k of Object.keys(D.vor))if(k[0]==='a')delete D.vor[k];D.ausgaben.forEach(a=>{D.vor['a:'+a.id]=1});DIRTY=true;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='lby'||a==='lbn'){const q=LBM;LBM=null;if(a==='lby'&&q)renameLabel(q.kind,q.key,q.neu);const y=scrollY;render();scrollTo(0,y);return}
  if(a==='ed'){LBM=null;ED=t.dataset.k;render();return}
@@ -1580,7 +1627,7 @@ document.addEventListener('click',async e=>{
   if(a==='rd')I.depots.splice(j,1);
   if(a==='ri')D.institute.splice(i,1);
   const y=scrollY;render();scrollTo(0,y);return}
- if(t.id==='sv'){saveMonth();const y=scrollY;render();scrollTo(0,y);say('Gespeichert.')}
+ if(t.id==='sv'){const n=MS&&MS.c.size?msSel().length:0;saveMonth();const y=scrollY;render();scrollTo(0,y);say(n?`In ${n} Monaten gespeichert.`:'Gespeichert.')}
  if(t.id==='rm'){if(S.monate[ym]){delete S.monate[ym];persist();D=draftFor(ym);redup();render();say('Monat gelöscht.')}}
  if(t.id==='ex'){try{await dlSave('finanzlogbuch-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S,null,2));say('Datei bereit.')}catch(x){say('Speichern abgebrochen.',1)}}
  if(t.id==='cp'){try{await navigator.clipboard.writeText($('#js').value);say('Kopiert.')}catch(x){$('#js').select();say('Text markiert. Kopiere ihn mit Strg+C.',1)}}
@@ -1615,8 +1662,8 @@ document.addEventListener('input',e=>{
  if(t.dataset.vc!==undefined){const I=(S.vorlage||[])[+t.dataset.vc];if(I){S.farben[I.id]=t.value;S.konfig=true;persist();const c=t.closest('.card');if(c)c.style.borderTopColor=t.value}return}
  if(t.id==='ao'){AO=+t.value;$('#aov').textContent=eur(AO);updRes();return}if(!f||tab!=='erfassen')return;DIRTY=true;if(f==='name'||f==='iname'||f==='icolor')SD=true;
  if(t.classList.contains('pf')){t.classList.remove('pf');if(D.vor){if(PF[f]){const x=D[PF[f]][+t.dataset.j];if(x)delete D.vor[f[0]+':'+x.id];const rw=t.closest('.ar');if(rw)rw.querySelectorAll('.pf').forEach(q=>q.classList.remove('pf'))}else if(f==='ein'){const dd=D.institute[+t.dataset.i].depots[+t.dataset.j];if(dd)delete D.vor['d:'+dd.id+':ein']}}}
- if(PF[f]){const x=D[PF[f]][+t.dataset.j];if(f[1]==='n')x.name=t.value.slice(0,40);else{x.betrag=nv(t.value);festHand(x,x.betrag,(f==='eb'?'einnahme|':'ausgabe|')+tk(x.name))}}
- else{const I=D.institute[+t.dataset.i];if(f==='iname')I.name=t.value.slice(0,40);else if(f==='icolor'){I.color=t.value;S.farben[I.id]=t.value;persist();const c=t.closest('.card');if(c){c.style.borderLeftColor=t.value;const n=c.querySelector('.fp');if(n)n.style.background=t.value}}else{const o=I[t.dataset.t==='k'?'konten':'depots'][+t.dataset.j];if(f==='name')o.name=t.value.slice(0,40);else{o[f]=nv(t.value);if(f==='ein'||f==='aus')festHand(o,o[f],f+'|'+o.id)}}}
+ if(PF[f]){const x=D[PF[f]][+t.dataset.j];if(f[1]==='n')x.name=t.value.slice(0,40);else{x.betrag=nv(t.value);festHand(x,x.betrag,(f==='eb'?'einnahme|':'ausgabe|')+tk(x.name))}msPost(PF[f],x,f[1])}
+ else{const I=D.institute[+t.dataset.i];if(f==='iname')I.name=t.value.slice(0,40);else if(f==='icolor'){I.color=t.value;S.farben[I.id]=t.value;persist();const c=t.closest('.card');if(c){c.style.borderLeftColor=t.value;const n=c.querySelector('.fp');if(n)n.style.background=t.value}}else{const o=I[t.dataset.t==='k'?'konten':'depots'][+t.dataset.j];if(f==='name')o.name=t.value.slice(0,40);else{o[f]=nv(t.value);if(f==='ein'||f==='aus')festHand(o,o[f],f+'|'+o.id);msFeld(t,f)}}}
  preview()});
 document.addEventListener('toggle',e=>{const t=e.target;if(t.dataset&&t.dataset.bo&&BOD===D)BO.set(t.dataset.bo,t.open)},true);
 document.addEventListener('dragover',e=>{if(e.target.closest&&e.target.closest('[data-drop]'))e.preventDefault()});
