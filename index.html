@@ -722,7 +722,7 @@ function nurEinmal(e,x){const n=(L,w)=>L.filter(y=>wKey(y)===wKey(w)&&Math.round
  return L.some(w=>ADD(w.ziel)&&!w.rep&&!w.add&&Math.round(w.v*100)&&n(x.werte,w)===1&&n(L,w)>1)}
 function luecke(e,x,M){const a=e.res&&e.res.art;if(!a||!x.werte||x.ers||x.cfg!==cfgHash(a))return false;return x.werte.length?nurEinmal(e,x):e.res.werte.some(w=>{if(!ADD(w.ziel)||w.rep)return false;let h=!!TZ[w.ziel];if(!h)eachTarget(M,w,()=>{h=true});return h})}
 function findDup(e,L=PDFS){
- const hit=x=>x.hash?x.hash===e.hash:x.name===e.name;
+ const hit=x=>x.hash?x.hash===e.hash:x.name===e.name||x.name===fName(e.name);
  for(const m of Object.keys(S.monate).sort()){if(m===ym&&D)continue;const x=(S.monate[m].importe||[]).find(hit);if(x){if(luecke(e,x,S.monate[m]))return null;return{monat:m,name:x.name,x}}}
  const x=D&&(D.importe||[]).find(hit);if(x)return luecke(e,x,D)?null:{monat:ym,name:x.name,x};
  const o=L.find(p=>p!==e&&p.hash&&p.hash===e.hash&&!p.dup&&(!p.q||e.q));if(o)return{liste:true,name:o.name};
@@ -741,7 +741,7 @@ function dropOld(d){if(!d||!d.x||d.liste)return;const own=d.monat===ym,M=own?D:S
 /* Eingelesene Dateien erneut gegen die gespeicherten Monate prüfen, z. B. nach dem Löschen eines Monats */
 function redup(){PDFS.forEach(e=>{e.dup=null});PDFS.forEach(e=>{if(!e.hash||!e.res)return;e.dup=findDup(e);if(!e.dup&&!e.lost)e.force=false;e.status=e.dup?(maskChanged(e)?'Maske geändert':'Duplikat'):'fertig'})}
 function pdfOk(e){return !!(e.res&&e.res.art&&((!e.dup&&!e.lost)||e.force))}
-function dupMsg(e){const d=e.dup;if(maskChanged(e))return maskMsg(e);return d.liste?`Doppelt: Dasselbe Dokument ist schon in dieser Liste („${d.name}“).`:`Bereits importiert: ${d.monat}${d.name!==e.name?' als „'+d.name+'“':''}.`}
+function dupMsg(e){const d=e.dup;if(maskChanged(e))return maskMsg(e);return d.liste?`Doppelt: Dasselbe Dokument ist schon in dieser Liste („${d.name}“).`:`Bereits importiert: ${d.monat}${d.name!==e.name&&d.name!==impClean(e)?' als „'+d.name+'“':''}.`}
 const ZL={ein:'Depot-Eingänge',aus:'Depot-Ausgänge',wert:'Gesamtwert',stand:'Kontostand',einnahme:'Einnahme',ausgabe:'Ausgabe'};
 /* Ein übernommener Wert zielt auf ein Depotfeld {depot,ziel,v}, einen Kontostand (ziel 'stand', depot = Konto-ID) oder einen Posten {tag,ziel,v}.
    Beim Auswerten tragen die Werte zusätzlich ihr Datum d: Beim Ersetzen gilt der neueste. add:1 = zu allem aufaddieren, rep:1 = Bewegung ersetzen (siehe isPlus).
@@ -789,7 +789,7 @@ function festHand(x,v,k,L=D.importe){const fk=FK[k.split('|')[0]];if(x[fk]==null
 function applyAgg(agg,ents){
  ents.forEach(e=>{if(e.dup&&e.force){dropOld(e.dup);e.dup.x=null}});
  let n=0,miss=0;const{src,by}=mergeDocs(ents),per=new Map(ents.map(e=>[e,[]])),r2=v=>Math.round(v*100)/100;
- const old=(D.importe||[]).filter(x=>!ents.some(e=>x.hash&&e.hash?x.hash===e.hash:e.name===x.name));
+ const old=(D.importe||[]).filter(x=>!ents.some(e=>x.hash&&e.hash?x.hash===e.hash:e.name===x.name||fName(e.name)===x.name));
  for(const k in agg){const t=by[k].w,F=TZ[t.ziel],b=by[k];let h=false;
   // Ausgangspunkt: beim Ersetzen nichts, beim Aufaddieren der bestehende Wert ohne die Beiträge der Einträge, die gerade ersetzt werden.
   // Bewegungen ohne eigene Einstellung behalten nur frühere Importe und den festen Anteil (fest), nicht das Vorbelegte oder Eingetippte.
@@ -802,7 +802,7 @@ function applyAgg(agg,ents){
   else eachTarget(D,t,(x,z)=>{set(x,z,x[z],x[fk]);if(D.vor)delete D.vor['d:'+x.id+':'+z];h=true});
   if(h&&rep)old.forEach(x=>{if(!x.werte)return;const l=x.werte.filter(w=>wKey(w)!==k);if(l.length<x.werte.length&&ADD(t.ziel))x.ers=1;x.werte=l}); // ers: Werte wurden ersetzt, siehe luecke
   if(h){n++;src[k].forEach(q=>{const l=per.get(q.e);if(l)l.push(F?{tag:t.tag,ziel:t.ziel,v:r2(q.v),...(q.add?{add:1}:{})}:{depot:t.depot,ziel:t.ziel,v:r2(q.v),...(q.add?{add:1}:{})})})}else miss++}
- D.importe=old.concat(ents.map(e=>({name:e.name,inst:e.res.inst.name,art:e.res.art.name||'Ohne Name',...(e.hash?{hash:e.hash}:{}),cfg:cfgHash(e.res.art),aid:e.res.art.id,werte:per.get(e)})));DIRTY=true;return{n,miss}}
+ D.importe=old.concat(ents.map(e=>({name:impClean(e),inst:e.res.inst.name,art:e.res.art.name||'Ohne Name',...(e.hash?{hash:e.hash}:{}),cfg:cfgHash(e.res.art),aid:e.res.art.id,werte:per.get(e)})));DIRTY=true;return{n,miss}}
 /* Herkunft eines Feldes: welche PDFs/CSVs haben zu einem Depotfeld (dp = Depot-ID) oder Posten (dp = Tag) beigetragen. l: [{name,v,id}], id = Quelltext, falls gespeichert */
 function srcInfo(dp,z,cur){
  const l=[];let pl=TZ[z]?D[TZ[z]].some(x=>tk(x.name)===tk(dp)&&x.fest):!!FK[z]&&D.institute.some(i=>i.depots.some(d=>d.id===dp&&d[FK[z]]));(D.importe||[]).forEach(x=>(x.werte||[]).forEach(w=>{if(wKey(w)===z+'|'+(TZ[z]?tk(dp):dp)){l.push({name:impName(x),v:w.v,id:QH.get(x.hash)});if(w.add)pl=true}}));if(!l.length)return null;
@@ -1090,7 +1090,7 @@ const QCO=/(?:^|[^\p{L}])(?:GmbH|AG|SE|KG|KGaA|OHG|UG|eG|e\.\s?V|mbH|PLC|Inc|Ltd
 const QST=/^(?:Depot|Konto|Giro|Verrechnung|Referenz|Kunde|Kundin|Inhaber|Auftrag|Empf|Beg[üu]nst|Auszug|Abrechn|Seite|Datum|Service|Ihre?[rnms]?$|Unsere?|Rechnung|Wertpapier|Steuer|Jahres|Monats|Quartal|Renten|Deutsche|Postfach|Niederlass|Filiale|Tel|Fax|Mobil|Fonds|Versicher|Sparkasse|Volksbank|Bund|Information|Betreff|[ÜU]berweisung|Gutschrift|Lastschrift|Dauerauftrag|Verwendung|Buchung|Valuta|Betrag|Summe|Saldo|Gesamt|Stand|Kurs|St[üu]ck|Anteil|Nummer|Nr|IBAN|BIC|SEPA|EUR|USD|ISIN|WKN|Handels|Zahl|Ertr[aä]g|Dividend|Zins|Verkauf|Kauf|Sparplan|Portfolio|Vorname|Nachname|Name|Geburt|Anschrift|Adresse|Stra(?:ß|ss)e|Ort|Land|Vertrag|Mandat|Beratung|Berater|Januar|Februar|M[äa]rz|April|Mai|Juni|Juli|August|September|Oktober|November|Dezember|Sehr|Geehrte|Mit|Der|Die|Das|Den|Dem|Und|F[üu]r|Von$|Vom|Per|Am|Im|In|Zum|Zur|Bei|Bitte|Wir|Sie|Herrn?|Frau|Familie|Eheleute)/iu;
 const QTI=/^(?:Herrn?|Frau|Familie|Eheleute|Firma|Dr\.?|Prof\.?|med\.?|Dipl\.?-?\S*)$/i;
 const QW="[A-ZÄÖÜ][\\p{L}'’-]*\\.?",QVN='(?:von|van|de|der|den|zu|zur|vom|und|u\\.|&)';
-const QISIN=/^[A-Z]{2}[A-Z0-9]{9}\d$/;
+const QISIN=/^(?!NR)[A-Z]{2}[A-Z0-9]{9}\d$/; // „NR“ mit zehn Ziffern ist eine Kartennummer im Buchungstext
 function ibanOk(s){const t=s.slice(4)+s.slice(0,4);let r=0;for(const c of t){const v=parseInt(c,36);if(isNaN(v))return false;r=(r*(v>9?100:10)+v)%97}return r===1}
 function luhn(s){let n=0;[...s].reverse().forEach((c,i)=>{let d=+c;if(i%2){d*=2;if(d>9)d-=9}n+=d});return n%10===0}
 /* 8 Ziffern, die ein Datum sind (20240131, 31012024) */
@@ -1133,11 +1133,38 @@ function nameAt(s){
  while(o.length&&new RegExp('^'+QVN+'$','iu').test(o[o.length-1]))o.pop();
  return o}
 const nameCore=o=>o.map(w=>w.replace(/,$/,'')).filter(w=>!QTI.test(w)&&!new RegExp('^'+QVN+'$','iu').test(w));
+/* Nummern, die an Buchstaben kleben oder ohne Beschriftung stehen: Kontonummer in der Fußzeile, Karten-, Steuer- und Mandatsnummern, Kfz-Kennzeichen.
+   T(art,wert) liefert den Ersatz, ids sammelt Kontonummern. Läuft auch über schon anonymisierte Texte (anonNach), muss dort also ohne weitere Wirkung bleiben. */
+function anonNr(s,T,ids){
+ const dg=v=>v.replace(/\D/g,'');
+ s=s.replace(/(?<![\p{L}\d])(\d{0,4}[A-Z]{3,6})(\d{8,})(?=_[A-Z])/gu,(m,a,v)=>{ids.add(v);return a+T('KONTO',v)});
+ s=s.replace(/(?<!\p{L})(St\.?-?Nr\.?|Steuer-?(?:nummer|nr\.?))([:\s]{0,3})(\d{2,5}(?:[ \/]\d{3,5}){1,2})(?![\d\p{L}]|[.,]\d)/giu,(m,a,b,v)=>dg(v).length<10?m:a+b+T('NUMMER',dg(v)));
+ s=s.replace(/(?<![\d\/,])(?:\d{5}\/\d{5}|\d{2,3}\/\d{3,4}\/\d{4,5})(?![\d\/]|[.,]\d)/g,m=>/^\d{2}\/\d{3,4}\/\d{4,5}$/.test(m)&&dg(m).length<10?m:T('NUMMER',dg(m)));
+ s=s.replace(/(?<![\p{L}\d,])(?=\d*\p{L})[\p{L}\d]*\d{10,}[\p{L}\d]*/gu,m=>QISIN.test(m)?m:T('NUMMER',m));
+ s=s.replace(/(?<=\p{L}\.)\d{8,}(?!\d|[.,]\d)/gu,m=>isYmd(m)?m:T('NUMMER',m));
+ // Kennzeichen nur neben Kfz oder Versicherung lernen, dann überall im Dokument ersetzen
+ const L=s.split('\n'),K=new Set(),kf=/kfz|kraftfahrz|kennzeichen|versicher|vers\./i;
+ L.forEach((l,i)=>{if(kf.test(l)||(i&&kf.test(L[i-1])))for(const m of l.matchAll(/(?<![\p{L}\d])([A-ZÄÖÜ]{1,3})[- ](?!(?:AG|SE|KG|NV|SA|EG|EV|CO)(?!\p{L}))([A-Z]{1,2}) (\d{1,4})(?![\d\p{L}]|[.,]\d)/gu))K.add(m[1]+'[- ]'+m[2]+' '+m[3])});
+ K.forEach(k=>{s=s.replace(new RegExp('(?<![\\p{L}\\d])'+k+'(?![\\d\\p{L}])','gu'),m=>T('NUMMER',m))});
+ return s}
+/* Bereits anonymisierte Texte mit den Regeln aus anonNr nachbessern. Neue Platzhalter zählen hinter den vorhandenen weiter. */
+const QAV=2; // Stand der Regeln, steht als av bei jedem gespeicherten Text
+function anonNach(t){
+ const ix=new Map(),cn={},ids=new Set();for(const m of t.matchAll(/\[(KONTO|NUMMER) (\d+)\]/g))cn[m[1]]=Math.max(cn[m[1]]||0,+m[2]);
+ const T=(kind,v)=>{const k=kind+'|'+v;if(!ix.has(k))ix.set(k,`[${kind} ${cn[kind]=(cn[kind]||0)+1}]`);return ix.get(k)};
+ let s=anonNr(t,T,ids);ids.forEach(d=>{s=s.replace(new RegExp('(?<![\\d.,])'+d+'(?!\\d|[.,]\\d)','g'),()=>T('KONTO',d))});return s}
+/* Dateinamen ohne Kontonummer und Namen, für die Herkunft der Werte (importe[].name). Der Monatszusatz bleibt. */
+const FNC=new Map();
+function fName(n){n=String(n);const k=n+'|'+aGet().ts;if(!FNC.has(k))FNC.set(k,anonTerms(anon(n,qTerms()),[]));return FNC.get(k)}
+function impClean(x){const m=QM.get(QH.get(x.hash)),z=(/ · \d{4}-\d{2}$/.exec(x.name)||[''])[0];return m&&m.name?m.name+z:fName(x.name)}
+/* Dateinamen in schon gespeicherten Monaten bereinigen. Ergebnis: Zahl der Änderungen */
+function impNamen(){let n=0;const f=M=>(M.importe||[]).forEach(x=>{const c=impClean(x);if(c!==x.name){x.name=c;n++}});Object.values(S.monate).forEach(f);if(D)f(D);return n}
 /* out: nimmt die im Text gefundenen Namen und Nummern auf, damit sie auch im Dateinamen verschwinden */
 function anon(text,terms,out,csv){
  const tok=[],ix=new Map(),cn={},T=(kind,v)=>{const k=kind+'|'+String(v).replace(/[\s,_-]+/g,' ').toLowerCase();let i=ix.get(k);if(i==null){i=tok.length;if(i>=6000)return '[ENTFERNT]';const n=cn[kind]=(cn[kind]||0)+1;tok.push({kind,n});ix.set(k,i)}return String.fromCharCode(0xE000+i)};
  const nl=(m,t)=>t+(m.includes('\n')?'\n':''),ids=new Set(),names=new Set(),seg=l=>[...l.matchAll(/\S+(?: \S+)*/g)].map(m=>m[0]);
  const pua=x=>String(x).replace(/[\uE000-\uF8FF]/g,'•');let s=csv?csvPrep(text,T,pua,ids):pua(text);
+ if(!csv)s=anonNr(s,T,ids);
  s=s.replace(/[\w.+%-]+@[\w-]+(?:\.[\w-]+)+/g,m=>T('E-MAIL',m));
  // IBAN: DE in üblicher Schreibweise immer, sonst nur mit gültiger Prüfziffer
  const idk=v=>v.replace(/[^0-9a-z]/gi,'').toUpperCase();
@@ -1159,7 +1186,7 @@ function anon(text,terms,out,csv){
  const longIds=(l,from)=>l.slice(0,from)+l.slice(from).replace(ID,v=>dg(v)<6||bad(v)?v:take(v));
  for(let i=0;i<L.length;i++){let pos=0;
   for(;;){LB.lastIndex=pos;const m=LB.exec(L[i]);if(!m)break;const e=pos=m.index+m[0].length,x=/nummer|nr|no\.|id$|kennung|referenz/i.test(m[0]);
-   const g=/^[:.#\s]{0,8}(?:lautend auf )?/.exec(L[i].slice(e))[0].length,rest=L[i].slice(e+g);let v=null;
+   const g=/^[:.#\s]{0,8}(?:(?:Nummer|Nr\.?)[:\s]{1,3})?(?:lautend auf )?/i.exec(L[i].slice(e))[0].length,rest=L[i].slice(e+g);let v=null;
    const a=/^(?:[A-Z]{1,4}[- ]?)?\d[\dA-Z*]*(?:(?: ?\/ ?|-)[\dA-Z*]+)*/.exec(rest);
    if(a&&!/^[.,]\d/.test(rest.slice(a[0].length))&&!/^\p{L}/u.test(rest.slice(a[0].length))&&!bad(a[0])){v=a[0];
     if(/^\d{1,4}$/.test(v)){const q=/^\d{1,4}(?: \d{2,4}){1,5}(?![\d.,]|\p{L})/u.exec(rest);if(q&&dg(q[0])>=6)v=q[0]} // in Gruppen geschrieben
@@ -1241,7 +1268,7 @@ async function qSave(name,doc,es,neu){
  try{
   doc.qid=doc.qid||await pdfHash(doc.text);if(!neu&&!QM.has(doc.qid))return;
   const id=doc.qid,T=qTerms(),r=es[0].res||{},old=QM.get(id);
-  const L=[],full=neu?anon(doc.csv&&doc.text.length>2e6?doc.text.slice(0,doc.text.lastIndexOf('\n',2e6)):doc.text,T,L,doc.csv):'',m={id,...(doc.csv?{csv:1}:{}),name:neu?anonTerms(anon(name,T),L).slice(0,160):old.name,inst:r.inst?r.inst.name:'',art:r.art?r.art.name||'Ohne Name':'',aid:r.art?r.art.id:'',ts:neu?Date.now():old.ts,n:neu?(doc.csv?parseCsv(doc.text).rows.length:doc.pages.length):old.n,
+  const L=[],full=neu?anon(doc.csv&&doc.text.length>2e6?doc.text.slice(0,doc.text.lastIndexOf('\n',2e6)):doc.text,T,L,doc.csv):'',m={id,...(doc.csv?{csv:1}:{}),name:neu?anonTerms(anon(name,T),L).slice(0,160):old.name,inst:r.inst?r.inst.name:'',art:r.art?r.art.name||'Ohne Name':'',aid:r.art?r.art.id:'',ts:neu?Date.now():old.ts,av:neu?QAV:old.av||0,n:neu?(doc.csv?parseCsv(doc.text).rows.length:doc.pages.length):old.n,
    e:es.map(e=>({m:(e.res&&e.res.monat)||'',h:e.hash||'',w:e.res?e.res.werte.map(qVal):[],miss:e.res?e.res.miss.map(x=>anon(x,T).slice(0,200)):[]}))};
   const hm={...qHm(old),...qHm(m)};if(Object.keys(hm).length)m.hm=hm;
   if(!neu&&JSON.stringify(old)===JSON.stringify(m))return;
@@ -1417,10 +1444,17 @@ async function qMerge(txt,alle){
  const hx=s=>/^[0-9a-f]{8,64}$/.test(s)?s:'',st=(s,n)=>String(s==null?'':s).slice(0,n),g=new Set(alle?[]:qGone()),T=qTerms(),neu=[];
  o.texte.slice(0,20000).forEach(m=>{if(!m||!hx(m.id)||QM.has(m.id)||g.has(m.id)||typeof m.t!=='string')return;
   const e=arr(m.e).map(x=>{x=x||{};return{m:/^\d{4}-(0[1-9]|1[0-2])$/.test(x.m)?x.m:'',h:hx(x.h),miss:arr(x.miss).map(y=>st(y,200)),w:arr(x.w).filter(w=>w&&Object.prototype.hasOwnProperty.call(ZL,w.ziel)&&typeof w.v==='number'&&isFinite(w.v)).map(w=>TZ[w.ziel]?{ziel:w.ziel,tag:ns(w.tag),v:w.v}:{ziel:w.ziel,depot:st(w.depot,60),v:w.v})}});
-  neu.push([{id:m.id,...(m.csv?{csv:1}:{}),name:anonTerms(st(m.name,160),T),inst:st(m.inst,60),art:st(m.art,60),aid:st(m.aid,40),ts:+m.ts||0,n:Math.trunc(+m.n)||1,e:e.length?e:[{m:'',h:'',w:[],miss:[]}],...(m.hm&&typeof m.hm==='object'?{hm:Object.fromEntries(Object.entries(m.hm).filter(([k,h])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&hx(h)))}:{})},anonTerms(m.t.slice(0,2e6),T)])});
+  neu.push([{id:m.id,...(m.csv?{csv:1}:{}),name:anonTerms(anonNach(st(m.name,160)),T),av:QAV,inst:st(m.inst,60),art:st(m.art,60),aid:st(m.aid,40),ts:+m.ts||0,n:Math.trunc(+m.n)||1,e:e.length?e:[{m:'',h:'',w:[],miss:[]}],...(m.hm&&typeof m.hm==='object'?{hm:Object.fromEntries(Object.entries(m.hm).filter(([k,h])=>/^\d{4}-(0[1-9]|1[0-2])$/.test(k)&&hx(h)))}:{})},anonTerms(m.csv?m.t.slice(0,2e6):anonNach(m.t.slice(0,2e6)),T)])});
  if(neu.length){await qtx('readwrite',(a,b)=>{neu.forEach(([m,t])=>{a.put(m);b.put({id:m.id,t})})});neu.forEach(([m])=>QM.set(m.id,m));qIndex()}
  if(alle){const w=new Set(neu.map(x=>x[0].id));qDirty(qGone().filter(x=>!w.has(x)))}
  return neu.length}
+/* Texte aus der Zeit vor den aktuellen Regeln (av) einmalig nachbessern, danach die Dateinamen in den Monaten */
+async function qNach(){
+ try{const L=[...QM.values()].filter(m=>(m.av||0)<QAV);
+  if(L.length){const X=await qTexts(L.map(m=>m.id)),ch=L.map((m,i)=>[{...m,av:QAV,name:anonNach(m.name)},m.csv?X[i]:anonNach(X[i])]);
+   await qtx('readwrite',(a,b)=>{ch.forEach(([m,t])=>{a.put(m);b.put({id:m.id,t})})});ch.forEach(([m])=>QM.set(m.id,m));qIndex();qDirty()}}
+ catch(e){QERR='Die Quelltexte konnten nicht nachträglich anonymisiert werden: '+(e.message||e)}
+ if(impNamen()){try{localStorage.setItem('fin2',JSON.stringify(S))}catch(e){}}}
 /* Eigene Begriffe auf alle gespeicherten Texte anwenden. Ergebnis: Zahl der geänderten Dokumente */
 async function qApply(){
  const T=qTerms(),ids=[...QM.keys()],X=await qTexts(ids),ch=[];
@@ -1467,7 +1501,7 @@ function commitContent(n,mode,how){
  S.monate=mode==='merge'?{...S.monate,...n.monate}:n.monate;S.renten=mode==='merge'?{...S.renten,...n.renten}:n.renten;
  Object.keys(S.monate).sort().forEach(m=>S.monate[m].institute.forEach(i=>{if(!S.farben[i.id])S.farben[i.id]=i.color}));
  if(how==='derive')deriveFromLatest();
- persist();ym=defMonth();D=draftFor(ym);redup();IMP=null;tab='einst';SUBS.einst='dk';render();
+ impNamen();persist();ym=defMonth();D=draftFor(ym);redup();IMP=null;tab='einst';SUBS.einst='dk';render();
  sayS('d',`Import erfolgreich: ${Object.keys(S.monate).length} Monate.`+(st?` Abgleich nach Namen: ${st.ok} zugeordnet, ${st.miss} nicht zugeordnet.`:'')+(how==='derive'?' Konfiguration aus den Inhalten abgeleitet.':''))}
 function importSec(s,txt,mode){
  mode=mode||$('#md-'+s).value;let o,n;
@@ -1675,7 +1709,7 @@ const FSN={d:'finanzlogbuch-daten.json',k:'finanzlogbuch-konfig.json',q:'finanzl
 function secData(s){return s==='d'?{version:2,kind:'daten',monate:S.monate,renten:S.renten}:{version:2,kind:'konfig',rente:S.rente,regeln:S.regeln,pdfi:S.pdfi,vorlage:S.vorlage,farben:S.farben}}
 function secText(s){return JSON.stringify(secData(s),null,2)}
 // Vergleicht nach norm(), damit ein älteres Dateiformat nicht als abweichender Inhalt gilt.
-function secSame(s,t){if(t===secText(s))return true;try{const f=x=>{const n=norm(JSON.parse(x));return JSON.stringify(s==='d'?[n.monate,n.renten]:[n.rente,n.regeln,n.pdfi,n.vorlage,n.farben])};return f(t)===f(secText(s))}catch(e){return false}}
+function secSame(s,t){if(t===secText(s))return true;try{const f=x=>{const n=norm(JSON.parse(x));Object.values(n.monate).forEach(m=>m.importe.forEach(i=>{i.name=''}));return JSON.stringify(s==='d'?[n.monate,n.renten]:[n.rente,n.regeln,n.pdfi,n.vorlage,n.farben])};return f(t)===f(secText(s))}catch(e){return false}}
 async function dlSave(name,text,typ){
  if(dl)return dl.save({filename:name,data:text});
  const u=URL.createObjectURL(new Blob([text],{type:typ||'application/json'})),a=document.createElement('a');
@@ -1739,6 +1773,6 @@ function fsCard(){
  const st=fsState(),more=FSH&&FSP==='granted'&&!FSC?'<button class="btn o" data-a="fss">Jetzt sichern</button><button class="btn o" data-a="fsl">Aus Ordner laden</button><button class="btn o" data-a="fsp">Anderen Ordner wählen</button><button class="btn o" data-a="fsx">Verbindung trennen</button>':FSH?'<button class="btn o" data-a="fsx">Verbindung trennen</button>':'';
  return `<section class="card"><div class="hd"><b>Sicherungsordner</b></div><p class="m" id="fs-st" style="margin:0 0 10px">${st.t}${FSE?` <b class="neg">Fehler: ${esc(FSE)}</b>`:''}</p><div>${st.b}${more}</div><p class="m" style="margin:0 0 8px">Gespeichert werden ${FSN.d} und ${FSN.k}, dazu eine Tageskopie im Unterordner „verlauf“. Anonymisierte Quelltexte landen in ${FSN.q}, die Listen für die Anonymisierung in ${FSN.a}, beide ohne Tageskopie. Die Daten verlassen deinen Rechner nicht.</p></section>`}
 render();
-qInit().then(fsInit);
+qInit().then(qNach).then(fsInit);
 (async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){dl=null}})();
 </script></body></html>
