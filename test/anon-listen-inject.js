@@ -17,7 +17,7 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  // Nicht in den anderen Dateien
  ok('getrennt',/X2|Paul/.test(secText('d')+secText('k')),false);
  // Bedienung
- delete files[N];tab='daten';SUB='quell';render();$('#qa').value='Begriff Eins\nZwei';$('#qv').value='Erika, Paul Hans-Peter';$('[data-a=qa]').click();await new Promise(r=>setTimeout(r,300));
+ delete files[N];tab='einst';SUBS.einst='anon';render();$('#qa').value='Begriff Eins\nZwei';$('#qv').value='Erika, Paul Hans-Peter';$('[data-a=qa]').click();await new Promise(r=>setTimeout(r,300));
  ok('Eingabe',st(),[['Erika','Paul','Hans-Peter'],['Begriff Eins','Zwei']]);
- SUB='pdf';render();ok('ohne Hinweis',!!$('[data-sub=quell].tb'),false);leer();render();ok('Hinweis',!!$('[data-sub=quell].tb'),true);
+ tab='import';SUBS.import='pdf';render();ok('ohne Hinweis',!!$('[data-sub=anon].tb'),false);leer();render();ok('Hinweis',!!$('[data-sub=anon].tb'),true);
  document.title=Object.keys(R).length?'FEHLER '+JSON.stringify(R):'OK'}catch(x){document.title='ERR '+x.stack+JSON.stringify(R)}},300);
