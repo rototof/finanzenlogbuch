@@ -18,6 +18,9 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  ym=k(4);D=draftFor(ym);D.institute[0].konten[0].wert=5;MY=null;render();
  ok('Reihenfolge',!!($('.ea').compareDocumentPosition($('.bk'))&Node.DOCUMENT_POSITION_FOLLOWING),true);
  ok('Banken',[...document.querySelectorAll('.bk')].map(d=>[d.open,d.querySelector('.bg').textContent]),[[false,'fertig'],[true,'geschätzt']]);
+ // zugeklappt stehen alle Einzelwerte in der Zeile, Namen nie in der Institutsfarbe
+ const bw=document.querySelector('.bk .bw');ok('Einzelwerte',[/Giro\s5,00/.test(bw.textContent),getComputedStyle(bw).display,getComputedStyle(document.querySelector('.bk[open] .bw')).display],[true,'flex','none']);
+ S.farben.b='#ffffff';render();ok('weiße Bank',[getComputedStyle($('.bk .nt')).color===getComputedStyle(document.body).color,$('.bk .fp').style.background],[true,'rgb(255, 255, 255)']);
  // zugeklappt bleibt zugeklappt, auch nach dem Neuzeichnen
  K('.bk[open] summary');await w();render();ok('zugeklappt',document.querySelectorAll('.bk')[1].open,false);
  ok('Offen',[...document.querySelectorAll('#of b')].map(b=>b.textContent),['Einnahmen','Depot']);
