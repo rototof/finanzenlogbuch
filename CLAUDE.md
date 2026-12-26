@@ -22,7 +22,7 @@ Dividenden werden als Depot-Ausgang gebucht (kein eigenes Feld). Statistik zeigt
 ## Seitenstruktur
 - Seitenleiste (`#nav`, `navHtml`), unter 860 px Leiste unten mit „Mehr“ (`vMehr`) für Rente und Einstellungen. Seiten in `V` (`tab`), Unterseiten in `ST`, die offene je Seite in `SUBS`, Abfrage mit `at(seite,unterseite)`. Verweise mit `pLink(seite,unterseite,text)` oder `data-tab`/`data-sub`. Seitenkopf `pHead`, Reiter `sTabs`.
 - **Übersicht** (`start`, `vStart`): „Zu tun“ (`todo`: fehlende, nicht abgeschlossene und verdächtige Monate, eingelesene Dokumente), Vermögen, letzter Monat, Weg zum Ziel.
-- **Monate** (`erfassen`): Jahresleiste (`yearStrip`, immer einzeilig, auf dem Handy wischbar), Status nur als Symbol, erklärt im Tooltip (Wunsch des Nutzers: keine Legende). Reihenfolge: Dokumente, Einnahmen und Ausgaben, dann die Banken (es kann beliebig viele geben), aufklappbar (`BO`), offen ist nur, was noch einen Wert braucht. Rechts „Noch offen“ (`openHtml`) und vorläufiges Ergebnis (`preview`). Abgeschlossene Monate zeigen das Ergebnis, „Eingaben bearbeiten“ (`OPENM`) öffnet das Formular.
+- **Monate** (`erfassen`): Jahresleiste (`yearStrip`, immer einzeilig, auf dem Handy wischbar), Status nur als Symbol, erklärt im Tooltip (Wunsch des Nutzers: keine Legende). Reihenfolge: Dokumente, Einnahmen und Ausgaben, dann die Banken (es kann beliebig viele geben), aufklappbar (`BO`), offen ist nur, was noch einen Wert braucht. Zugeklappt nennt die Zeile jeden Kontostand und Depotwert (`bankWerte`). Rechts „Noch offen“ (`openHtml`) und vorläufiges Ergebnis (`preview`). Abgeschlossene Monate zeigen das Ergebnis, „Eingaben bearbeiten“ (`OPENM`) öffnet das Formular.
 - **Import**: Einlesen (`vPdf`), Dokumente (`vQuell`, Dokumente pro Monat `impMon`, neu verarbeiten, KI-Export).
 - **Auswertung**: Vermögen, Ausgaben, Labels, Depot und Jahre (`awHtml(u)` sammelt die Karten je Reiter in `P`).
 - **Rente und Ziel**: Ergebnis, Annahmen, Renteninformation.
@@ -68,7 +68,7 @@ Dividenden werden als Depot-Ausgang gebucht (kein eigenes Feld). Statistik zeigt
 - Entfernen-/Hinzufügen-Elemente dezent (kleine Mülleimer-Icons, "+ Hinzufügen"-Menü am Kartenende).
 - Alle Eingabefelder 42 px hoch; links Gesamtwerte, rechts Differenzen.
 - Labels als "Name (Typ)" mit ✎-Stift zum Umbenennen; Farbwahl nur im Edit-Modus.
-- Kontrast der Buttons ausreichend.
+- Kontrast der Buttons ausreichend. Institutsfarben sind frei wählbar (auch Weiß): nie als Schriftfarbe, sondern als umrandeter Punkt (`fPt`).
 
 ## Technische Hinweise
 - Rendering per Template-Literals, `render()` baut `#v` neu auf; Draft `D` für den offenen Monat.
