@@ -2,11 +2,11 @@
 setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))R[n]=[a,b]};let c=0;try{
  const F=(suche,x)=>({id:uid(),ziel:'ausgabe',depot:'',tag:'Einkauf',suche,zeile:0,pos:1,agg:'erste',vz:'abs',mod:'',add:'',js:'',...x});
  const art=(id,typ,felder,x)=>({id,name:id,erk:id,typ,mehr:false,dcol:0,monat:'',felder,...x});
- const los=async arten=>{await qtx('readwrite',(a,b)=>{a.clear();b.clear()});QM=new Map();qIndex();ALT=null;PDFS=[];S=norm({version:2,monate:{},renten:{},konfig:true,vorlage:[{id:'b',name:'Bank',color:'#112233',konten:[{id:'k',name:'Giro'}],depots:[]}],pdfi:{b:{erk:'Bank',arten}}});ym='2025-03';D=draftFor(ym);tab='daten';SUB='pdf'};
+ const los=async arten=>{await qtx('readwrite',(a,b)=>{a.clear();b.clear()});QM=new Map();qIndex();ALT=null;PDFS=[];S=norm({version:2,monate:{},renten:{},konfig:true,vorlage:[{id:'b',name:'Bank',color:'#112233',konten:[{id:'k',name:'Giro'}],depots:[]}],pdfi:{b:{erk:'Bank',arten}}});ym='2025-03';D=draftFor(ym);tab='import';SUBS.import='pdf'};
  const A=()=>S.pdfi.b.arten[0],geld=(m,t)=>((S.monate[m]||{ausgaben:[]}).ausgaben.find(x=>x.name===(t||'Einkauf'))||{}).betrag;
  const warte=async()=>{await IQ;for(let i=0;i<200&&PRG;i++)await new Promise(r=>setTimeout(r,20))},lies=async(name,t)=>{handlePdfs([new File([t],name,{type:'text/csv'})]);await warte()};
  const pdf=async(name,lines)=>{const text='--- Seite 1 ---\n'+lines.join('\n'),doc={text,pages:[{n:1,lines:lines.map(text=>({text}))}]},e={id:uid(),name,ctx:'d',doc},s=await pdfEntries(e,doc,'d');if(!s.length){e.hash=await pdfHash(text);e.dup=findDup(e)}PDFS.push(...(s.length?s:[e]));await qSave(name,doc,s.length?s:[e],true)};
- const neu=async()=>{render();document.querySelector('[data-a=alt]').click();await warte();return[ALT.err||ALT.n,ALT.neu,ALT.gleich,ALT.orig.length]};
+ const neu=async()=>{tab='import';SUBS.import='quell';render();document.querySelector('[data-a=alt]').click();await warte();return[ALT.err||ALT.n,ALT.neu,ALT.gleich,ALT.orig.length]};
  const T=['Bank Beleg','01.03.2025 Rewe 20,00','05.03.2025 Rewe 30,00'];
 
  // Unveränderte Maske: nichts zu tun. Danach „Summe aller Treffer“: Nachfrage, dann ersetzt, auch beim zweiten Mal stabil
@@ -28,7 +28,7 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  ok('metaBleibt',[...QM.values()][0].e[0].w.length,2);
  // Dokumentart hängt an einem Namen: gar nicht mehr erkannt
  A().erk='Erika Beispiel';ok('erk',await neu(),[1,0,0,1]);ok('erkBleibt',geld('2025-03'),99);
- ok('html',/Nur mit der Originaldatei/.test(altHtml()),true);
+ ok('html',/Nur mit der Originaldatei/.test(altRep()),true);
 
  // CSV zuerst nicht erkannt, Maske später angelegt, danach die Originaldatei
  const K='Datum;Text;Betrag;Umsatz Bank;Auftraggeber\n01.03.2025;Rewe;-20,00;x;Erika Beispiel\n05.04.2025;Rewe;-30,00;x;Erika Beispiel\n';

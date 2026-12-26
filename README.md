@@ -1,6 +1,6 @@
 # Finanzlogbuch
 
-Öffne `index.html` im Browser (Doppelklick). Daten liegen im localStorage des Browsers; Sicherung/Wiederherstellung über den Reiter "Daten" (Inhaltsdaten und Konfiguration als getrennte JSON-Dateien).
+Öffne `index.html` im Browser (Doppelklick). Daten liegen im localStorage des Browsers; Sicherung/Wiederherstellung unter "Einstellungen", "Sicherung und Daten" (Inhaltsdaten und Konfiguration als getrennte JSON-Dateien).
 
 Für die Weiterentwicklung mit Claude Code: Ordner öffnen, `CLAUDE.md` enthält Konzept, Datenmodell und Konventionen.
 
