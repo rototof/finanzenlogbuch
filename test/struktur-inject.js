@@ -14,6 +14,9 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  ok('Kacheln',T.length,12);ok('Status',[1,2,3,4].map(i=>T[i].title.split(' · ')[1].split(':')[0]),['erfasst','erfasst, bitte prüfen','fehlt','angefangen']);
  ok('eine Zeile',new Set(T.map(b=>b.offsetTop)).size,1);
  K('[data-a=yr][data-n="1"]');ok('Jahr',[$('.yn span').textContent,ym],[String(y+1),k(5)]);
+ // Pfeile blättern Monate, auch über den Jahreswechsel, die Jahresleiste folgt
+ K('[data-a=gm][data-n="-1"]');ok('zurück',[ym,$('.yn span').textContent,document.activeElement.dataset.n],[k(4),String(y),'-1']);goMonth(k(12));K('[data-a=gm][data-n="1"]');ok('Jahreswechsel',[ym,$('.yn span').textContent,$('.mh h2').textContent],[(y+1)+'-01',String(y+1),mLong((y+1)+'-01')]);
+ DIRTY=true;K('[data-a=gm][data-n="-1"]');ok('Rückfrage beim Blättern',[ym,JMP],[(y+1)+'-01',k(12)]);K('[data-a=goc]');DIRTY=false;goMonth(k(5));
  // Einnahmen und Ausgaben vor den Banken, offen ist nur, was noch einen Wert braucht
  ym=k(4);D=draftFor(ym);D.institute[0].konten[0].wert=5;MY=null;render();
  ok('Reihenfolge',!!($('.ea').compareDocumentPosition($('.bk'))&Node.DOCUMENT_POSITION_FOLLOWING),true);
