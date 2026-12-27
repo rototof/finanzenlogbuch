@@ -21,4 +21,17 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  // Speichern ändert die Vorlage nicht, gespeicherte Monate behalten ihre Struktur
  ok('Vorlage',S.vorlage[0].konten.map(x=>x.name),['Girokonto','Festgeld']);
  ok('Januar',S.monate['2025-01'].institute[0].konten.map(x=>x.name),['Giro','Tagesgeld']);
+ // Rückfrage für gespeicherte Monate, erst wenn der Name steht
+ const mon=(f,t)=>({institute:[{id:'b',name:'Musterbank',color:'#112233',konten:[{id:'k',name:'Giro',wert:100},{id:'t',name:'Tagesgeld',wert:t}],depots:[]}],einnahmen:[],ausgaben:[],fertig:f});
+ const neu=()=>{STP={};S=norm({version:2,konfig:true,vorlage:V.slice(0,1),renten:{},monate:{'2025-01':mon(true,null),'2025-02':mon(false,null),'2025-03':mon(false,5)}});ym='2025-03';D=draftFor(ym);DIRTY=false;tab='erfassen';render();konten()};
+ const enter=q=>$(q).dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true})),L=()=>Object.values(S.monate).map(m=>m.institute.map(i=>i.konten.concat(i.depots).map(x=>x.name).join()).join('|')),B=()=>[...document.querySelectorAll('#jb button')].map(b=>b.textContent);
+ neu();ok('keine Rückfrage',B(),[]);K('[data-a=vak][data-i="0"]');gib('[data-vn="0|2|k"]','Festgeld');ok('beim Benennen',B(),[]);enter('[data-vn="0|2|k"]');
+ ok('Knöpfe',B(),['In nicht abgeschlossenen (2 Monate, empfohlen)','In allen (3 Monate)','Nein']);
+ const st=$('[data-vs="0|2|k"]');st.value='2025-03';st.dispatchEvent(new Event('change',{bubbles:true}));ok('Startmonat',B(),['In nicht abgeschlossenen (1 Monat, empfohlen)','Nein']);
+ K('[data-a=sto]');ok('ab Start',L(),['Giro,Tagesgeld','Giro,Tagesgeld','Giro,Tagesgeld,Festgeld']);ok('Entwurf',D.institute[0].konten.length,3);ok('erledigt',[B(),STP],[[],{}]);
+ // Entfernen und Umbenennen: eingetragene Werte bleiben, ungespeicherte Eingaben auch
+ neu();monat();gib('.bk input[data-t=k][data-j="0"]','250');konten();K('[data-a=ed][data-k="vk0-0"]');gib('[data-vn="0|0|k"]','Girokonto');enter('[data-vn="0|0|k"]');K('[data-q="vrk|0|1"]');K('[data-a=vrk][data-j="1"]');
+ K('[data-a=sto]');ok('offene',L(),['Giro,Tagesgeld','Girokonto','Girokonto,Tagesgeld']);ok('Eingabe',[DIRTY,D.institute[0].konten.map(x=>x.name+x.wert)],[true,['Girokonto250','Tagesgeld5']]);
+ neu();K('[data-a=vad][data-i="0"]');enter('[data-ed]');K('[data-a=sta]');ok('alle',L(),['Giro,Tagesgeld,Neues Depot','Giro,Tagesgeld,Neues Depot','Giro,Tagesgeld,Neues Depot']);ok('bleibt fertig',S.monate['2025-01'].fertig,true);
+ neu();K('[data-q="vri|0|"]');K('[data-a=vri]');K('[data-a=stn]');ok('nein',[L(),STP,B()],[['Giro,Tagesgeld','Giro,Tagesgeld','Giro,Tagesgeld'],{},[]]);
  document.title=Object.keys(R).length?'FEHLER '+JSON.stringify(R):'OK'}catch(x){document.title='ERR '+x.stack+JSON.stringify(R)}},300);
