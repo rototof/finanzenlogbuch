@@ -1625,12 +1625,36 @@ function say(t,bad){const m=$('#msg');if(m){m.textContent=t;m.style.color=bad?'v
 /* Gewählten Monat und Reiter in den wischbaren Leisten sichtbar halten */
 function mitte(){document.querySelectorAll('.ys,.st').forEach(x=>{const b=x.querySelector('[aria-current],[aria-selected=true]');if(b)x.scrollLeft+=b.getBoundingClientRect().left-x.getBoundingClientRect().left-(x.clientWidth-b.offsetWidth)/2})}
 addEventListener('resize',mitte);
+/* Ansicht über das Neuladen (F5) retten: Seite, Unterseite und Monat stehen in der Adresse (#monate-2026-01, #auswertung-labels), Scrollposition und Aufgeklapptes in history.state.
+   y zählt ab #v, weil das Banner des Sicherungsordners erst später erscheint. */
+const VN={start:'uebersicht',erfassen:'monate',import:'import',auswertung:'auswertung',rente:'rente',einst:'einstellungen',mehr:'mehr'};
+let VST='',VSC=0;
+const vHash=()=>'#'+VN[tab]+(tab==='erfassen'?'-'+ym:ST[tab]?'-'+SUBS[tab]:'');
+function vLies(h){
+ const[,n,r]=/^#?([a-z]+)(?:-(.+))?$/.exec(h)||[],t=Object.keys(VN).find(k=>VN[k]===n);if(!t)return null;
+ return{t,m:t==='erfassen'?mOk(r):null,u:(ST[t]||[]).some(x=>x[0]===r)?r:null}}
+function vMerk(){
+ clearTimeout(VSC);VSC=0;
+ const st={fin:1,ym,sub:{...SUBS},az:AZ,my:MY,om:OPENM,ry:RY,lb:LBG,pf:[...PFO].slice(0,200),bo:BOD===D?[...BO]:null,y:Math.round(scrollY-$('#v').offsetTop)},j=vHash()+JSON.stringify(st);
+ if(j===VST)return;VST=j;try{history.replaceState(st,'',vHash())}catch(e){}}
+function vStartAnsicht(){
+ const a=vLies(location.hash),s=a&&history.state&&history.state.fin?history.state:null;
+ try{history.scrollRestoration='manual'}catch(e){}
+ if(a){
+  if(s){for(const k in ST)if(ST[k].some(x=>x[0]===s.sub[k]))SUBS[k]=s.sub[k];AZ=s.az;MY=s.my;OPENM=s.om;RY=s.ry;LBG=s.lb;s.pf.forEach(x=>PFO.add(x))}
+  tab=a.t;if(a.u)SUBS[a.t]=a.u;const m=a.m||(s&&mOk(s.ym));if(m&&m!==ym){ym=m;D=draftFor(m)}
+  if(s&&s.bo){BOD=D;BO=new Map(s.bo)}}
+ render();if(s)scrollTo(0,s.y+$('#v').offsetTop)}
+addEventListener('scroll',()=>{if(!VSC)VSC=setTimeout(vMerk,300)},{passive:true});
+addEventListener('pagehide',vMerk);
+// Adresse von Hand geändert oder Lesezeichen geöffnet
+addEventListener('hashchange',()=>{const a=vLies(location.hash);if(!a){VST='';vMerk();return}if(a.m){goMonth(a.m);return}tab=a.t;if(a.u)SUBS[a.t]=a.u;CD=null;ED=null;LBM=null;render();scrollTo(0,0)});
 function render(){
  tipHide();
  JMP=null;jumpBar();
  const f0=document.activeElement&&document.activeElement.closest('#nav button'),fk=f0&&f0.dataset.tab;
  $('#nav').innerHTML=navHtml();fsFoot();if(fk){const b=$(`#nav [data-tab="${fk}"]`);if(b)b.focus({preventScroll:true})}
- $('#v').innerHTML=V[tab][1]();hilfe($('#v'));if(tab==='erfassen')preview();mitte();const f=$('[data-ed],[data-lb]');if(f){f.focus();f.select()}}
+ $('#v').innerHTML=V[tab][1]();hilfe($('#v'));if(tab==='erfassen')preview();mitte();const f=$('[data-ed],[data-lb]');if(f){f.focus();f.select()}vMerk()}
 function doImport(txt){
  let n;try{n=norm(JSON.parse(txt));if($('#md').value==='merge'){n.monate={...S.monate,...n.monate};n=norm(n)}}catch(e){return say('Import fehlgeschlagen: '+e.message,1)}
  S=n;persist();ym=defMonth();D=draftFor(ym);render();say(`Import erfolgreich: ${Object.keys(S.monate).length} Monate geladen.`)}
@@ -1815,7 +1839,7 @@ function fsFoot(){const el=$('#fso');if(!el)return;const ok=FSH&&FSP==='granted'
 function fsCard(){
  const st=fsState(),more=FSH&&FSP==='granted'&&!FSC?'<button class="btn o" data-a="fss">Jetzt sichern</button><button class="btn o" data-a="fsl">Aus Ordner laden</button><button class="btn o" data-a="fsp">Anderen Ordner wählen</button><button class="btn o" data-a="fsx">Verbindung trennen</button>':FSH?'<button class="btn o" data-a="fsx">Verbindung trennen</button>':'';
  return `<section class="card"><div class="hd"><b>Sicherungsordner</b></div><p class="m" id="fs-st" style="margin:0 0 10px">${st.t}${FSE?` <b class="neg">Fehler: ${esc(FSE)}</b>`:''}</p><div>${st.b}${more}</div><p class="m" style="margin:0 0 8px">Gespeichert werden ${FSN.d} und ${FSN.k}, dazu eine Tageskopie im Unterordner „verlauf“. Anonymisierte Quelltexte landen in ${FSN.q}, die Listen für die Anonymisierung in ${FSN.a}, beide ohne Tageskopie. Die Daten verlassen deinen Rechner nicht.</p></section>`}
-render();
+vStartAnsicht();
 qInit().then(qNach).then(fsInit);
 (async()=>{try{if(window.claude&&claude.use)dl=await claude.use('downloads')}catch(e){dl=null}})();
 </script></body></html>
