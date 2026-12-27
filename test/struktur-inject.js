@@ -30,7 +30,7 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  K(`.ys [data-m="${k(1)}"]`);ok('Rückfrage',[ym,JMP],[k(4),k(1)]);K('[data-a=gov]');ok('verworfen',[ym,!!$('#stat')],[k(1),true]);
  K('[data-a=om]');ok('bearbeiten',[!!$('.ea'),!!$('#stat')],[true,false]);K('[data-a=om]');ok('Ergebnis',!!$('#stat'),true);
  // Abschließen zeigt das Ergebnis
- goMonth(k(5));K('[data-a=fm]');ok('abgeschlossen',[S.monate[k(5)].fertig,!!$('#stat')],[true,true]);
+ goMonth(k(5));ok('kein Diagramm im Formular',!!$('#pie'),false);K('[data-a=fm]');ok('abgeschlossen',[S.monate[k(5)].fertig,!!$('#stat'),!!$('#pie svg')],[true,true,true]);
  // Übersicht verweist auf den verdächtigen Monat
  K('#nav [data-tab=start]');K(`.rw[data-m="${k(3)}"]`);ok('Sprung aus der Übersicht',[tab,ym],['erfassen',k(3)]);
  K('#nav [data-tab=auswertung]');K('[data-sub=labels]');ok('Reiter',[$('.st [aria-selected=true]').textContent,$('#nav [aria-current]').dataset.tab],['Labels','auswertung']);
