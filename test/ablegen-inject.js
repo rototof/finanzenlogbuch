@@ -5,7 +5,7 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  const drop=async(...f)=>{const p=zieh1('drop',f);await warte();return p},csv=(m,v)=>['umsatz-'+m+'-'+v+'.csv',`Musterbank Umsatz\nDatum;Text;Betrag\n05.${m.slice(5)}.${m.slice(0,4)};Einkauf;${v},00`];
  const start=()=>{const V=[{id:'b',name:'Musterbank',color:'#112233',konten:[{id:'k',name:'Giro'}],depots:[]}],m=()=>({institute:[{...V[0],konten:[{id:'k',name:'Giro',wert:100}]}],einnahmen:[],ausgaben:[],fertig:false});
   S=norm({version:2,konfig:true,vorlage:V,renten:{},monate:{'2025-01':m(),'2025-02':m(),'2025-03':m()},pdfi:{b:{erk:'Musterbank',arten:[{id:'u',name:'Umsatz',typ:'csv',erk:'Umsatz',monat:'',dcol:1,felder:[{id:'f',ziel:'ausgabe',tag:'Einkauf',suche:'Einkauf',zeile:0,pos:3,agg:'summe',vz:'abs'}]}]}}});
-  PDFS=[];DIRTY=false;ym='2025-01';D=draftFor(ym);goMonth('2025-02');goMonth('2025-03')};
+  PDFS=[];UNDO=[];DIRTY=false;ym='2025-01';D=draftFor(ym);goMonth('2025-02');goMonth('2025-03')};
  const stand=v=>{const f=document.querySelector('[data-t=k][data-f=wert]');f.value=v;f.dispatchEvent(new Event('input',{bubbles:true}));f.dispatchEvent(new Event('change',{bubbles:true}))},giro=M=>M.institute[0].konten[0].wert,kauf=M=>(M.ausgaben.find(x=>x.name==='Einkauf')||{}).betrag;
  start();ok('keine Karte',!!$('#v input[type=file]'),false);
  // Ziehen zeigt den Hinweis, Text aus der Seite nicht
