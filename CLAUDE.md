@@ -29,7 +29,8 @@ Dividenden werden als Depot-Ausgang gebucht (kein eigenes Feld). Statistik zeigt
 - **Import**: Einlesen (`vPdf`), Dokumente (`vQuell`, Dokumente pro Monat `impMon`, neu verarbeiten, KI-Export).
 - **Auswertung**: Vermögen, Ausgaben, Labels, Depot und Jahre (`awHtml(u)` sammelt die Karten je Reiter in `P`).
 - **Rente und Ziel**: Ergebnis, Annahmen, Renteninformation.
-- **Einstellungen** (`einst`): Konten und Depots, Regeltransaktionen, Einlesemasken (`pdfCfg`), Anonymisierung (`vAnon`), Sicherung und Daten (alle Exporte, Importe und Löschungen, auch Quelltexte und Anonymisierungslisten, `qFiles`).
+- **Einstellungen** (`einst`): Konten und Depots, Regeltransaktionen, Einlesemasken (`pdfCfg`), Anonymisierung (`vAnon`), Sicherung und Daten (alle Exporte, Importe und Löschungen, auch Quelltexte und Anonymisierungslisten, `qFiles`), Darstellung (`vDarst`).
+- Hell oder dunkel (`thGet`, `thSet`, Skript im `<head>`): System (Standard), Hell oder Dunkel, je Browser in `localStorage['fin2th']`, nicht in der Konfiguration. Wirkt über `data-theme` an `<html>`; dunkle Farben deshalb immer für `prefers-color-scheme` und `[data-theme="dark"]` angeben. Test: `test/darstellung-inject.js`.
 - Test: `test/struktur-inject.js`.
 
 ## Features (Stand)
