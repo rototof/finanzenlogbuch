@@ -26,5 +26,5 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  const q=$('.ca label .qi'),c=q.closest('label').control;q.click();ok('Klick',[$('#tip').hidden,document.activeElement===c],[false,false]);
  document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));ok('Esc',$('#tip').hidden,true);
  c.focus();c.dispatchEvent(new KeyboardEvent('keydown',{key:'F1',bubbles:true}));ok('F1',$('#tip').hidden,false);
- ok('unbenutzt',Object.keys(HILF).filter(k=>!used.has(k)),['pu','xtext','js.je'].filter(k=>!used.has(k)));
+ ok('unbenutzt',Object.keys(HILF).filter(k=>!used.has(k)),['xtext','js.je'].filter(k=>!used.has(k)));
  document.title=Object.keys(R).length?'FEHLER '+JSON.stringify(R):'OK'}catch(x){document.title='ERR '+x.stack+JSON.stringify(R)}},300);

@@ -3,7 +3,7 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  const F=(suche,x)=>({id:uid(),ziel:'ausgabe',depot:'',tag:'Einkauf',suche,zeile:0,pos:1,agg:'erste',vz:'abs',mod:'',add:'',js:'',...x});
  const art=(id,typ,felder)=>({id,name:id,erk:id,typ,mehr:false,dcol:0,monat:'',felder});
  const los=(arten)=>{S=norm({version:2,monate:{},renten:{},konfig:true,vorlage:[{id:'b',name:'Bank',color:'#112233',konten:[{id:'k',name:'Giro'}],depots:[{id:'d',name:'Depot'}]}],pdfi:{b:{erk:'Bank',arten}}});ym='2025-03';D=draftFor(ym);PDFS=[]};
- const pdf=async(name,lines)=>{const text=lines.join('\n'),doc={text,pages:[{n:1,lines:lines.map(text=>({text}))}]},e={id:uid(),name,ctx:'d',doc,res:await analyze(doc)};e.hash=await pdfHash(text);e.dup=findDup(e);PDFS.push(e);return e};
+ const pdf=async(name,lines)=>{const text=lines.join('\n'),doc={text,pages:[{n:1,lines:lines.map(text=>({text}))}]},e={id:uid(),name,doc,res:await analyze(doc)};e.hash=await pdfHash(text);e.dup=findDup(e);PDFS.push(e);return e};
  const nimm=L=>{const m=mergeDocs(L);applyAgg(m.agg,L);return m},geld=()=>(D.ausgaben.find(x=>x.name==='Einkauf')||{}).betrag;
  const T=['Bank Beleg','01.03.2025 Rewe 20,00','05.03.2025 Edeka 20,00'];
 
@@ -30,7 +30,7 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  for(const[agg,v]of[['erste',20],['summe',40]]){los([art('Beleg','pdf',[F('Rewe',{agg})])]);nimm([await pdf('a.pdf',['Bank Beleg','01.03.2025 Rewe 20,00','05.03.2025 Rewe 20,00'])]);ok(agg,geld(),v)}
 
  // CSV
- const csv=async(name,t)=>{const e={id:uid(),name,ctx:'d'},s=await csvEntries(e,t,'d');PDFS.push(...s);return s},K='Datum;Text;Betrag;Bank Umsatz\n01.03.2025;Rewe Markt;-20,00;x\n05.03.2025;Edeka;-20,00;x\n05.03.2025;Edeka;-20,00;x\n';
+ const csv=async(name,t)=>{const e={id:uid(),name},s=await csvEntries(e,t);PDFS.push(...s);return s},K='Datum;Text;Betrag;Bank Umsatz\n01.03.2025;Rewe Markt;-20,00;x\n05.03.2025;Edeka;-20,00;x\n05.03.2025;Edeka;-20,00;x\n';
  const U=(...f)=>los([art('Umsatz','csv',f)]),C={pos:3,agg:'summe'};
  U(F('Rewe',C),F('Edeka',{...C,agg:'erste'}));m=nimm(await csv('a.csv',K));ok('csv',[geld(),m.dups.length],[40,0]);
  U(F('',C));nimm(await csv('a.csv',K));ok('csvSumme',geld(),60);

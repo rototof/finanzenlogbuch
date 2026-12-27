@@ -5,7 +5,7 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  const los=async arten=>{await qtx('readwrite',(a,b)=>{a.clear();b.clear()});QM=new Map();qIndex();ALT=null;PDFS=[];S=norm({version:2,monate:{},renten:{},konfig:true,vorlage:[{id:'b',name:'Bank',color:'#112233',konten:[{id:'k',name:'Giro'}],depots:[]}],pdfi:{b:{erk:'Bank',arten}}});ym='2025-03';D=draftFor(ym);tab='import';SUBS.import='pdf'};
  const A=()=>S.pdfi.b.arten[0],geld=(m,t)=>((S.monate[m]||{ausgaben:[]}).ausgaben.find(x=>x.name===(t||'Einkauf'))||{}).betrag;
  const warte=async()=>{await IQ;for(let i=0;i<200&&PRG;i++)await new Promise(r=>setTimeout(r,20))},lies=async(name,t)=>{handlePdfs([new File([t],name,{type:'text/csv'})]);await warte()};
- const pdf=async(name,lines)=>{const text='--- Seite 1 ---\n'+lines.join('\n'),doc={text,pages:[{n:1,lines:lines.map(text=>({text}))}]},e={id:uid(),name,ctx:'d',doc},s=await pdfEntries(e,doc,'d');if(!s.length){e.hash=await pdfHash(text);e.dup=findDup(e)}PDFS.push(...(s.length?s:[e]));await qSave(name,doc,s.length?s:[e],true)};
+ const pdf=async(name,lines)=>{const text='--- Seite 1 ---\n'+lines.join('\n'),doc={text,pages:[{n:1,lines:lines.map(text=>({text}))}]},e={id:uid(),name,doc},s=await pdfEntries(e,doc);if(!s.length){e.hash=await pdfHash(text);e.dup=findDup(e)}PDFS.push(...(s.length?s:[e]));await qSave(name,doc,s.length?s:[e],true)};
  const neu=async()=>{tab='import';SUBS.import='quell';render();document.querySelector('[data-a=alt]').click();await warte();return[ALT.err||ALT.n,ALT.neu,ALT.gleich,ALT.orig.length]};
  const T=['Bank Beleg','01.03.2025 Rewe 20,00','05.03.2025 Rewe 30,00'];
 
