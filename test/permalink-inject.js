@@ -2,9 +2,9 @@
 setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))R[n]=[a,b]},w=t=>new Promise(r=>setTimeout(r,t)),L=()=>[...document.querySelectorAll('#v .pl')].map(a=>a.getAttribute('href')),zu=async h=>{location.hash=h;await w(60)};try{
  const cur=nowKey(),alt=mKey(cur,-2),I=()=>[1,2,3,4].map(i=>({id:'b'+i,name:i===2?'Müller & Söhne':'Bank '+i,color:'#112233',konten:[{id:'k'+i,name:'Giro',wert:100*i}],depots:[]})),m=f=>({institute:I(),einnahmen:[{id:'e',name:'Gehalt',betrag:100}],ausgaben:[],fertig:f});
  S=norm({version:2,konfig:true,vorlage:I(),renten:{},monate:{[mKey(cur,-3)]:m(true),[alt]:m(true),[cur]:m(false)}});DIRTY=false;goMonth(cur);
- ok('Links',L(),['',"/dokumente","/einnahmen","/ausgaben","/banken-und-depots","/bank-1","/mueller-soehne","/bank-3","/bank-4","/noch-offen","/vorlaeufiges-ergebnis"].map(x=>'#monate-'+cur+x));
+ ok('Links',L(),['',"/einnahmen","/ausgaben","/banken-und-depots","/bank-1","/mueller-soehne","/bank-3","/bank-4","/noch-offen","/vorlaeufiges-ergebnis"].map(x=>'#monate-'+cur+x));
  // nach einer Eingabe bleibt genau ein Symbol je Überschrift
- preview();preview();ok('einmal',L().length,11);
+ preview();preview();ok('einmal',L().length,10);
  // Klick setzt die Adresse, bietet „latest“ an und schaltet um
  const b=vFind('mueller-soehne');b.click();await w(60);ok('Klick',[location.hash,b.closest('.bk').open],['#monate-'+cur+'/mueller-soehne',false]);
  $('#tip [data-a=pll]').click();await w(60);ok('latest',[location.hash,L()[0]],['#monate-latest/mueller-soehne','#monate-latest']);

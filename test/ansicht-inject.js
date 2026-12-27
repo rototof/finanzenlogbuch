@@ -7,7 +7,7 @@ setTimeout(async function(){const R=JSON.parse(sessionStorage.getItem('tR')||'{}
   S=norm({version:2,konfig:true,vorlage:I,renten:{},monate:{'2025-01':m(true),'2025-02':m(true),'2025-03':m(false)}});persist();
   goMonth('2025-02');ok('Adresse',location.hash,'#monate-2025-02');K('[data-a=om]');document.querySelectorAll('.bk')[1].open=true;document.querySelectorAll('.bk')[3].open=true;await w(50);scrollTo(0,300);await w(50);sessionStorage.setItem('tY',scrollY);return neu()}
  if(n===1){
-  ok('Monat',[tab,ym,!!$('.ea')],['erfassen','2025-02',true]);ok('Banken',auf(),[false,true,false,true]);ok('gescrollt',[scrollY,scrollY>100],[+sessionStorage.getItem('tY'),true]);
+  ok('Monat',[tab,ym,!!$('.ea')],['erfassen','2025-02',true]);ok('Banken',auf(),[false,true,false,true]);ok('gescrollt',[Math.abs(scrollY-sessionStorage.getItem('tY'))<=2,scrollY>100],[true,true]); // bis 2 px: Scroll-Verankerung des Browsers
   K('#nav [data-tab=auswertung]');K('[data-sub=aus]');K('[data-a=az][data-n="12"]');K('.lbt');ok('Adresse 2',location.hash,'#auswertung-aus');return neu()}
  if(n===2){
   ok('Auswertung',[tab,SUBS.auswertung,AZ,!!$('.lbt[aria-expanded=true]')],['auswertung','aus',12,true]);
