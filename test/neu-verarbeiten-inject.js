@@ -2,7 +2,7 @@
 setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.stringify(b))R[n]=[a,b]};let c=0;try{
  const F=(suche,x)=>({id:uid(),ziel:'ausgabe',depot:'',tag:'Einkauf',suche,zeile:0,pos:1,agg:'erste',vz:'abs',mod:'',add:'',js:'',...x});
  const art=(id,typ,felder,x)=>({id,name:id,erk:id,typ,mehr:false,dcol:0,monat:'',felder,...x});
- const los=async arten=>{await qtx('readwrite',(a,b)=>{a.clear();b.clear()});QM=new Map();qIndex();ALT=null;PDFS=[];S=norm({version:2,monate:{},renten:{},konfig:true,vorlage:[{id:'b',name:'Bank',color:'#112233',konten:[{id:'k',name:'Giro'}],depots:[]}],pdfi:{b:{erk:'Bank',arten}}});ym='2025-03';D=draftFor(ym);tab='import';SUBS.import='pdf'};
+ const los=async arten=>{await qtx('readwrite',(a,b)=>{a.clear();b.clear()});QM=new Map();qIndex();ALT=null;PDFS=[];UNDO=[];S=norm({version:2,monate:{},renten:{},konfig:true,vorlage:[{id:'b',name:'Bank',color:'#112233',konten:[{id:'k',name:'Giro'}],depots:[]}],pdfi:{b:{erk:'Bank',arten}}});ym='2025-03';D=draftFor(ym);tab='import';SUBS.import='pdf'};
  const A=()=>S.pdfi.b.arten[0],geld=(m,t)=>((S.monate[m]||{ausgaben:[]}).ausgaben.find(x=>x.name===(t||'Einkauf'))||{}).betrag;
  const warte=async()=>{await IQ;for(let i=0;i<200&&PRG;i++)await new Promise(r=>setTimeout(r,20))},lies=async(name,t)=>{handlePdfs([new File([t],name,{type:'text/csv'})]);await warte()};
  const pdf=async(name,lines)=>{const text='--- Seite 1 ---\n'+lines.join('\n'),doc={text,pages:[{n:1,lines:lines.map(text=>({text}))}]},e={id:uid(),name,doc},s=await pdfEntries(e,doc);if(!s.length){e.hash=await pdfHash(text);e.dup=findDup(e)}PDFS.push(...(s.length?s:[e]));await qSave(name,doc,s.length?s:[e],true)};
