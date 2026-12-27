@@ -17,8 +17,8 @@ setTimeout(async function(){const R={},ok=(n,a,b)=>{if(JSON.stringify(a)!==JSON.
  delete S.monate['2025-03'];auf('2025-03');ok('kein Sparplan vor dem Start',D.institute[1].depots[0].ein,null);
  // eingetragene Werte vor dem Start bleiben sichtbar
  S.monate['2025-02'].institute[1].depots[0].wert=500;auf('2025-02');ok('mit Wert',[document.querySelectorAll('.bk').length,calc(S.monate)[1].dw],[2,500]);
- // Strukturänderung im neuesten Monat behält die Startmonate
- auf('2025-02');SD=true;saveMonth();ok('Vorlage',[...starts()],[['t','2025-03'],['c','2025-04'],['d','2025-04']]);
+ // Ableiten aus dem neuesten Monat behält die Startmonate
+ auf('2025-02');deriveFromLatest();ok('Vorlage',[...starts()],[['t','2025-03'],['c','2025-04'],['d','2025-04']]);
  // Einstellen und leeren
  tab='einst';SUBS.einst='konten';render();const f=q=>document.querySelector(`[data-vs="${q}"]`),set=(q,v)=>{f(q).value=v;f(q).dispatchEvent(new Event('change',{bubbles:true}))};
  ok('Felder',['0||i','0|0|k','0|1|k','1||i','1|0|d'].map(q=>f(q).value),['','','2025-03','2025-04','2025-02']);
