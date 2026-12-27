@@ -4,6 +4,13 @@
 <title>Finanzlogbuch</title>
 <meta name="claude:search" content="Persönlicher Finanz-Tracker, gegliedert nach Instituten mit Konten und Depots. Einmal im Monat werden Stände und Einnahmen erfasst, daraus entstehen Ausgaben, Sparquote, Depotrendite und eine Rentenplanung. Alle Daten liegen als JSON vor und lassen sich exportieren und importieren. Ähnlich einem Haushaltsbuch oder Net-Worth-Tracker.">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script>
+/* Hell oder dunkel: 'light' oder 'dark' in localStorage['fin2th'], ohne Eintrag gilt die Einstellung des Systems. Steht vor den Styles, damit beim Laden nichts aufblitzt. */
+var TH0=document.documentElement.dataset.theme;
+function thGet(){try{const t=localStorage.getItem('fin2th');return t==='light'||t==='dark'?t:''}catch(e){return''}}
+function thSet(t){const r=document.documentElement;if(t||TH0)r.dataset.theme=t||TH0;else delete r.dataset.theme}
+thSet(thGet());
+</script>
 <style>
 :root{--bg:#f3f5f7;--sf:#fff;--ink:#15212b;--mute:#5b6b78;--line:#d6dde3;--ac:#0e6e6e;--neg:#b23a28;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10171d;--sf:#17212a;--ink:#e6edf2;--mute:#93a3b0;--line:#2a3743;--ac:#4cc2b8;--neg:#ff8a75;color-scheme:dark}}
@@ -1556,9 +1563,10 @@ function vKonten(){
  const sm=(at,v)=>`<label class="sm" data-h="start">Startmonat<input type="month" data-vs="${at}" value="${esc(v||'')}"></label>`;
  const row=(key,attr,v,ty,rm,st)=>`<div class="ih kr"><div class="nc"><div class="nl">${ED===key?`<input class="nm" data-ed="1" data-h="name" ${attr} value="${esc(v)}" aria-label="Name"><span class="ty">(${ty})</span>`:`<span class="t">${esc(v)}</span><span class="ty">(${ty})</span><button class="pen" data-a="ed" data-k="${key}" aria-label="Umbenennen" title="Umbenennen">✎</button>`}</div></div>${st}${rm}</div>`;
  return `<p class="s">Hier legst du Institute, Konten und Depots an. Neue Monate starten mit dieser Struktur, bei bereits gespeicherten Monaten fragt die App, ob die Änderung auch dort gelten soll. Der Startmonat gilt für alle Monate: Davor meldet die App keine fehlenden Werte. In einem offenen, noch nicht gespeicherten Monat erscheinen Änderungen sofort. Die Struktur wird mit der Konfiguration gespeichert.</p>`+(V.length?'':'<p class="m">Noch keine Institute angelegt.</p>')+V.map((I,x)=>`<section class="card" style="border-top:3px solid ${esc(ic(I))}"><div class="hd kr">${ED==='vi'+x?`<input class="nm" data-ed="1" data-h="name" data-vn="${x}||i" value="${esc(I.name)}" aria-label="Name des Instituts"><span class="ty">(Institut)</span><input type="color" class="sw" data-vc="${x}" value="${esc(ic(I))}" aria-label="Farbe des Instituts" data-h="farbe">`:`<span class="nt">${fPt(ic(I))}${esc(I.name)}</span><span class="ty">(Institut)</span><button class="pen" data-a="ed" data-k="vi${x}" aria-label="Institut umbenennen" title="Umbenennen">✎</button>`}${sm(x+'||i',I.start)}${rmBtn('vri',x,null,'Institut')}</div>${I.konten.map((k,j)=>row('vk'+x+'-'+j,`data-vn="${x}|${j}|k"`,k.name,'Konto',rmBtn('vrk',x,j,'Konto'),sm(`${x}|${j}|k`,k.start))).join('')}${I.depots.map((d,j)=>row('vd'+x+'-'+j,`data-vn="${x}|${j}|d"`,d.name,'Depot',rmBtn('vrd',x,j,'Depot'),sm(`${x}|${j}|d`,d.start))).join('')}<div class="ft"><details class="mn"><summary>Hinzufügen</summary><div class="mi"><button class="tb" data-a="vak" data-i="${x}">Konto</button><button class="tb" data-a="vad" data-i="${x}">Depot</button></div></details></div></section>`).join('')+'<button class="tb" data-a="vai">+ Institut hinzufügen</button>'}
+function vDarst(){const t=thGet();return `<section class="card"><div class="hd"><b>Hell oder dunkel</b></div><p class="m" style="margin:0 0 12px">„System“ richtet sich nach der Einstellung deines Geräts oder Browsers. Die Auswahl gilt nur in diesem Browser und steht nicht in der Konfiguration.</p><div class="seg" role="group" aria-label="Hell oder dunkel">${[['','System'],['light','Hell'],['dark','Dunkel']].map(([k,l])=>`<button data-a="th" data-k="${k}" aria-pressed="${t===k}">${l}</button>`).join('')}</div></section>`}
 function vEinst(){
  const u=SUBS.einst;
- return pHead('Einstellungen','Einmal einrichten, selten ändern')+sTabs('einst')+(u==='konten'?vKonten()+annCard():u==='regeln'?vRegeln():u==='masken'?'<p class="s">Eine Einlesemaske legt je Institut fest, woran Dokumente erkannt und welche Werte übernommen werden. Beim Ersetzen hat die oberste Dokumentart Vorrang.</p>'+(instList().length?'':`<p class="m">Lege zuerst ${pLink('einst','konten','Konten und Depots')} an.</p>`)+pdfCfg():u==='anon'?vAnon():fsCard()+impCard()+secHtml('d')+secHtml('k')+qFiles())}
+ return pHead('Einstellungen','Einmal einrichten, selten ändern')+sTabs('einst')+(u==='konten'?vKonten()+annCard():u==='regeln'?vRegeln():u==='masken'?'<p class="s">Eine Einlesemaske legt je Institut fest, woran Dokumente erkannt und welche Werte übernommen werden. Beim Ersetzen hat die oberste Dokumentart Vorrang.</p>'+(instList().length?'':`<p class="m">Lege zuerst ${pLink('einst','konten','Konten und Depots')} an.</p>`)+pdfCfg():u==='anon'?vAnon():u==='ansicht'?vDarst():fsCard()+impCard()+secHtml('d')+secHtml('k')+qFiles())}
 function vImport(){return pHead('Import','Dateien werden nur in diesem Browser gelesen und nicht hochgeladen')+sTabs('import')+(SUBS.import==='quell'?vQuell():vPdf())}
 /* Nur auf dem Handy: Seiten, die nicht in die Leiste unten passen */
 function vMehr(){return pHead('Mehr','Planen und einrichten')+`<section class="card">${[['rente','Rente und Ziel','Ergebnis, Annahmen, Renteninformation'],['einst','Einstellungen','Konten, Regeln, Einlesemasken, Sicherung']].map(([k,t,e])=>`<button class="rw" data-tab="${k}"><span><b>${t}</b><em>${e}</em></span><span aria-hidden="true">›</span></button>`).join('')}</section>`}
@@ -1612,7 +1620,7 @@ function vLabels(){
  return `<p class="s">Alle Labels und was darauf gebucht ist. Ein Klick auf ein Label zeigt seinen Verlauf. ${z?`„12 Monate“ umfasst ${mon([mKey(z,-11),ks[0]].sort()[1])} bis ${mon(z)}, „Gesamt“ alle Monate seit ${mon(ks[0])}. `:''}Gezählt werden gespeicherte Monate. Labels ohne Beträge kommen nur in Regeltransaktionen oder Importmasken vor. Umbenennen (✎) wirkt überall, auch in gespeicherten Monaten.</p>`+tagDl('e')+tagDl('a')+sec('e','Einnahmen')+sec('a','Ausgaben','Nur die aufgeschlüsselten Posten, nicht die berechneten Gesamtausgaben.')}
 const V={start:['Übersicht',vStart],erfassen:['Monate',vErfassen],import:['Import',vImport],auswertung:['Auswertung',vAuswertung],rente:['Rente und Ziel',vRente],einst:['Einstellungen',vEinst],mehr:['Mehr',vMehr]};
 /* Unterseiten je Seite, SUBS: die zuletzt offene */
-const ST={import:[['pdf','Einlesen'],['quell','Dokumente']],auswertung:[['verm','Vermögen'],['aus','Ausgaben'],['labels','Labels'],['depot','Depot und Jahre']],rente:[['erg','Ergebnis'],['ann','Annahmen'],['info','Renteninformation']],einst:[['konten','Konten und Depots'],['regeln','Regeltransaktionen'],['masken','Einlesemasken'],['anon','Anonymisierung'],['dk','Sicherung und Daten']]};
+const ST={import:[['pdf','Einlesen'],['quell','Dokumente']],auswertung:[['verm','Vermögen'],['aus','Ausgaben'],['labels','Labels'],['depot','Depot und Jahre']],rente:[['erg','Ergebnis'],['ann','Annahmen'],['info','Renteninformation']],einst:[['konten','Konten und Depots'],['regeln','Regeltransaktionen'],['masken','Einlesemasken'],['anon','Anonymisierung'],['dk','Sicherung und Daten'],['ansicht','Darstellung']]};
 var SUBS={import:'pdf',auswertung:'verm',rente:'erg',einst:'konten'};
 function at(t,u){return tab===t&&SUBS[t]===u}
 function pHead(t,s,r){return `<header class="ph"><div><h1>${esc(t)}</h1><p class="s">${esc(s)}</p></div>${r||''}</header>`}
@@ -1625,6 +1633,8 @@ function say(t,bad){const m=$('#msg');if(m){m.textContent=t;m.style.color=bad?'v
 /* Gewählten Monat und Reiter in den wischbaren Leisten sichtbar halten */
 function mitte(){document.querySelectorAll('.ys,.st').forEach(x=>{const b=x.querySelector('[aria-current],[aria-selected=true]');if(b)x.scrollLeft+=b.getBoundingClientRect().left-x.getBoundingClientRect().left-(x.clientWidth-b.offsetWidth)/2})}
 addEventListener('resize',mitte);
+/* Auswahl hell/dunkel aus einem anderen Tab übernehmen */
+addEventListener('storage',e=>{if(e.key==='fin2th'||e.key===null){thSet(thGet());if(at('einst','ansicht'))render()}});
 /* Ansicht über das Neuladen (F5) retten: Seite, Unterseite und Monat stehen in der Adresse (#monate-2026-01, #auswertung-labels), Scrollposition und Aufgeklapptes in history.state.
    y zählt ab #v, weil das Banner des Sicherungsordners erst später erscheint. */
 const VN={start:'uebersicht',erfassen:'monate',import:'import',auswertung:'auswertung',rente:'rente',einst:'einstellungen',mehr:'mehr'};
@@ -1703,6 +1713,7 @@ document.addEventListener('click',async e=>{
  if(a==='ia'||a==='ib'||a==='in'||a==='ic'){const m=IMP;if(!m)return;if(a==='ic'){IMP=null;render();return}commitContent(m.n,m.mode,a==='ia'?'derive':a==='in'?'names':'asis');return}
  if(a==='rq'){CD=t.dataset.q;const y=scrollY;render();scrollTo(0,y);return}
  if(a==='cn'){CD=null;const y=scrollY;render();scrollTo(0,y);return}
+ if(a==='th'){const k=t.dataset.k;try{if(k)localStorage.setItem('fin2th',k);else localStorage.removeItem('fin2th')}catch(e){}thSet(k);document.querySelectorAll('[data-a=th]').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
  if(a==='az'){AZ=+t.dataset.n;const y=scrollY;render();scrollTo(0,y);const f=$('[data-a=az][aria-pressed=true]');if(f)f.focus();return}
  if(a==='pll'){const p=TPE;VLT=!VLT;anker();if(p)await ankKopie(p);return}
  if(a==='go'&&t.closest('.ys')&&(e.ctrlKey||e.metaKey||e.shiftKey)){msPick(t.dataset.m,e.shiftKey);return}
